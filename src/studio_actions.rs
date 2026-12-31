@@ -2134,7 +2134,7 @@ impl Editor {
                             .color(theme::text()),
                     );
                     ui.label(
-                        RichText::new("A fork of bloxstudio (GPL-3.0). Not made by Roblox.")
+                        RichText::new("Open-source software under GPL-3.0. Not made by Roblox.")
                             .small()
                             .color(theme::text_dim()),
                     );

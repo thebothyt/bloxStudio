@@ -1209,10 +1209,17 @@ impl Editor {
         let sel_fg = contrast_fg(sel_bg);
         let sel_dim_fg = selection_dim_fg(sel_bg);
         let sel_is_light = relative_luminance(sel_bg) > 0.35;
+        let pill = rect.shrink2(Vec2::new(3.0, 0.5));
         if selected {
-            painter.rect_filled(rect, 0.0, sel_bg);
+            painter.rect_filled(pill, 6.0, sel_bg);
         } else if resp.hovered() || drop.is_some() {
-            painter.rect_filled(rect, 0.0, theme::hover_bg());
+            painter.rect_filled(pill, 6.0, theme::hover_bg());
+        }
+        // A guide line under each open parent, so nesting is easy to follow.
+        let guide = Stroke::new(1.0, theme::text_dim().gamma_multiply(0.3));
+        for level in 0..depth {
+            let x = rect.min.x + 10.0 + level as f32 * INDENT;
+            painter.line_segment([Pos2::new(x, rect.min.y - 2.0), Pos2::new(x, rect.max.y + 2.0)], guide);
         }
         // Team Create remote collaborator selection highlight in Explorer.
         if let Some((peer_name, peer_col)) = self.live_peer_selecting(r) {
