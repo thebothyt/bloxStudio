@@ -1,5 +1,5 @@
-//! `studbench --api-coverage OUT`: how much of Studio's API (app/api-dump.json)
-//! studbench implements, measured through the gap telemetry rather than
+//! `bloxstudio --api-coverage OUT`: how much of Studio's API (app/api-dump.json)
+//! bloxstudio implements, measured through the gap telemetry rather than
 //! estimated. Headless: one instance of every class in the dump is put in a
 //! place (services at the root, the rest in a folder, so even classes a
 //! script can't create are covered), then a script running in the real
@@ -17,13 +17,13 @@ use std::path::Path;
 use mlua::{Table, Value};
 use rbx_dom_weak::InstanceBuilder;
 
-use studbench_core::api::Kind;
-use studbench_core::doc::Document;
-use studbench_engine::runtime::{RunMode, World};
+use bloxstudio_core::api::Kind;
+use bloxstudio_core::doc::Document;
+use bloxstudio_engine::runtime::{RunMode, World};
 
 const PROBE: &str = r#"
 local folder = game:GetService("ReplicatedStorage"):FindFirstChild("__CoverageProbe")
--- Objects studbench builds in Luau, got the way scripts get them.
+-- Objects bloxstudio builds in Luau, got the way scripts get them.
 local made = {}
 local factories = {
 	["@AnimationTrack"] = function()
@@ -75,8 +75,8 @@ __cov_fails = fails
 "#;
 
 pub fn run(out: &Path, gap_files: &[std::path::PathBuf]) -> Result<serde_json::Value, String> {
-    let api = studbench_core::api::get().ok_or("app/api-dump.json not found (STUDBENCH_API_DUMP)")?;
-    studbench_core::telemetry::enable();
+    let api = bloxstudio_core::api::get().ok_or("app/api-dump.json not found (BLOXSTUDIO_API_DUMP)")?;
+    bloxstudio_core::telemetry::enable();
 
     let mut doc = Document::new_place();
     let root = doc.dom.root_ref();
@@ -180,7 +180,7 @@ pub fn run(out: &Path, gap_files: &[std::path::PathBuf]) -> Result<serde_json::V
             }
         }
     };
-    take(&studbench_core::telemetry::snapshot(), &["missing", "default-only", "stub"]);
+    take(&bloxstudio_core::telemetry::snapshot(), &["missing", "default-only", "stub"]);
     for path in gap_files {
         if let Ok(text) = std::fs::read_to_string(path) {
             if let Ok(v) = serde_json::from_str::<serde_json::Value>(&text) {
@@ -205,10 +205,10 @@ pub fn run(out: &Path, gap_files: &[std::path::PathBuf]) -> Result<serde_json::V
     for (c, m, kind, security) in &entries {
         let exists = !fails.contains(&format!("{c}.{m}"));
         // A callback can't be read, so it has real behaviour only when the
-        // runtime calls it (studbench_engine::runtime::stubs::REAL_CALLBACKS).
+        // runtime calls it (bloxstudio_engine::runtime::stubs::REAL_CALLBACKS).
         let ok = exists
             && !flagged.contains(&(c.to_string(), m.to_string()))
-            && (*kind != Kind::Callback || studbench_engine::runtime::stubs::REAL_CALLBACKS.contains(m));
+            && (*kind != Kind::Callback || bloxstudio_engine::runtime::stubs::REAL_CALLBACKS.contains(m));
         if !ok && api.classes[*c].members[*m].deprecated {
             missing_deprecated += 1;
         }

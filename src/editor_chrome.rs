@@ -2,7 +2,7 @@
 //! hit-testing, focus, clipping and layout remain owned by the editor.
 use crate::addons::rgba_to_color32;
 use egui::{pos2, Color32, Mesh, Rect, Shape, Stroke, StrokeKind};
-use studbench_addons::chrome::{Brush, Chrome, Ink, Role, Trail};
+use bloxstudio_addons::chrome::{Brush, Chrome, Ink, Role, Trail};
 use std::cell::RefCell;
 
 thread_local! {
@@ -243,9 +243,9 @@ pub fn field(ui: &mut egui::Ui, edit: egui::TextEdit<'_>) -> egui::Response {
 pub fn button(ui: &mut egui::Ui, size: [f32; 2], text: &str, role: Role) -> egui::Response {
     let slot = ui.painter().add(Shape::Noop);
     let ink = if role == Role::Selection {
-        studbench_engine::theme::selection_text()
+        bloxstudio_engine::theme::selection_text()
     } else {
-        studbench_engine::theme::text()
+        bloxstudio_engine::theme::text()
     };
     let response = ui.add_sized(
         size,
@@ -277,7 +277,7 @@ pub fn button(ui: &mut egui::Ui, size: [f32; 2], text: &str, role: Role) -> egui
 #[cfg(test)]
 mod tests {
     use super::*;
-    use studbench_addons::UiTheme;
+    use bloxstudio_addons::UiTheme;
 
     #[test]
     fn brush_meshes_and_live_switch() {
@@ -320,7 +320,7 @@ radius = 3
         let _guard = crate::addons::THEME_TEST_LOCK
             .lock()
             .unwrap_or_else(|e| e.into_inner());
-        crate::addons::init(studbench_addons::DiscoveryConfig::builtins_only());
+        crate::addons::init(bloxstudio_addons::DiscoveryConfig::builtins_only());
         let ctx = egui::Context::default();
         crate::addons::preview_ui_theme(&theme);
         configure(&ctx);
@@ -328,7 +328,7 @@ radius = 3
         #[cfg(target_os = "linux")]
         {
             assert_eq!(native_frame(), !crate::hypr::active());
-            if std::env::var_os("STUDBENCH_NATIVE_TITLEBAR").is_none() {
+            if std::env::var_os("BLOXSTUDIO_NATIVE_TITLEBAR").is_none() {
                 assert_eq!(crate::window_chrome::enabled(), crate::hypr::active());
             }
         }

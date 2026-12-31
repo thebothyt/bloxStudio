@@ -11,7 +11,7 @@ use rbx_dom_weak::InstanceBuilder;
 
 use super::{SelfTest, Step};
 use crate::app::Editor;
-use studbench_core::doc::{new_part, Document};
+use bloxstudio_core::doc::{new_part, Document};
 
 /// (name, Enum.Material value, x) along z = 0, 4-stud cubes.
 pub const ROW: [(&str, u32, f32); 7] = [
@@ -107,11 +107,11 @@ impl SelfTest {
         // Wait for the packs (first run: downloads, ~10 MB a material).
         let entries: Vec<_> = ROW
             .iter()
-            .filter_map(|(_, m, _)| studbench_render::matpack::entry(*m, true))
+            .filter_map(|(_, m, _)| bloxstudio_render::matpack::entry(*m, true))
             .collect();
         let pending = entries
             .iter()
-            .any(|e| matches!(studbench_render::matpack::maps(e), studbench_render::matpack::Lookup::Pending));
+            .any(|e| matches!(bloxstudio_render::matpack::maps(e), bloxstudio_render::matpack::Lookup::Pending));
         let waited = f.saturating_sub(self.r6.started);
         let t0 = *self.r6.t0.get_or_insert_with(std::time::Instant::now);
         if (pending && t0.elapsed().as_secs() < 240) || waited < 40 {
@@ -133,15 +133,15 @@ impl SelfTest {
             .zip(ed.game.render_state.as_ref())
             .and_then(|(r, rs)| r.read_frame(rs));
         for (name, mat, x) in ROW {
-            let e = studbench_render::matpack::entry(mat, true).expect("table entry");
-            let maps = match studbench_render::matpack::maps(e) {
-                studbench_render::matpack::Lookup::Ready(m) => m,
-                studbench_render::matpack::Lookup::Pending => {
+            let e = bloxstudio_render::matpack::entry(mat, true).expect("table entry");
+            let maps = match bloxstudio_render::matpack::maps(e) {
+                bloxstudio_render::matpack::Lookup::Ready(m) => m,
+                bloxstudio_render::matpack::Lookup::Pending => {
                     ok = false;
                     notes.push(format!("{name}: pack {} still loading", e.pack));
                     continue;
                 }
-                studbench_render::matpack::Lookup::Unavailable(why) => {
+                bloxstudio_render::matpack::Lookup::Unavailable(why) => {
                     ok = false;
                     notes.push(format!("{name}: pack {}: {why}", e.pack));
                     continue;
@@ -150,7 +150,7 @@ impl SelfTest {
             let part = ed.game
                 .doc
                 .workspace()
-                .and_then(|ws| studbench_core::default_scripts::child_named(&ed.game.doc, ws, name));
+                .and_then(|ws| bloxstudio_core::default_scripts::child_named(&ed.game.doc, ws, name));
             let draw = part.and_then(|r| ed.game.renderer.as_ref()?.item_draws(r)?.first().copied());
             let layer = draw.map_or(-1, |d| d.mat_layer);
             let tiling = draw.map_or(0.0, |d| d.uvt[0]);
@@ -172,7 +172,7 @@ impl SelfTest {
             let patterned = matches!(mat, 848 | 512 | 1280 | 800);
             let good = layer >= 0
                 && maps.found[0]
-                && (tiling - maps.tiling / studbench_render::matpack::consts(mat, true)[5]).abs() < 1e-6
+                && (tiling - maps.tiling / bloxstudio_render::matpack::consts(mat, true)[5]).abs() < 1e-6
                 && (!patterned || contrast > 5.0);
             ok &= good;
             notes.push(format!(
@@ -184,7 +184,7 @@ impl SelfTest {
             ok = false;
             notes.push("couldn't read the viewport back".into());
         }
-        if let Ok(dir) = std::env::var("STUDBENCH_SELFTEST_SHOTS") {
+        if let Ok(dir) = std::env::var("BLOXSTUDIO_SELFTEST_SHOTS") {
             if let Some((w, h, px)) = &frame {
                 if let Some(img) = image::RgbaImage::from_raw(*w, *h, px.clone()) {
                     let _ = img.save(std::path::Path::new(&dir).join("material-packs.png"));

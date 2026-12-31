@@ -2,15 +2,15 @@
 # Reap idle background compute hogs left behind by agent sessions:
 #   - headless Android emulators (qemu-system-x86_64-headless) running >30 min
 #   - GPU captures (*.rdc) in /tmp older than 60 min
-#   - reports (never kills interactive windows) long-running headless studbench runs
+#   - reports (never kills interactive windows) long-running headless bloxstudio runs
 #
 #   ./tools/reap-idle-compute.sh           # dry-run preview (default)
 #   ./tools/reap-idle-compute.sh --apply   # stop idle emulators & clean /tmp .rdc captures
 set -euo pipefail
 
 APPLY=0
-EMU_MIN="${STUDBENCH_EMU_IDLE_MIN:-30}"
-RDC_MIN="${STUDBENCH_RDC_AGE_MIN:-60}"
+EMU_MIN="${BLOXSTUDIO_EMU_IDLE_MIN:-30}"
+RDC_MIN="${BLOXSTUDIO_RDC_AGE_MIN:-60}"
 
 while [ "$#" -gt 0 ]; do
     case "$1" in
@@ -61,7 +61,7 @@ while IFS= read -r f; do
 done < <(find /tmp -maxdepth 4 -type f -name '*.rdc' -mmin "+$RDC_MIN" 2>/dev/null || true)
 [ "$rdc_count" -gt 0 ] || echo "No stale GPU captures in /tmp (>${RDC_MIN}m)."
 
-# 3. Report long-running headless studbench runs (never touches interactive editor windows)
+# 3. Report long-running headless bloxstudio runs (never touches interactive editor windows)
 while IFS= read -r line; do
     [ -n "$line" ] || continue
     pid=$(awk '{print $1}' <<<"$line")
@@ -69,6 +69,6 @@ while IFS= read -r line; do
     pcpu=$(awk '{print $3}' <<<"$line")
     mins=$(( etimes / 60 ))
     if [ "$mins" -ge 30 ]; then
-        echo "Long-running headless studbench (report only): PID=$pid uptime=${mins}m cpu=${pcpu}%"
+        echo "Long-running headless bloxstudio (report only): PID=$pid uptime=${mins}m cpu=${pcpu}%"
     fi
-done < <(ps -eo pid=,etimes=,pcpu=,args= | grep -E 'studbench.*--(play|bench|screenshot|self-test)' | grep -v grep || true)
+done < <(ps -eo pid=,etimes=,pcpu=,args= | grep -E 'bloxstudio.*--(play|bench|screenshot|self-test)' | grep -v grep || true)

@@ -1,6 +1,6 @@
 //! Only transfer referenced project assets. The host keeps a manifest, not a
 //! second copy of the project. The guest keeps verified files until unpair.
-use studbench_core::{assets, doc::SaveSnapshot, local_assets};
+use bloxstudio_core::{assets, doc::SaveSnapshot, local_assets};
 use std::{
     collections::{HashMap, HashSet, VecDeque},
     fs,
@@ -19,7 +19,7 @@ pub(super) const MAX_COUNT: usize = 16_384;
 const BATCH_BYTES: usize = 4 * MIB;
 // Leave room for the JSON framing inside the 4096-byte guest message limit.
 const BATCH_COUNT: usize = 56;
-const IMPORT_PREFIX: &str = "rbxtemp://studbench/import/";
+const IMPORT_PREFIX: &str = "rbxtemp://bloxstudio/import/";
 #[cfg(any(target_os = "ios", target_os = "android"))]
 const DEFAULT_PERSISTENT_CACHE_CAP: u64 = 2 * 1024 * 1024 * 1024;
 #[cfg(not(any(target_os = "ios", target_os = "android")))]
@@ -92,7 +92,7 @@ fn special_mesh(asset: &local_assets::LocalAsset) -> Option<SpecialMesh> {
     }
     for raw in asset.sources() {
         let id = raw.trim();
-        if id.starts_with("rbxtemp://studbench/") && has_mesh_extension(id) {
+        if id.starts_with("rbxtemp://bloxstudio/") && has_mesh_extension(id) {
             return Some(SpecialMesh::Generated(id.to_owned()));
         }
     }
@@ -322,8 +322,8 @@ fn storage_error(e: std::io::Error) -> String {
 }
 
 pub(super) fn persistent_cache_root() -> PathBuf {
-    studbench_core::paths::cache()
-        .join("studbench")
+    bloxstudio_core::paths::cache()
+        .join("bloxstudio")
         .join("device-play")
 }
 
@@ -614,7 +614,7 @@ impl Downloads {
 }
 
 /// Returns the canonical folder containing `place_path` when it carries
-/// `.studbench-local-content` (e.g. an exported place with `meshes/`,
+/// `.bloxstudio-local-content` (e.g. an exported place with `meshes/`,
 /// `textures/`, `sounds/` beside the `.rbxlx`).
 pub fn opted_in_place_dir(place_path: Option<&std::path::Path>) -> Option<PathBuf> {
     let dir = place_path?.canonicalize().ok()?.parent()?.to_path_buf();
@@ -675,7 +675,7 @@ impl HostReqQueue {
 }
 
 /// Host-side background worker serving read-only files strictly confined to
-/// the opened place's `.studbench-local-content` directory, honoring request
+/// the opened place's `.bloxstudio-local-content` directory, honoring request
 /// priority and zero-transfer `known_hash` validation.
 pub(super) struct LocalAssetServer {
     queue: Arc<(Mutex<HostReqQueue>, Condvar)>,
@@ -924,7 +924,7 @@ pub(super) struct LocalStreamStats {
 }
 
 /// Guest-side persistent LRU + prioritized on-demand cache for
-/// `.studbench-local-content` files streamed from the paired host.
+/// `.bloxstudio-local-content` files streamed from the paired host.
 /// Validates cached blobs via `known_hash` (`If-None-Match`) so unchanged
 /// files survive Disconnect and app restarts with zero re-transfer.
 pub(super) struct LocalStreamCache {
@@ -1319,10 +1319,10 @@ mod tests {
 
     #[test]
     fn transfer_sample_place_if_configured() {
-        let Some(path) = std::env::var_os("STUDBENCH_TEST_MEDIA_PLACE") else {
+        let Some(path) = std::env::var_os("BLOXSTUDIO_TEST_MEDIA_PLACE") else {
             return;
         };
-        let doc = studbench_core::doc::Document::open(std::path::Path::new(&path)).unwrap();
+        let doc = bloxstudio_core::doc::Document::open(std::path::Path::new(&path)).unwrap();
         let pack = pack(doc.save_snapshot_async()).unwrap();
         let mut guest = Downloads::default();
         guest.begin(pack.entries.clone()).unwrap();

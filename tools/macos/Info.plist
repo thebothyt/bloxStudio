@@ -5,17 +5,17 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>studbench</string>
+	<string>bloxstudio</string>
 	<key>CFBundleExecutable</key>
-	<string>studbench</string>
+	<string>bloxstudio</string>
 	<key>CFBundleIconFile</key>
-	<string>studbench</string>
+	<string>bloxstudio</string>
 	<key>CFBundleIdentifier</key>
-	<string>io.github.studbench.app</string>
+	<string>com.thebothyt.studbench</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>studbench</string>
+	<string>bloxstudio</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -30,7 +30,7 @@
 	<true/>
 	<key>NSHumanReadableCopyright</key>
 	<string>GPL-3.0-only. Not affiliated with Roblox Corporation.</string>
-	<!-- Places and models open in studbench from Finder ("Open With"); an
+	<!-- Places and models open in bloxstudio from Finder ("Open With"); an
 	     installed Roblox Studio stays the default (Alternate rank). -->
 	<key>CFBundleDocumentTypes</key>
 	<array>
@@ -55,12 +55,12 @@
 			<string>Alternate</string>
 			<key>LSItemContentTypes</key>
 			<array>
-				<string>io.github.studbench.app.model</string>
+				<string>com.thebothyt.studbench.model</string>
 			</array>
 		</dict>
 	</array>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>While you play a place with voice chat, studbench sends your voice to the other players in the session and lets the place react to it. studbench asks you first, and you can mute it at any time.</string>
+	<string>While you play a place with voice chat, bloxstudio sends your voice to the other players in the session and lets the place react to it. bloxstudio asks you first, and you can mute it at any time.</string>
 	<!-- Roblox Studio's own place type (the same identifier, so either
 	     declaration describes the same files). -->
 	<key>UTImportedTypeDeclarations</key>
@@ -85,7 +85,7 @@
 		</dict>
 		<dict>
 			<key>UTTypeIdentifier</key>
-			<string>io.github.studbench.app.model</string>
+			<string>com.thebothyt.studbench.model</string>
 			<key>UTTypeDescription</key>
 			<string>Roblox Model</string>
 			<key>UTTypeConformsTo</key>

@@ -1,4 +1,4 @@
-"""Diff a studbench corpus run (run.sh OUTDIR) against studio.log.
+"""Diff a bloxstudio corpus run (run.sh OUTDIR) against studio.log.
 usage: compare.py OUTDIR [--list]   prints mismatch counts (normalized:
 script locations and pointer hashes removed)."""
 import re,sys

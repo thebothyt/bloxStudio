@@ -8,7 +8,7 @@ use std::path::PathBuf;
 
 use glam::Vec3;
 use rbx_dom_weak::types::Ref;
-use studbench_core::math::Xform;
+use bloxstudio_core::math::Xform;
 use serde::{Deserialize, Serialize};
 
 use crate::anim_editor::constants::{
@@ -975,7 +975,7 @@ impl Default for SettingsState {
 
 impl SettingsState {
     pub fn config_path() -> Option<PathBuf> {
-        Some(studbench_core::paths::config().join("studbench").join("anim_editor_settings.json"))
+        Some(bloxstudio_core::paths::config().join("bloxstudio").join("anim_editor_settings.json"))
     }
 
     pub fn load() -> Self {
@@ -1096,7 +1096,7 @@ impl RigCache {
 // Top-Level EditorState
 // ============================================================================
 
-/// Complete runtime state for Studbench's native `AnimationClipEditor`.
+/// Complete runtime state for BloxStudio's native `AnimationClipEditor`.
 #[derive(Debug, Clone)]
 pub struct EditorState {
     // Lifecycle & editing status

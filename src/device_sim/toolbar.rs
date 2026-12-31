@@ -6,9 +6,9 @@
 use std::collections::HashMap;
 
 use egui::{pos2, vec2, Align2, Color32, CornerRadius, FontId, Rect, Sense};
-use studbench_core::devices::{Device, FormButton, Platform};
-use studbench_core::mech;
-use studbench_engine::theme;
+use bloxstudio_core::devices::{Device, FormButton, Platform};
+use bloxstudio_core::mech;
+use bloxstudio_engine::theme;
 
 use super::{DeviceSim, Popup};
 
@@ -99,7 +99,7 @@ fn icon_button(ui: &mut egui::Ui, r: Rect, id: &str, icon: &str, enabled: bool, 
     }
     let col = if !enabled { theme::text().gamma_multiply(0.35) } else if on { theme::accent() } else { theme::text() };
     let s = mech::DEVICE_BAR_ICON;
-    studbench_engine::ti::paint(p, Rect::from_center_size(r.center(), vec2(s, s)), icon, col);
+    bloxstudio_engine::ti::paint(p, Rect::from_center_size(r.center(), vec2(s, s)), icon, col);
     resp.on_hover_text(tip)
 }
 
@@ -123,11 +123,11 @@ fn pill(ui: &mut egui::Ui, at: egui::Pos2, id: &str, icon: &str, text: &str, ope
     let fg = if dim && !open { theme::text_dim() } else { fg };
     p.rect_filled(r, CornerRadius::same((h / 2.0) as u8), bg);
     let mut x = r.min.x + pad;
-    studbench_engine::ti::paint(p, Rect::from_min_size(pos2(x, r.center().y - icon_w / 2.0), vec2(icon_w, icon_w)), icon, fg);
+    bloxstudio_engine::ti::paint(p, Rect::from_min_size(pos2(x, r.center().y - icon_w / 2.0), vec2(icon_w, icon_w)), icon, fg);
     x += icon_w + gap;
     p.text(pos2(x, r.center().y), Align2::LEFT_CENTER, text, text_font(), fg);
     x += galley.size().x + gap;
-    studbench_engine::ti::paint(p, Rect::from_min_size(pos2(x, r.center().y - 5.0), vec2(10.0, 10.0)), "chevron-down", fg);
+    bloxstudio_engine::ti::paint(p, Rect::from_min_size(pos2(x, r.center().y - 5.0), vec2(10.0, 10.0)), "chevron-down", fg);
     resp
 }
 
@@ -213,7 +213,7 @@ pub fn toolbar(ui: &mut egui::Ui, bar: Rect, sim: &DeviceSim, playing: bool, rec
 #[cfg(test)]
 mod tests {
     use super::*;
-    use studbench_core::devices::preset;
+    use bloxstudio_core::devices::preset;
 
     #[test]
     fn bar_buttons_follow_the_device() {

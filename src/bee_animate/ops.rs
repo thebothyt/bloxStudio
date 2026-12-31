@@ -14,7 +14,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use glam::{EulerRot, Mat3, Quat, Vec3};
-use studbench_core::math::Xform;
+use bloxstudio_core::math::Xform;
 use serde::{Deserialize, Serialize};
 
 use crate::anim_editor::constants::TICK_FREQUENCY;
@@ -975,8 +975,8 @@ pub fn apply_pose_blended_scoped(
 
 #[cfg(all(not(target_arch = "wasm32"), not(test)))]
 fn poses_path() -> std::path::PathBuf {
-    studbench_core::paths::config()
-        .join("studbench")
+    bloxstudio_core::paths::config()
+        .join("bloxstudio")
         .join("bee_animate_poses.json")
 }
 
@@ -1041,7 +1041,7 @@ pub fn generate_luau_modulescript(state: &EditorState) -> Result<String, String>
     let dur = (data.metadata.end_tick as f32) / (TICK_FREQUENCY as f32);
 
     let mut s = String::with_capacity(2048);
-    s.push_str("-- Exported by Studbench Clip Editor+\n");
+    s.push_str("-- Exported by BloxStudio Clip Editor+\n");
     s.push_str("local Clip = {\n");
     s.push_str(&format!("\tName = {name},\n"));
     s.push_str(&format!("\tFrameRate = {fps},\n"));

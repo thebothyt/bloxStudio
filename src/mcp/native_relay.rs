@@ -1,9 +1,9 @@
 //! Native Cloud MCP relay transport (`ios` / `android`, and testable on desktop):
-//! outbound TLS WebSocket (`tungstenite`) to the Studbench MCP relay
-//! (`wss://web.studbench.invalid/__mcp_ws`), exposing a public HTTPS endpoint
-//! (`https://web.studbench.invalid/__mcp/<session_id>`) with OAuth 2.1 approval so
+//! outbound TLS WebSocket (`tungstenite`) to the BloxStudio MCP relay
+//! (`wss://web.bloxstudio.invalid/__mcp_ws`), exposing a public HTTPS endpoint
+//! (`https://web.bloxstudio.invalid/__mcp/<session_id>`) with OAuth 2.1 approval so
 //! mobile AI apps and remote MCP clients can connect to native mobile
-//! builds the same way they connect to Studbench Web.
+//! builds the same way they connect to BloxStudio Web.
 
 #![cfg(not(target_arch = "wasm32"))]
 
@@ -13,15 +13,15 @@ use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
 use std::thread;
 
-use studbench_core::time::{Duration, Instant};
+use bloxstudio_core::time::{Duration, Instant};
 use serde_json::{json, Value as J};
 use tungstenite::stream::MaybeTlsStream;
 use tungstenite::{Message, WebSocket};
 
 use super::server::{handle_message, ClientInfo, Job, ReplySink, ToolResult};
 
-pub const DEFAULT_RELAY_WS_URL: &str = "wss://web.studbench.invalid/__mcp_ws";
-pub const DEFAULT_PUBLIC_ORIGIN: &str = "https://web.studbench.invalid";
+pub const DEFAULT_RELAY_WS_URL: &str = "wss://web.bloxstudio.invalid/__mcp_ws";
+pub const DEFAULT_PUBLIC_ORIGIN: &str = "https://web.bloxstudio.invalid";
 const MAX_AUTH_REQUESTS: usize = 32;
 
 /// Connection phase shown in the MCP top-bar button & panel.
@@ -82,15 +82,15 @@ impl SharedState {
     }
 }
 
-/// The relay is opt-in: without `STUDBENCH_MCP_RELAY_URL` nothing leaves the
+/// The relay is opt-in: without `BLOXSTUDIO_MCP_RELAY_URL` nothing leaves the
 /// device and MCP is served on 127.0.0.1 only.
 pub fn relay_configured() -> bool {
-    std::env::var("STUDBENCH_MCP_RELAY_URL").is_ok_and(|s| !s.trim().is_empty())
+    std::env::var("BLOXSTUDIO_MCP_RELAY_URL").is_ok_and(|s| !s.trim().is_empty())
 }
 
-/// Computes the relay WebSocket URL, honoring `STUDBENCH_MCP_RELAY_URL`.
+/// Computes the relay WebSocket URL, honoring `BLOXSTUDIO_MCP_RELAY_URL`.
 pub fn relay_ws_url() -> String {
-    std::env::var("STUDBENCH_MCP_RELAY_URL")
+    std::env::var("BLOXSTUDIO_MCP_RELAY_URL")
         .ok()
         .map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty())
@@ -98,9 +98,9 @@ pub fn relay_ws_url() -> String {
 }
 
 /// Computes the expected HTTPS MCP endpoint URL for `session_id` before the
-/// WebSocket finishes registering, honoring `STUDBENCH_MCP_PUBLIC_ORIGIN`.
+/// WebSocket finishes registering, honoring `BLOXSTUDIO_MCP_PUBLIC_ORIGIN`.
 pub fn fallback_mcp_url(session_id: &str) -> String {
-    let origin = std::env::var("STUDBENCH_MCP_PUBLIC_ORIGIN")
+    let origin = std::env::var("BLOXSTUDIO_MCP_PUBLIC_ORIGIN")
         .ok()
         .map(|s| s.trim().trim_end_matches('/').to_string())
         .filter(|s| !s.is_empty())
@@ -298,7 +298,7 @@ fn relay_worker(
             }
             st.repaint();
         }
-        log::info!(target: "studbench::mcp", "relay connecting (sid={sid_tag}, attempt={attempt})");
+        log::info!(target: "bloxstudio::mcp", "relay connecting (sid={sid_tag}, attempt={attempt})");
 
         let conn = connect_ws_with_timeout(&ws_url, keepalive.connect_timeout);
         let mut ws = match conn {
@@ -318,7 +318,7 @@ fn relay_worker(
                 };
                 if let Err(e) = ws.send(Message::Text(reg.into())) {
                     attempt = attempt.saturating_add(1);
-                    log::warn!(target: "studbench::mcp", "relay register send failed (sid={sid_tag}, attempt={attempt}): {e}");
+                    log::warn!(target: "bloxstudio::mcp", "relay register send failed (sid={sid_tag}, attempt={attempt}): {e}");
                     let mut st = shared.lock().unwrap();
                     st.state = WebState::Reconnecting {
                         attempt,
@@ -335,7 +335,7 @@ fn relay_worker(
             }
             Err(e) => {
                 attempt = attempt.saturating_add(1);
-                log::warn!(target: "studbench::mcp", "relay connect failed (sid={sid_tag}, attempt={attempt}): {e}");
+                log::warn!(target: "bloxstudio::mcp", "relay connect failed (sid={sid_tag}, attempt={attempt}): {e}");
                 {
                     let mut st = shared.lock().unwrap();
                     st.state = WebState::Reconnecting {
@@ -367,7 +367,7 @@ fn relay_worker(
             loop {
                 match rx.try_recv() {
                     Ok(OutMsg::Shutdown) => {
-                        log::info!(target: "studbench::mcp", "relay shutting down (sid={sid_tag})");
+                        log::info!(target: "bloxstudio::mcp", "relay shutting down (sid={sid_tag})");
                         let _ = ws.close(None);
                         return;
                     }
@@ -386,7 +386,7 @@ fn relay_worker(
                         });
                         let ping = json!({ "type": "ping" }).to_string();
                         if let Err(e) = ws.send(Message::Text(ping.into())) {
-                            log::info!(target: "studbench::mcp", "relay probe on resume failed, reconnecting (sid={sid_tag}): {e}");
+                            log::info!(target: "bloxstudio::mcp", "relay probe on resume failed, reconnecting (sid={sid_tag}): {e}");
                             reconnect_now = true;
                             break 'connected;
                         }
@@ -442,7 +442,7 @@ fn relay_worker(
                 break 'connected;
             }
             if ping_deadline.is_some_and(|d| Instant::now() >= d) {
-                log::warn!(target: "studbench::mcp", "relay keepalive timeout, reconnecting (sid={sid_tag})");
+                log::warn!(target: "bloxstudio::mcp", "relay keepalive timeout, reconnecting (sid={sid_tag})");
                 disconnect_reason = "keepalive timeout".to_string();
                 let _ = ws.close(None);
                 reconnect_now = true;
@@ -515,7 +515,7 @@ fn relay_worker(
                 } else {
                     disconnect_reason
                 };
-                log::warn!(target: "studbench::mcp", "relay disconnected (sid={sid_tag}, attempt={attempt}): {reason}");
+                log::warn!(target: "bloxstudio::mcp", "relay disconnected (sid={sid_tag}, attempt={attempt}): {reason}");
                 st.state = WebState::Reconnecting { attempt, reason };
                 st.repaint();
                 false
@@ -572,7 +572,7 @@ fn handle_relay_frame(text: &str, shared: &Arc<Mutex<SharedState>>, attempt: &mu
                 st.mcp_url = Some(u.to_string());
             }
             log::info!(
-                target: "studbench::mcp",
+                target: "bloxstudio::mcp",
                 "relay registered (sid={})",
                 sid_prefix(&st.session_id)
             );
@@ -617,7 +617,7 @@ fn handle_relay_frame(text: &str, shared: &Arc<Mutex<SharedState>>, attempt: &mu
                 let mut st = shared.lock().unwrap();
                 if !st.auth_requests.iter().any(|a| a.auth_id == auth_id) {
                     log::info!(
-                        target: "studbench::mcp",
+                        target: "bloxstudio::mcp",
                         "oauth request received (sid={}, client={client_name})",
                         sid_prefix(&st.session_id)
                     );
@@ -662,7 +662,7 @@ fn handle_relay_frame(text: &str, shared: &Arc<Mutex<SharedState>>, attempt: &mu
                 let args = params.get("arguments").cloned().unwrap_or_else(|| json!({}));
                 let mut st = shared.lock().unwrap();
                 log::info!(
-                    target: "studbench::mcp",
+                    target: "bloxstudio::mcp",
                     "tool call queued (sid={}, tool={name}, client={client})",
                     sid_prefix(&st.session_id)
                 );
@@ -697,7 +697,7 @@ fn handle_relay_frame(text: &str, shared: &Arc<Mutex<SharedState>>, attempt: &mu
                 .to_string();
             let mut st = shared.lock().unwrap();
             log::warn!(
-                target: "studbench::mcp",
+                target: "bloxstudio::mcp",
                 "relay error (sid={}): {message}",
                 sid_prefix(&st.session_id)
             );
@@ -928,7 +928,7 @@ mod tests {
                 json!({
                     "type": "registered",
                     "session": "abc123def4567890",
-                    "mcp_url": "https://web.studbench.invalid/__mcp/abc123def4567890"
+                    "mcp_url": "https://web.bloxstudio.invalid/__mcp/abc123def4567890"
                 })
                 .to_string()
                 .into(),
@@ -1046,7 +1046,7 @@ mod tests {
         assert_eq!(t.state(), WebState::Connected);
         assert_eq!(
             t.mcp_url().as_deref(),
-            Some("https://web.studbench.invalid/__mcp/abc123def4567890")
+            Some("https://web.bloxstudio.invalid/__mcp/abc123def4567890")
         );
         assert_eq!(t.clients()[0].name, "Mobile Agent");
         assert_eq!(t.oauth_clients()[0].name, "TestClient");
@@ -1093,7 +1093,7 @@ mod tests {
                 json!({
                     "type": "registered",
                     "session": "resumesession123",
-                    "mcp_url": "https://web.studbench.invalid/__mcp/resumesession123"
+                    "mcp_url": "https://web.bloxstudio.invalid/__mcp/resumesession123"
                 })
                 .to_string()
                 .into(),
@@ -1196,7 +1196,7 @@ mod tests {
                 json!({
                     "type": "registered",
                     "session": "zombiesess123",
-                    "mcp_url": "https://web.studbench.invalid/__mcp/zombiesess123"
+                    "mcp_url": "https://web.bloxstudio.invalid/__mcp/zombiesess123"
                 })
                 .to_string()
                 .into(),
@@ -1220,7 +1220,7 @@ mod tests {
                 json!({
                     "type": "registered",
                     "session": "zombiesess123",
-                    "mcp_url": "https://web.studbench.invalid/__mcp/zombiesess123"
+                    "mcp_url": "https://web.bloxstudio.invalid/__mcp/zombiesess123"
                 })
                 .to_string()
                 .into(),
@@ -1274,8 +1274,8 @@ mod tests {
     #[test]
     fn parse_ws_host_port_and_order_socket_addrs_prefer_ipv4_interleaved() {
         assert_eq!(
-            parse_ws_host_port("wss://web.studbench.invalid/__mcp_ws").unwrap(),
-            ("web.studbench.invalid".into(), 443)
+            parse_ws_host_port("wss://web.bloxstudio.invalid/__mcp_ws").unwrap(),
+            ("web.bloxstudio.invalid".into(), 443)
         );
         assert_eq!(
             parse_ws_host_port("ws://127.0.0.1:8080/ws").unwrap(),
@@ -1345,7 +1345,7 @@ mod tests {
                 json!({
                     "type": "registered",
                     "session": "retrysess123",
-                    "mcp_url": "https://web.studbench.invalid/__mcp/retrysess123"
+                    "mcp_url": "https://web.bloxstudio.invalid/__mcp/retrysess123"
                 })
                 .to_string()
                 .into(),
@@ -1379,7 +1379,7 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "requires live internet access to web.studbench.invalid"]
+    #[ignore = "requires live internet access to web.bloxstudio.invalid"]
     fn live_relay_tls_register_smoke() {
         let sid = super::super::settings::new_session_id();
         let tok = super::super::settings::new_token();

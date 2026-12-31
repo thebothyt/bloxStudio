@@ -1,4 +1,4 @@
-//! Virtual persistent filesystem for Studbench Web plugins (`wasm32`).
+//! Virtual persistent filesystem for BloxStudio Web plugins (`wasm32`).
 //!
 //! Small JSON state (metadata, permissions, plugin settings, shortcuts, widget
 //! layout, built-in suite prefs) is stored synchronously in `localStorage`.

@@ -1,4 +1,4 @@
-//! studbench's plugin store: the local Plugins folder and the installed
+//! bloxstudio's plugin store: the local Plugins folder and the installed
 //! (Creator Store) plugins on disk, laid out like Studio's own folders so a
 //! Studio install can be copied in as is.
 //!
@@ -12,7 +12,7 @@
 //! * installed plugins: `%LOCALAPPDATA%\Roblox\<userId>\InstalledPlugins\<assetId>\<assetVersionId>\Plugin.rbxm`
 //!   (older versions stay beside the current one), id `cloud_<assetId>`;
 //!   the account's list, enabled flags and versions come from Roblox
-//!   (studio-user-data-api/plugin-metadata) and studbench keeps its copy in
+//!   (studio-user-data-api/plugin-metadata) and bloxstudio keeps its copy in
 //!   `<userId>/InstalledPlugins/PluginMetadata.json`;
 //! * plugin settings (plugin:SetSetting): `InstalledPlugins\<assetId>\settings.json`
 //!   per installed plugin, `InstalledPlugins\0\settings.json` shared by the
@@ -22,7 +22,7 @@
 //!   "loadPlugin … / Running plugin …"); plugins load when a place opens
 //!   (F3), not at the Start Page.
 //!
-//! studbench's root is `<data>/studbench` (crates/studbench-core/src/paths.rs): `Plugins/` (unless
+//! bloxstudio's root is `<data>/bloxstudio` (crates/bloxstudio-core/src/paths.rs): `Plugins/` (unless
 //! Studio Settings > Plugins Dir points elsewhere) and `<userId>/InstalledPlugins/`.
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -118,15 +118,15 @@ pub struct InstalledMeta {
     pub updated: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub description: String,
-    /// Installed by studbench itself (not on the account's Roblox list), so a
+    /// Installed by bloxstudio itself (not on the account's Roblox list), so a
     /// sync with Roblox keeps it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub local_only: bool,
 }
 
 impl InstalledMeta {
-    pub fn to_cloud(&self) -> studbench_account::plugins::CloudPlugin {
-        studbench_account::plugins::CloudPlugin {
+    pub fn to_cloud(&self) -> bloxstudio_account::plugins::CloudPlugin {
+        bloxstudio_account::plugins::CloudPlugin {
             plugin_asset_id: self.plugin_asset_id,
             asset_version_id: self.asset_version_id,
             latest_version: self.latest_version,
@@ -158,8 +158,8 @@ pub struct Metadata {
     /// Local plugins by id (`user_…`); missing = enabled.
     #[serde(default)]
     pub local: BTreeMap<String, LocalMeta>,
-    /// Installed plugins uninstalled in studbench: the account still lists
-    /// them (studbench doesn't change the account's list), so a sync must
+    /// Installed plugins uninstalled in bloxstudio: the account still lists
+    /// them (bloxstudio doesn't change the account's list), so a sync must
     /// not bring them back. Installing again clears the entry.
     #[serde(default, skip_serializing_if = "std::collections::BTreeSet::is_empty")]
     pub uninstalled: std::collections::BTreeSet<u64>,
@@ -174,20 +174,20 @@ pub struct Store {
     pub meta: Metadata,
 }
 
-/// studbench's data root (`<data>/studbench`), or `STUDBENCH_PLUGIN_ROOT`.
+/// bloxstudio's data root (`<data>/bloxstudio`), or `BLOXSTUDIO_PLUGIN_ROOT`.
 pub fn default_root() -> PathBuf {
     #[cfg(target_arch = "wasm32")]
     {
         return PathBuf::from("/web-plugins");
     }
     #[cfg(not(target_arch = "wasm32"))]
-    std::env::var_os("STUDBENCH_PLUGIN_ROOT")
+    std::env::var_os("BLOXSTUDIO_PLUGIN_ROOT")
         .map(PathBuf::from)
-        .unwrap_or_else(|| studbench_core::paths::data().join("studbench"))
+        .unwrap_or_else(|| bloxstudio_core::paths::data().join("bloxstudio"))
 }
 
 /// The local Plugins folder: Studio Settings > Plugins Dir (default
-/// `studbench_core::paths::plugins()`), or `<STUDBENCH_PLUGIN_ROOT>/Plugins`.
+/// `bloxstudio_core::paths::plugins()`), or `<BLOXSTUDIO_PLUGIN_ROOT>/Plugins`.
 pub fn default_plugins_dir() -> PathBuf {
     #[cfg(target_arch = "wasm32")]
     {
@@ -195,32 +195,32 @@ pub fn default_plugins_dir() -> PathBuf {
     }
     #[cfg(not(target_arch = "wasm32"))]
     {
-        if let Some(r) = std::env::var_os("STUDBENCH_PLUGIN_ROOT") {
+        if let Some(r) = std::env::var_os("BLOXSTUDIO_PLUGIN_ROOT") {
             return PathBuf::from(r).join("Plugins");
         }
         match crate::studio_settings::get("Studio", "PluginsDir") {
             Some(crate::studio_settings::Val::Str(s)) if !s.is_empty() => {
                 let p = PathBuf::from(s);
                 #[cfg(target_os = "ios")]
-                if p == studbench_core::paths::data().join("studbench").join("Plugins") {
-                    return studbench_core::paths::plugins();
+                if p == bloxstudio_core::paths::data().join("bloxstudio").join("Plugins") {
+                    return bloxstudio_core::paths::plugins();
                 }
                 p
             }
-            _ => studbench_core::paths::plugins(),
+            _ => bloxstudio_core::paths::plugins(),
         }
     }
 }
 
 /// The signed-in account for plugin folders without touching the network:
 /// the cached profile of the keyring's session, else 0 (signed out).
-/// `STUDBENCH_PLUGIN_USER` overrides.
+/// `BLOXSTUDIO_PLUGIN_USER` overrides.
 pub fn current_user_id() -> u64 {
     #[cfg(not(target_arch = "wasm32"))]
-    if let Some(u) = std::env::var("STUDBENCH_PLUGIN_USER").ok().and_then(|v| v.parse().ok()) {
+    if let Some(u) = std::env::var("BLOXSTUDIO_PLUGIN_USER").ok().and_then(|v| v.parse().ok()) {
         return u;
     }
-    studbench_account::Client::cached_profile().map(|c| c.profile.id).unwrap_or(0)
+    bloxstudio_account::Client::cached_profile().map(|c| c.profile.id).unwrap_or(0)
 }
 
 fn ext_of(p: &Path) -> String {
@@ -336,7 +336,7 @@ impl Store {
         let mut s = Store { root, plugins_dir, user_id, meta: Metadata::default() };
         #[cfg(target_arch = "wasm32")]
         {
-            let key = format!("studbench.plugin_meta.v1.{user_id}");
+            let key = format!("bloxstudio.plugin_meta.v1.{user_id}");
             s.meta = web_fs::local_storage_get(&key)
                 .and_then(|t| serde_json::from_str(&t).ok())
                 .unwrap_or_default();
@@ -362,7 +362,7 @@ impl Store {
     pub fn save(&self) -> std::io::Result<()> {
         #[cfg(target_arch = "wasm32")]
         {
-            let key = format!("studbench.plugin_meta.v1.{}", self.user_id);
+            let key = format!("bloxstudio.plugin_meta.v1.{}", self.user_id);
             let json = serde_json::to_string(&self.meta).map_err(std::io::Error::other)?;
             web_fs::local_storage_set(&key, &json).map_err(std::io::Error::other)?;
             return Ok(());
@@ -565,7 +565,7 @@ impl Store {
         self.save().map_err(|e| e.to_string())
     }
 
-    pub fn cloud_row(&self, asset_id: u64) -> Option<studbench_account::plugins::CloudPlugin> {
+    pub fn cloud_row(&self, asset_id: u64) -> Option<bloxstudio_account::plugins::CloudPlugin> {
         self.meta
             .plugin_metadata
             .iter()
@@ -593,9 +593,9 @@ impl Store {
     /// metadata still records an older `asset_version_id`.
     pub fn stale_cloud_rows(
         &self,
-        cloud: &[studbench_account::plugins::CloudPlugin],
-    ) -> Vec<studbench_account::plugins::CloudPlugin> {
-        let by_id: std::collections::HashMap<u64, &studbench_account::plugins::CloudPlugin> =
+        cloud: &[bloxstudio_account::plugins::CloudPlugin],
+    ) -> Vec<bloxstudio_account::plugins::CloudPlugin> {
+        let by_id: std::collections::HashMap<u64, &bloxstudio_account::plugins::CloudPlugin> =
             cloud.iter().map(|r| (r.plugin_asset_id, r)).collect();
         self.meta
             .plugin_metadata
@@ -659,7 +659,7 @@ impl Store {
         let dir = self.installed_dir().join(asset_id.to_string());
         #[cfg(target_arch = "wasm32")]
         let had_dir = {
-            web_fs::local_storage_remove(&format!("studbench.plugin_settings.v1.{}.{asset_id}", self.user_id));
+            web_fs::local_storage_remove(&format!("bloxstudio.plugin_settings.v1.{}.{asset_id}", self.user_id));
             web_fs::remove_prefix(&dir)
         };
         #[cfg(not(target_arch = "wasm32"))]
@@ -695,11 +695,11 @@ impl Store {
 
     /// Merges the account's list from Roblox: new rows are added with the
     /// account's flags, rows gone from the account are dropped (unless
-    /// studbench installed them), versions and names refresh; the enabled
-    /// flag set in studbench wins for rows already here.
-    pub fn merge_cloud(&mut self, rows: &[studbench_account::plugins::CloudPlugin]) {
+    /// bloxstudio installed them), versions and names refresh; the enabled
+    /// flag set in bloxstudio wins for rows already here.
+    pub fn merge_cloud(&mut self, rows: &[bloxstudio_account::plugins::CloudPlugin]) {
         let removed = self.meta.uninstalled.clone();
-        let rows: Vec<&studbench_account::plugins::CloudPlugin> = rows.iter().filter(|r| !removed.contains(&r.plugin_asset_id)).collect();
+        let rows: Vec<&bloxstudio_account::plugins::CloudPlugin> = rows.iter().filter(|r| !removed.contains(&r.plugin_asset_id)).collect();
         let ids: std::collections::HashSet<u64> = rows.iter().map(|r| r.plugin_asset_id).collect();
         self.meta.plugin_metadata.retain(|m| m.local_only || ids.contains(&m.plugin_asset_id));
         for r in rows.iter().copied() {
@@ -712,7 +712,7 @@ impl Store {
                     if m.asset_version_id == 0 {
                         m.asset_version_id = r.asset_version_id;
                     }
-                    // First time the account lists a row studbench made (an
+                    // First time the account lists a row bloxstudio made (an
                     // import): the account's on/off and auto-update apply.
                     if m.local_only {
                         m.enabled = r.enabled;
@@ -732,7 +732,7 @@ impl Store {
                 }),
             }
         }
-        // The account's order (Manage Plugins lists them so); studbench's own after.
+        // The account's order (Manage Plugins lists them so); bloxstudio's own after.
         let order: std::collections::HashMap<u64, usize> = rows.iter().enumerate().map(|(i, r)| (r.plugin_asset_id, i)).collect();
         self.meta.plugin_metadata.sort_by_key(|m| order.get(&m.plugin_asset_id).copied().unwrap_or(usize::MAX));
     }
@@ -740,8 +740,8 @@ impl Store {
     /// Fills newest versions / creators / dates from Roblox.
     pub fn merge_details(
         &mut self,
-        info: &std::collections::HashMap<u64, studbench_account::plugins::PluginInfo>,
-        details: &std::collections::HashMap<u64, studbench_account::plugins::ItemDetails>,
+        info: &std::collections::HashMap<u64, bloxstudio_account::plugins::PluginInfo>,
+        details: &std::collections::HashMap<u64, bloxstudio_account::plugins::ItemDetails>,
     ) {
         for m in &mut self.meta.plugin_metadata {
             if let Some(i) = info.get(&m.plugin_asset_id) {
@@ -823,7 +823,7 @@ pub(crate) mod tests {
     use super::*;
 
     pub fn tmp(name: &str) -> PathBuf {
-        let d = std::env::temp_dir().join(format!("studbench-plugin-store-{name}-{}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("bloxstudio-plugin-store-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).unwrap();
         d
@@ -908,7 +908,7 @@ pub(crate) mod tests {
 
     #[test]
     fn cloud_merge_keeps_local_choices() {
-        use studbench_account::plugins::CloudPlugin;
+        use bloxstudio_account::plugins::CloudPlugin;
         let root = tmp("merge");
         let mut s = Store::open(root.clone(), root.join("Plugins"), 1);
         let row = |id, en| CloudPlugin { plugin_asset_id: id, asset_version_id: id * 10, latest_version: 0, enabled: en, moderated: false, plugin_name: format!("P{id}"), auto_update_enabled: false };
@@ -920,9 +920,9 @@ pub(crate) mod tests {
         s.set_enabled("cloud_1", false).unwrap();
         s.merge_cloud(&[row(1, true)]);
         let ids: Vec<_> = s.list().iter().map(|p| p.id.clone()).collect();
-        assert_eq!(ids, ["cloud_1", "cloud_3"], "2 left the account; 3 was installed by studbench");
-        assert!(!s.get("cloud_1").unwrap().enabled, "studbench's choice wins");
-        // Uninstalled in studbench: a sync doesn't bring it back; installing does.
+        assert_eq!(ids, ["cloud_1", "cloud_3"], "2 left the account; 3 was installed by bloxstudio");
+        assert!(!s.get("cloud_1").unwrap().enabled, "bloxstudio's choice wins");
+        // Uninstalled in bloxstudio: a sync doesn't bring it back; installing does.
         s.uninstall(1).unwrap();
         s.merge_cloud(&[row(1, true)]);
         assert!(s.get("cloud_1").is_none());
@@ -933,7 +933,7 @@ pub(crate) mod tests {
 
     #[test]
     fn stale_cloud_rows_only_reports_local_up_to_date_ahead_of_cloud() {
-        use studbench_account::plugins::{CloudPlugin, PluginInfo};
+        use bloxstudio_account::plugins::{CloudPlugin, PluginInfo};
         let root = tmp("stale-cloud");
         let mut s = Store::open(root.clone(), root.join("Plugins"), 1);
         // Plugin 1: locally already at latest v20, cloud still at v10 -> stale (should push).

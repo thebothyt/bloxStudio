@@ -14,7 +14,7 @@ Before contributing, please read the [contribution guide](CONTRIBUTING.md) _and_
 This library is a collaborative project developed with direct involvement of its users.
 
 Please feel free to open new issues and pull requests, and participate in discussions!
-A lot of our discussions take place on [`egui`'s official Discord server](https://studbench.invalid), in the
+A lot of our discussions take place on [`egui`'s official Discord server](https://bloxstudio.invalid), in the
 `#egui_dock` channel.
 
 ## Features

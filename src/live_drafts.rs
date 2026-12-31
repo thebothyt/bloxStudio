@@ -1,6 +1,6 @@
 //! Local Team Create script drafts. Files are private and replaced atomically
 //! on native targets, and persisted in `localStorage` on `wasm32`.
-use studbench_core::time::{Duration, Instant};
+use bloxstudio_core::time::{Duration, Instant};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 #[cfg(not(target_arch = "wasm32"))]
@@ -34,8 +34,8 @@ impl DraftStore {
     pub fn for_place(place: u64) -> Self {
         #[cfg(not(target_arch = "wasm32"))]
         {
-            let base = studbench_core::paths::state();
-            Self::new(base.join("studbench/script-drafts").join(place.to_string()))
+            let base = bloxstudio_core::paths::state();
+            Self::new(base.join("bloxstudio/script-drafts").join(place.to_string()))
         }
         #[cfg(target_arch = "wasm32")]
         {
@@ -78,7 +78,7 @@ impl DraftStore {
     fn storage_key(&self, id: u64) -> Option<String> {
         self.keys
             .get(&id)
-            .map(|key| format!("studbench_tc_draft_{}_{}", self.place, key))
+            .map(|key| format!("bloxstudio_tc_draft_{}_{}", self.place, key))
     }
     pub fn register(&mut self, id: u64, guid: Option<&str>, source: String) -> Result<(), String> {
         if self.keys.contains_key(&id) {
@@ -346,7 +346,7 @@ mod tests {
     #[test]
     fn commit_acknowledges_only_the_submitted_snapshot() {
         let root =
-            std::env::temp_dir().join(format!("studbench-draft-inflight-{}", std::process::id()));
+            std::env::temp_dir().join(format!("bloxstudio-draft-inflight-{}", std::process::id()));
         let mut d = DraftStore::new(root.clone());
         d.register(1, Some("inflight"), "base".into()).unwrap();
         d.edit(1, "submitted".into()).unwrap();
@@ -362,7 +362,7 @@ mod tests {
     }
     #[test]
     fn drafts_survive_reconnect_and_preserve_peer_conflicts() {
-        let root = std::env::temp_dir().join(format!("studbench-drafts-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("bloxstudio-drafts-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         {
             let mut d = DraftStore::new(root.clone());

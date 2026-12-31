@@ -1,5 +1,5 @@
 //! 1:1 3D Viewport Draggers, Joint/Bone Picking, and TransformHandles math
-//! for Studbench's native `AnimationClipEditor`.
+//! for BloxStudio's native `AnimationClipEditor`.
 //!
 //! Derived from:
 //! - `Components/InstanceSelector`
@@ -15,11 +15,11 @@ use egui::{Color32, FontId, PointerButton, Pos2, Rect, Stroke, Vec2};
 use glam::{Mat3, Vec3};
 use rbx_dom_weak::types::Ref;
 
-use studbench_core::doc::{self, Document};
-use studbench_core::math::{cf_inv, cf_mul, snap, Ray, Xform};
-use studbench_core::mech;
-use studbench_render::camera::Camera;
-use studbench_render::scene::Scene;
+use bloxstudio_core::doc::{self, Document};
+use bloxstudio_core::math::{cf_inv, cf_mul, snap, Ray, Xform};
+use bloxstudio_core::mech;
+use bloxstudio_render::camera::Camera;
+use bloxstudio_render::scene::Scene;
 
 use crate::anim_editor::curves;
 use crate::anim_editor::model::{KeyframeValue, Tick, TrackType};
@@ -1067,7 +1067,7 @@ pub(crate) fn build_gizmo_handles(
     // Scale the projected handles to the exposed pane, keeping the hit
     // tolerance and line thickness independent of the smaller radius.
     let mut size = gizmo_size();
-    if studbench_core::studbench_settings::mobile_ui() && cam.ndc_offset != glam::Vec2::ZERO {
+    if bloxstudio_core::bloxstudio_settings::mobile_ui() && cam.ndc_offset != glam::Vec2::ZERO {
         let width = rect.width() * (1. - cam.ndc_offset.x.abs());
         let height = rect.height() * (1. - cam.ndc_offset.y.abs());
         size = size.min((0.28 * width.min(height)).max(48.) / mech::GIZMO_RING_PX);
@@ -1331,7 +1331,7 @@ pub fn handle_viewport_interaction(
     let secondary_down = ctx.input(|i| i.pointer.button_down(PointerButton::Secondary));
     let modifiers = ctx.input(|i| i.modifiers);
     let cam_rotating = secondary_down || (modifiers.alt && resp.dragged_by(PointerButton::Primary));
-    let touch_ui = cfg!(target_os = "android") || studbench_core::studbench_settings::mobile_ui();
+    let touch_ui = cfg!(target_os = "android") || bloxstudio_core::bloxstudio_settings::mobile_ui();
     // Respect `resp.sense.interactive()` so clicks/drags on overlaying HUD bars,
     // the Animation Editor bottom sheet, or the mobile fly joystick never leak
     // through into the full-bleed 3D viewport behind them.

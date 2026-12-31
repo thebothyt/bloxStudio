@@ -6,7 +6,7 @@ right: Slate, Rock, Cardboard, Leather) and pins a Scriptable camera
 running Play session and leaves MaterialService.Use2022Materials alone.
 
 ```sh
-STUDBENCH_NO_GUI=1 STUDBENCH_NO_AUDIO=1 target/release/studbench PLACE.rbxl --play --from-play \
+BLOXSTUDIO_NO_GUI=1 BLOXSTUDIO_NO_AUDIO=1 target/release/bloxstudio PLACE.rbxl --play --from-play \
   --window 1600x1000 --luau client tools/parity_probe/materials/regression-camera.luau@3 \
   --screenshot /tmp/swatches.png --shot-after 12
 ```

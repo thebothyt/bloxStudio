@@ -3,8 +3,8 @@
 //! Display scaling > Physical size.
 
 use egui::{pos2, vec2, Color32, Rect, RichText, Stroke};
-use studbench_core::mech;
-use studbench_engine::theme;
+use bloxstudio_core::mech;
+use bloxstudio_engine::theme;
 
 /// Studio's text (its template with the card's metric and imperial widths).
 pub const TEXT: &str = "To accurately scale to physical size, we need to estimate your screen size. \

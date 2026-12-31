@@ -1,6 +1,6 @@
 //! Keep the same detached insertion and undo path as server-upload avatars.
 use super::*;
-use studbench_core::asset_import::{self, TargetKind};
+use bloxstudio_core::asset_import::{self, TargetKind};
 use std::{collections::HashMap, path::Path};
 
 /// A saved Auto Setup result should reopen with the same rig as a job
@@ -76,9 +76,9 @@ pub(super) fn inspect(data: &[u8]) -> Result<WeakDom, String> {
 
 fn import_with(data: &[u8], register: bool) -> Result<WeakDom, String> {
     let dom = if register {
-        studbench_core::asset_import::import_avatar_glb(data)?
+        bloxstudio_core::asset_import::import_avatar_glb(data)?
     } else {
-        studbench_core::asset_import::import_avatar_glb_without_register(data)?
+        bloxstudio_core::asset_import::import_avatar_glb_without_register(data)?
     };
     let model = dom.root().children()[0];
     if named(&dom, model, "LowerTorso").is_none() {
@@ -110,8 +110,8 @@ fn import_with(data: &[u8], register: bool) -> Result<WeakDom, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use studbench_core::{assets, mesh};
-    use studbench_render::skin;
+    use bloxstudio_core::{assets, mesh};
+    use bloxstudio_render::skin;
 
     #[test]
     fn recognizes_only_avatar_exports() {
@@ -136,7 +136,7 @@ mod tests {
     #[test]
     #[ignore = "requires a saved Auto Setup GLB from the 15-part mannequin"]
     fn saved_mannequin_round_trip() {
-        let Some(path) = std::env::var_os("STUDBENCH_AUTO_SETUP_GLB") else {
+        let Some(path) = std::env::var_os("BLOXSTUDIO_AUTO_SETUP_GLB") else {
             return;
         };
         let path = Path::new(&path);
@@ -203,7 +203,7 @@ mod tests {
             );
             d.visual_facs.clear();
         }
-        if let Some(out) = std::env::var_os("STUDBENCH_AUTO_SETUP_COPY") {
+        if let Some(out) = std::env::var_os("BLOXSTUDIO_AUTO_SETUP_COPY") {
             use std::io::Write;
             std::fs::File::create_new(out)
                 .unwrap()

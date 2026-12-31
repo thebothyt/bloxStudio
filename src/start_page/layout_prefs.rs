@@ -1,5 +1,5 @@
 //! Persisted Start Page layout: section order, collapsed sections, and hidden
-//! sections. Kept in `~/.config/studbench/start_page.json` (or `localStorage` on
+//! sections. Kept in `~/.config/bloxstudio/start_page.json` (or `localStorage` on
 //! wasm32).
 
 use std::path::PathBuf;
@@ -22,9 +22,9 @@ pub struct StartPagePrefs {
 }
 
 pub fn prefs_file() -> PathBuf {
-    match std::env::var_os("STUDBENCH_START_PAGE_PREFS") {
+    match std::env::var_os("BLOXSTUDIO_START_PAGE_PREFS") {
         Some(p) => PathBuf::from(p),
-        None => studbench_core::paths::config().join("studbench").join("start_page.json"),
+        None => bloxstudio_core::paths::config().join("bloxstudio").join("start_page.json"),
     }
 }
 
@@ -34,7 +34,7 @@ impl StartPagePrefs {
         {
             return web_sys::window()
                 .and_then(|w| w.local_storage().ok().flatten())
-                .and_then(|s| s.get_item("studbench_start_page_v1").ok().flatten())
+                .and_then(|s| s.get_item("bloxstudio_start_page_v1").ok().flatten())
                 .and_then(|t| serde_json::from_str(&t).ok())
                 .unwrap_or_default();
         }
@@ -50,14 +50,14 @@ impl StartPagePrefs {
         {
             if let Some(s) = web_sys::window().and_then(|w| w.local_storage().ok().flatten()) {
                 let text = serde_json::to_string(self).map_err(|e| e.to_string())?;
-                let _ = s.set_item("studbench_start_page_v1", &text);
+                let _ = s.set_item("bloxstudio_start_page_v1", &text);
             }
             return Ok(());
         }
         #[cfg(not(target_arch = "wasm32"))]
         {
-            if std::env::var_os("STUDBENCH_NO_RECENT").is_some()
-                && std::env::var_os("STUDBENCH_START_PAGE_PREFS").is_none()
+            if std::env::var_os("BLOXSTUDIO_NO_RECENT").is_some()
+                && std::env::var_os("BLOXSTUDIO_START_PAGE_PREFS").is_none()
             {
                 return Ok(());
             }

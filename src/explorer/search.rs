@@ -3,8 +3,8 @@
 //! searches per place, newest first, removing exact duplicates.
 use super::*;
 use egui::{vec2, Align2, FontId, Id, Key, Ui};
-use studbench_core::{doc::db, studbench_settings as settings};
-use studbench_engine::ti;
+use bloxstudio_core::{doc::db, bloxstudio_settings as settings};
+use bloxstudio_engine::ti;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Menu {
@@ -31,7 +31,7 @@ fn history_path(_place: u64) -> Option<std::path::PathBuf> {
 fn history_path(place: u64) -> Option<std::path::PathBuf> {
     Some(
         dirs::config_dir()?
-            .join("studbench/explorer-history")
+            .join("bloxstudio/explorer-history")
             .join(format!("{place}.json")),
     )
 }
@@ -211,7 +211,7 @@ impl Editor {
         }
         let enter = was_focused && ui.input(|i| i.key_pressed(Key::Enter));
         let painter = ui.painter();
-        use studbench_addons::chrome::Role;
+        use bloxstudio_addons::chrome::Role;
         if !crate::editor_chrome::paint(painter, field, Role::Field) {
             painter.rect_filled(field, 6, theme::panel_alt());
         }

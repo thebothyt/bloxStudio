@@ -1,8 +1,8 @@
 //! Local Auto-Recovery (autosave) for unsaved places and models.
 //!
 //! Periodically and before Play, snapshots dirty documents into an AutoSaves folder
-//! (`$XDG_STATE_HOME/studbench/AutoSaves` on Linux, `Application Support/studbench/AutoSaves`
-//! on macOS, `%LOCALAPPDATA%\studbench\AutoSaves` on Windows, or `STUDBENCH_AUTOSAVE_DIR`)
+//! (`$XDG_STATE_HOME/bloxstudio/AutoSaves` on Linux, `Application Support/bloxstudio/AutoSaves`
+//! on macOS, `%LOCALAPPDATA%\bloxstudio\AutoSaves` on Windows, or `BLOXSTUDIO_AUTOSAVE_DIR`)
 //! without ever silently overwriting the user's working `.rbxl` / `.rbxlx` file.
 //!
 //! Design properties:
@@ -30,10 +30,10 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use egui::RichText;
-use studbench_account::CloudOrigin;
-use studbench_core::doc::{DocKind, Document};
-use studbench_core::time::{Duration, Instant};
-use studbench_engine::theme;
+use bloxstudio_account::CloudOrigin;
+use bloxstudio_core::doc::{DocKind, Document};
+use bloxstudio_core::time::{Duration, Instant};
+use bloxstudio_engine::theme;
 use serde::{Deserialize, Serialize};
 
 use crate::app::{Editor, Harness, PendingAction};
@@ -402,32 +402,32 @@ impl AutoSaveState {
 }
 
 /// Whether local autosave is active for this run (plain interactive runs,
-/// or explicitly opted in with `STUDBENCH_AUTOSAVE_DIR`; disabled by
-/// `STUDBENCH_NO_AUTOSAVE=1`).
+/// or explicitly opted in with `BLOXSTUDIO_AUTOSAVE_DIR`; disabled by
+/// `BLOXSTUDIO_NO_AUTOSAVE=1`).
 pub fn is_enabled_for_run(harness: &Harness) -> bool {
     if cfg!(target_arch = "wasm32") {
         return false;
     }
-    if std::env::var_os("STUDBENCH_NO_AUTOSAVE").is_some() {
+    if std::env::var_os("BLOXSTUDIO_NO_AUTOSAVE").is_some() {
         return false;
     }
-    if std::env::var_os("STUDBENCH_AUTOSAVE_DIR").is_some_and(|v| !v.is_empty()) {
+    if std::env::var_os("BLOXSTUDIO_AUTOSAVE_DIR").is_some_and(|v| !v.is_empty()) {
         return true;
     }
-    harness.plain() && std::env::var_os("STUDBENCH_NO_LAYOUT").is_none()
+    harness.plain() && std::env::var_os("BLOXSTUDIO_NO_LAYOUT").is_none()
 }
 
 /// Directory holding local Auto-Recovery `.rbxl` / `.rbxm` files.
 pub fn autosave_dir() -> PathBuf {
-    if let Some(dir) = std::env::var_os("STUDBENCH_AUTOSAVE_DIR").filter(|v| !v.is_empty()) {
+    if let Some(dir) = std::env::var_os("BLOXSTUDIO_AUTOSAVE_DIR").filter(|v| !v.is_empty()) {
         return PathBuf::from(dir);
     }
-    studbench_core::paths::autosaves()
+    bloxstudio_core::paths::autosaves()
 }
 
-/// Effective autosave interval from Studio Settings (or `STUDBENCH_AUTOSAVE_INTERVAL_SECS` override).
+/// Effective autosave interval from Studio Settings (or `BLOXSTUDIO_AUTOSAVE_INTERVAL_SECS` override).
 pub fn autosave_interval() -> Duration {
-    if let Ok(raw) = std::env::var("STUDBENCH_AUTOSAVE_INTERVAL_SECS") {
+    if let Ok(raw) = std::env::var("BLOXSTUDIO_AUTOSAVE_INTERVAL_SECS") {
         if let Ok(secs) = raw.trim().parse::<u64>() {
             if secs > 0 {
                 return Duration::from_secs(secs);
@@ -441,8 +441,8 @@ pub fn autosave_interval() -> Duration {
 /// Opens the AutoSaves folder in the system file manager.
 pub fn open_folder(dir: &Path) -> std::io::Result<()> {
     std::fs::create_dir_all(dir)?;
-    if std::env::var_os("STUDBENCH_NO_OPEN").is_none() {
-        studbench_core::platform::open_path(dir)?;
+    if std::env::var_os("BLOXSTUDIO_NO_OPEN").is_none() {
+        bloxstudio_core::platform::open_path(dir)?;
     }
     Ok(())
 }
@@ -557,7 +557,7 @@ impl Editor {
                 self.autosave.dirty_since = None;
                 self.autosave.active_entry = Some(outcome.meta.clone());
                 log::info!(
-                    target: "studbench::autosave",
+                    target: "bloxstudio::autosave",
                     "Auto-saved '{}' ({} bytes, {} instances) to {}",
                     outcome.meta.title,
                     outcome.meta.byte_size,
@@ -582,7 +582,7 @@ impl Editor {
                     let _ = std::fs::remove_file(&outcome.data_path);
                     let _ = std::fs::remove_file(&outcome.meta_path);
                 } else {
-                    log::warn!(target: "studbench::autosave", "Auto-save failed: {err}");
+                    log::warn!(target: "bloxstudio::autosave", "Auto-save failed: {err}");
                     self.warn(format!("Auto-Recovery save failed: {err}"));
                     self.autosave.last_error = Some(err.clone());
                     self.autosave.dirty_since = Some(Instant::now());
@@ -717,8 +717,8 @@ impl Editor {
     fn build_autosave_job_inputs(
         &self,
         doc: &Document,
-        snapshot: studbench_core::doc::SaveSnapshot,
-    ) -> (studbench_core::doc::SaveSnapshot, RecoveryMeta, PathBuf, PathBuf) {
+        snapshot: bloxstudio_core::doc::SaveSnapshot,
+    ) -> (bloxstudio_core::doc::SaveSnapshot, RecoveryMeta, PathBuf, PathBuf) {
         let now_unix = now_unix_secs();
         let pid = std::process::id();
         let ext = match doc.kind {
@@ -771,7 +771,7 @@ impl Editor {
     #[cfg(not(target_arch = "wasm32"))]
     fn prepare_autosave_snapshot(
         &mut self,
-    ) -> Option<(studbench_core::doc::SaveSnapshot, RecoveryMeta, PathBuf, PathBuf)> {
+    ) -> Option<(bloxstudio_core::doc::SaveSnapshot, RecoveryMeta, PathBuf, PathBuf)> {
         self.game.sync_camera_to_doc();
         let snapshot = self.with_restored_anim_pose(|ed| ed.game.doc.save_snapshot_async());
         Some(self.build_autosave_job_inputs(&self.game.doc, snapshot))
@@ -801,7 +801,7 @@ impl Editor {
     fn spawn_autosave_job(
         &mut self,
         doc_id: u64,
-        snapshot: studbench_core::doc::SaveSnapshot,
+        snapshot: bloxstudio_core::doc::SaveSnapshot,
         meta: RecoveryMeta,
         data_path: PathBuf,
         m_path: PathBuf,
@@ -812,7 +812,7 @@ impl Editor {
         let dp_clone = data_path.clone();
         let mp_clone = m_path.clone();
         let spawned = std::thread::Builder::new()
-            .name("studbench-autosave".into())
+            .name("bloxstudio-autosave".into())
             .spawn(move || {
                 let res = write_autosave_save_snapshot(snapshot, meta.clone(), &dp_clone, &mp_clone);
                 let outcome = match res {
@@ -1293,7 +1293,7 @@ impl Editor {
                                         egui::vec2(26.0, 26.0),
                                         egui::Sense::hover(),
                                     );
-                                    studbench_engine::ti::paint(ui.painter(), ir, ic, col);
+                                    bloxstudio_engine::ti::paint(ui.painter(), ir, ic, col);
                                     ui.label(
                                         RichText::new("No Auto-Recovery files right now")
                                             .size(13.5)
@@ -1374,11 +1374,11 @@ impl Editor {
                                                 recover_disabled_tip: if entry.is_current_session {
                                                     "This is the auto-save for the currently open place"
                                                 } else {
-                                                    "In use by another running Studbench window"
+                                                    "In use by another running BloxStudio window"
                                                 },
                                                 delete_label: "Remove",
                                                 delete_tip: if locked {
-                                                    "In use by another running Studbench window"
+                                                    "In use by another running BloxStudio window"
                                                 } else {
                                                     "Delete auto-save file"
                                                 },
@@ -1805,7 +1805,7 @@ fn now_unix_secs() -> u64 {
 
 #[cfg(not(target_arch = "wasm32"))]
 pub fn write_autosave_save_snapshot(
-    snapshot: studbench_core::doc::SaveSnapshot,
+    snapshot: bloxstudio_core::doc::SaveSnapshot,
     mut meta: RecoveryMeta,
     data_path: &Path,
     m_path: &Path,
@@ -1834,7 +1834,7 @@ pub fn write_autosave_snapshot(
 #[cfg(not(target_arch = "wasm32"))]
 fn encode_recovery(dom: &rbx_dom_weak::WeakDom, roots: &[rbx_dom_weak::types::Ref]) -> Result<Vec<u8>, String> {
     let mut bytes = Vec::new();
-    studbench_core::doc::local_to_writer(dom, roots, false, &mut bytes)
+    bloxstudio_core::doc::local_to_writer(dom, roots, false, &mut bytes)
         .map_err(|e| format!("encode error: {e}"))?;
     Ok(bytes)
 }
@@ -1974,7 +1974,7 @@ fn clean_stale_temps(dir: &Path) {
             .split('-')
             .next()
             .and_then(|p| p.parse::<u32>().ok())
-            .is_some_and(|pid| pid != std::process::id() && !studbench_core::platform::session_alive(pid, written));
+            .is_some_and(|pid| pid != std::process::id() && !bloxstudio_core::platform::session_alive(pid, written));
         let old = written.elapsed().is_ok_and(|age| age.as_secs() > STALE_TMP_SECS);
         if pid_dead || old {
             let _ = std::fs::remove_file(entry.path());
@@ -2030,7 +2030,7 @@ pub fn scan_and_clean_dir(root: &Path, current_active_id: Option<&str>) -> Vec<R
             let owner_alive = is_current_session
                 || std::fs::metadata(&mp)
                     .and_then(|m| m.modified())
-                    .is_ok_and(|written| studbench_core::platform::session_alive(meta.pid, written));
+                    .is_ok_and(|written| bloxstudio_core::platform::session_alive(meta.pid, written));
 
             // Prune expired dismissed entries whose owner is dead.
             if meta.dismissed
@@ -2206,7 +2206,7 @@ mod tests {
     fn temp_dir(tag: &str) -> PathBuf {
         let seq = TMP_SEQ.fetch_add(1, Ordering::Relaxed);
         let dir = std::env::temp_dir().join(format!(
-            "studbench_autosave_test_{tag}_{}_{seq}",
+            "bloxstudio_autosave_test_{tag}_{}_{seq}",
             std::process::id()
         ));
         let _ = std::fs::remove_dir_all(&dir);
@@ -2495,7 +2495,7 @@ mod tests {
     fn mobile_exit_keeps_dirty_recovery_visible_after_relaunch() {
         let dir = temp_dir("mobile_exit");
         let ctx = egui::Context::default();
-        let mut app = crate::app::StudbenchApp::new_in(&ctx, None, None, None, Harness::test_empty(), false);
+        let mut app = crate::app::BloxStudioApp::new_in(&ctx, None, None, None, Harness::test_empty(), false);
         let ed = &mut app.ed;
         ed.autosave = AutoSaveState::with_dir(dir.clone(), true);
         ed.start.visible = false;
@@ -2522,7 +2522,7 @@ mod tests {
         let mut harness = Harness::test_empty();
         harness.no_plugins = true;
         harness.no_addons = true;
-        let mut app = crate::app::StudbenchApp::new_in(&ctx, None, None, None, harness, false);
+        let mut app = crate::app::BloxStudioApp::new_in(&ctx, None, None, None, harness, false);
         let ed = &mut app.ed;
         ed.autosave = AutoSaveState::with_dir(dir.clone(), true);
         ed.start.visible = false;

@@ -3,8 +3,8 @@
 use std::sync::{mpsc, Arc, Weak};
 use std::time::Duration;
 
-use studbench_core::{api, mech};
-use studbench_luau_analysis::{Definition, DefinitionKind, Frontend, Item};
+use bloxstudio_core::{api, mech};
+use bloxstudio_luau_analysis::{Definition, DefinitionKind, Frontend, Item};
 
 /// Per-module Luau type-checker time budget (decoupled from the 220 ms typing debounce).
 const CHECK_TIMEOUT_MS: u64 = 1000;
@@ -36,7 +36,7 @@ const ROBLOX_DATATYPES: &[&str] = &[
 
 fn frontend() -> Option<Frontend> {
     use DefinitionKind::*;
-    studbench_engine::runtime::luau_flags();
+    bloxstudio_engine::runtime::luau_flags();
     let mut defs = Vec::new();
     for &name in super::analysis::LUAU_ROBLOX_GLOBALS {
         let ty = match name {
@@ -132,7 +132,7 @@ pub(super) struct Worker {
 impl Default for Worker {
     fn default() -> Self {
         Self {
-            enabled: studbench_core::studbench_settings::luau_analysis(),
+            enabled: bloxstudio_core::bloxstudio_settings::luau_analysis(),
             sender: None,
         }
     }
@@ -170,7 +170,7 @@ fn run(rx: mpsc::Receiver<Job>) {
         }
     }
     drop(engine);
-    studbench_core::heap::trim();
+    bloxstudio_core::heap::trim();
 }
 
 impl Worker {

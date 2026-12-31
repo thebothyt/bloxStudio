@@ -22,11 +22,11 @@ use std::sync::Arc;
 use egui::{Color32, CornerRadius, FontId, Pos2, Rect, RichText, Sense, Stroke, Vec2};
 use rbx_dom_weak::types::{Content, ContentId, Ref, Variant};
 use rbx_dom_weak::{ustr, Ustr};
-use studbench_account::cloud::{AssetUploadRequest, CloudApi, Endpoints};
+use bloxstudio_account::cloud::{AssetUploadRequest, CloudApi, Endpoints};
 #[cfg(not(target_arch = "wasm32"))]
-use studbench_core::assets::AssetRef;
-use studbench_core::doc::{self, Document};
-use studbench_engine::theme;
+use bloxstudio_core::assets::AssetRef;
+use bloxstudio_core::doc::{self, Document};
+use bloxstudio_engine::theme;
 
 use crate::app::Editor;
 use super::{contains_ascii_ci, id_contains_str, AssetKind};
@@ -824,7 +824,7 @@ fn format_download_error(asset_id: u64, raw: &str) -> String {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn cache_uploaded_animation_disk(asset_id: u64, rbxm_bytes: &[u8]) {
-    let cache_path = studbench_core::assets::cache_path(AssetRef {
+    let cache_path = bloxstudio_core::assets::cache_path(AssetRef {
         id: asset_id,
         version: None,
     });
@@ -832,8 +832,8 @@ fn cache_uploaded_animation_disk(asset_id: u64, rbxm_bytes: &[u8]) {
         let _ = std::fs::create_dir_all(parent);
     }
     if std::fs::write(&cache_path, rbxm_bytes).is_ok() {
-        studbench_core::assets::forget_refusals();
-        studbench_core::assets::content_track(&format!("rbxassetid://{asset_id}"), 2);
+        bloxstudio_core::assets::forget_refusals();
+        bloxstudio_core::assets::content_track(&format!("rbxassetid://{asset_id}"), 2);
     }
 }
 
@@ -881,7 +881,7 @@ where
     let uploaded = match api.upload_asset_ex(&AssetUploadRequest {
         asset_type: "Animation",
         display_name: &job.display_name,
-        description: "Re-uploaded with Studbench",
+        description: "Re-uploaded with BloxStudio",
         group_id,
         asset_id: None,
         expected_price: None,
@@ -910,7 +910,7 @@ where
 
 #[cfg(not(target_arch = "wasm32"))]
 fn run_reupload_batch(
-    session: studbench_account::session::Session,
+    session: bloxstudio_account::session::Session,
     ep: Endpoints,
     jobs: Vec<UploadJob>,
     group_id: Option<u64>,
@@ -919,7 +919,7 @@ fn run_reupload_batch(
     tx: Sender<BatchEvent>,
     notify: Arc<dyn Fn() + Send + Sync>,
 ) {
-    studbench_core::assets::forget_refusals();
+    bloxstudio_core::assets::forget_refusals();
     let workers = REUPLOAD_CONCURRENCY.min(jobs.len().max(1));
     let queue = Arc::new(std::sync::Mutex::new(std::collections::VecDeque::from(jobs)));
     let mut handles = Vec::with_capacity(workers);
@@ -954,7 +954,7 @@ fn run_reupload_batch(
                             // + anonymous delivery for public animations).
                             match api.session.download_asset(id, None) {
                                 Ok(bytes) if !bytes.is_empty() => Ok(bytes),
-                                auth_err => match studbench_core::assets::public_cached(id) {
+                                auth_err => match bloxstudio_core::assets::public_cached(id) {
                                     Ok(bytes) if !bytes.is_empty() => Ok((*bytes).clone()),
                                     pub_err => match auth_err {
                                         Err(e) => Err(e.0),
@@ -1057,9 +1057,9 @@ impl Editor {
         self.asset_manager.experience_rev = u64::MAX;
         self.asset_manager.navigate(super::Scope::Experience);
         if mobile {
-            studbench_core::studbench_settings::set_mobile_ui(true);
+            bloxstudio_core::bloxstudio_settings::set_mobile_ui(true);
         } else {
-            studbench_core::studbench_settings::set_mobile_ui(false);
+            bloxstudio_core::bloxstudio_settings::set_mobile_ui(false);
             self.ui
                 .panel_requests
                 .push((crate::app::Tab::AssetManager, Some(true)));
@@ -1253,7 +1253,7 @@ impl Editor {
                 }
                 let new_ids: Vec<u64> = id_map.values().copied().collect();
                 #[cfg(not(target_arch = "wasm32"))]
-                studbench_core::assets::forget_refusals();
+                bloxstudio_core::assets::forget_refusals();
                 if self.game.assets.retry_ids(&new_ids) {
                     self.game.asset_gen += 1;
                 }
@@ -1327,10 +1327,10 @@ impl Editor {
         );
         let narrow = safe.width() < 640.0
             || safe.height() < 500.0
-            || studbench_core::studbench_settings::mobile_ui();
+            || bloxstudio_core::bloxstudio_settings::mobile_ui();
         let touch_sized = narrow
-            || studbench_core::studbench_settings::touch_device()
-            || studbench_core::studbench_settings::mobile_ui();
+            || bloxstudio_core::bloxstudio_settings::touch_device()
+            || bloxstudio_core::bloxstudio_settings::mobile_ui();
         let pad = if narrow { Vec2::new(12.0, 12.0) } else { Vec2::splat(40.0) };
         let max_size = (safe.size() - pad).max(Vec2::new(260.0, 220.0));
         let def_size = if narrow {
@@ -1701,7 +1701,7 @@ impl Editor {
                                                 .upload_asset_ex_async(&AssetUploadRequest {
                                                     asset_type: "Animation",
                                                     display_name: &job.display_name,
-                                                    description: "Re-uploaded with Studbench",
+                                                    description: "Re-uploaded with BloxStudio",
                                                     group_id,
                                                     asset_id: None,
                                                     expected_price: None,
@@ -1722,7 +1722,7 @@ impl Editor {
                                                             )
                                                             .await;
                                                     }
-                                                    studbench_core::studio_vfs::insert_rbx_asset(
+                                                    bloxstudio_core::studio_vfs::insert_rbx_asset(
                                                         u.asset_id,
                                                         Arc::new(rbxm),
                                                     );
@@ -1900,7 +1900,7 @@ fn draw_sidebar(ui: &mut egui::Ui, modal: &mut ReuploadModal) {
         };
         let icon_r =
             Rect::from_center_size(Pos2::new(r.min.x + 22.0, r.center().y), Vec2::splat(16.0));
-        studbench_engine::ti::paint(p, icon_r, tab.icon(), icon_col);
+        bloxstudio_engine::ti::paint(p, icon_r, tab.icon(), icon_col);
 
         let text_col = if selected { Color32::WHITE } else { theme::text() };
         p.text(
@@ -2172,7 +2172,7 @@ fn draw_animations_tab(
                 Stroke::new(1.0, theme::divider()),
                 egui::StrokeKind::Inside,
             );
-            studbench_engine::ti::paint(
+            bloxstudio_engine::ti::paint(
                 ui.painter(),
                 Rect::from_center_size(Pos2::new(sr.min.x + 13.0, sr.center().y), Vec2::splat(14.0)),
                 "search",
@@ -2199,7 +2199,7 @@ fn draw_animations_tab(
                     Vec2::splat(16.0),
                 );
                 let cresp = ui.interact(cr, ui.id().with("reupload_clear_q"), Sense::click());
-                studbench_engine::ti::paint(
+                bloxstudio_engine::ti::paint(
                     ui.painter(),
                     cr.shrink(2.0),
                     "x",
@@ -2268,7 +2268,7 @@ fn draw_animations_tab(
             ui.vertical_centered(|ui| {
                 ui.add_space(14.0);
                 let (ir, _) = ui.allocate_exact_size(Vec2::splat(28.0), Sense::hover());
-                studbench_engine::ti::paint(ui.painter(), ir, "run", theme::text_dim());
+                bloxstudio_engine::ti::paint(ui.painter(), ir, "run", theme::text_dim());
                 ui.add_space(8.0);
                 ui.label(
                     RichText::new("No animations found in this scope")
@@ -2376,7 +2376,7 @@ fn draw_animation_card(
                 let p = ui.painter();
                 if cand.selected {
                     p.rect_filled(cr, 4.0, STUDIO_BLUE);
-                    studbench_engine::ti::paint(p, cr.shrink(2.5), "check", Color32::WHITE);
+                    bloxstudio_engine::ti::paint(p, cr.shrink(2.5), "check", Color32::WHITE);
                 } else {
                     p.rect_filled(cr, 4.0, theme::panel_alt());
                     p.rect_stroke(
@@ -2559,7 +2559,7 @@ fn draw_results_tab(
                 ui.vertical_centered(|ui| {
                     ui.add_space(14.0);
                     let (ir, _) = ui.allocate_exact_size(Vec2::splat(26.0), Sense::hover());
-                    studbench_engine::ti::paint(ui.painter(), ir, "upload", theme::text_dim());
+                    bloxstudio_engine::ti::paint(ui.painter(), ir, "upload", theme::text_dim());
                     ui.add_space(8.0);
                     ui.label(
                         RichText::new("No uploads started yet")
@@ -3150,8 +3150,8 @@ fn secondary_small_btn(ui: &mut egui::Ui, label: &str, touch_sized: bool) -> egu
 mod tests {
     use super::*;
     use rbx_dom_weak::InstanceBuilder;
-    use studbench_account::mock::{MockReply, MockServer};
-    use studbench_account::{Cookie, Profile, Session};
+    use bloxstudio_account::mock::{MockReply, MockServer};
+    use bloxstudio_account::{Cookie, Profile, Session};
     use std::sync::Mutex;
 
     fn sample_keyframe_rbxm(name: &str) -> Vec<u8> {

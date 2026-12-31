@@ -1,7 +1,7 @@
 //! Submit a reviewed immutable avatar item to Roblox. The upload fee is
 //! distinct from the later publishing advance and sale configuration.
 use super::*;
-use studbench_account::{cloud::AssetUploadRequest, CloudApi, Endpoints};
+use bloxstudio_account::{cloud::AssetUploadRequest, CloudApi, Endpoints};
 use serde_json::{json, Value};
 use std::{sync::mpsc, time::Duration};
 
@@ -94,7 +94,7 @@ fn package(doc: &Document, refs: &[Ref], folder: bool) -> Result<Vec<u8>, String
     }
     let refs = dom.root().children().to_vec();
     let d = Document::from_weak_dom(dom);
-    if !studbench_core::local_assets::scan(&d.save_snapshot_async()).is_empty() {
+    if !bloxstudio_core::local_assets::scan(&d.save_snapshot_async()).is_empty() {
         return Err("Resolve the remaining local dependencies in Local Assets.".into());
     }
     d.encode(&refs, false)
@@ -513,7 +513,7 @@ impl Review {
             ui.horizontal(|ui| {
                 ui.spinner();
                 ui.label(if self.sent {
-                    "Submitting to Roblox… Keep Studbench open."
+                    "Submitting to Roblox… Keep BloxStudio open."
                 } else {
                     "Checking the upload fee…"
                 });
@@ -579,7 +579,7 @@ impl Review {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use studbench_account::{
+    use bloxstudio_account::{
         mock::{MockReply, MockServer},
         Cookie, Profile, Session,
     };

@@ -1,13 +1,13 @@
-//! Update notice: on every start, studbench asks GitHub for the latest
+//! Update notice: on every start, bloxstudio asks GitHub for the latest
 //! release. When it is newer than this build, a small notice at the top
 //! right offers it. Update downloads this platform's file, checks it against
 //! the release's SHA256SUMS, puts it in place of the running copy and asks
 //! for a restart. A build from source (running out of a cargo `target`
 //! folder) gets `git pull` instructions instead. Dismissing the notice hides
-//! it for 12 hours. `STUDBENCH_NO_UPDATE_CHECK=1` turns the check off;
-//! `STUDBENCH_UPDATE_URL` points it at another release feed (for testing).
+//! it for 12 hours. `BLOXSTUDIO_NO_UPDATE_CHECK=1` turns the check off;
+//! `BLOXSTUDIO_UPDATE_URL` points it at another release feed (for testing).
 
-use studbench_engine::theme;
+use bloxstudio_engine::theme;
 use egui::{Align2, RichText};
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
@@ -132,8 +132,8 @@ pub enum Action {
 impl Updater {
     pub fn start() -> Self {
         let stage = Arc::new(Mutex::new(Stage::Checking { manual: false }));
-        // STUDBENCH_NO_UPDATE_CHECK / STUDBENCH_UI_SHOTS, or the studbench option.
-        let off = cfg!(target_os = "ios") || !studbench_core::studbench_settings::update_check();
+        // BLOXSTUDIO_NO_UPDATE_CHECK / BLOXSTUDIO_UI_SHOTS, or the bloxstudio option.
+        let off = cfg!(target_os = "ios") || !bloxstudio_core::bloxstudio_settings::update_check();
         if off {
             *stage.lock().unwrap() = Stage::Current;
         } else {
@@ -179,7 +179,7 @@ impl Updater {
         let mut close = false;
         let ours = env!("CARGO_PKG_VERSION");
         let screen = ctx.content_rect();
-        let touch = studbench_core::studbench_settings::touch_device() || cfg!(target_os = "android");
+        let touch = bloxstudio_core::bloxstudio_settings::touch_device() || cfg!(target_os = "android");
         let portrait = screen.height() > screen.width();
         let width = if touch {
             (screen.width() - 24.0).clamp(260.0, 340.0)
@@ -222,7 +222,7 @@ impl Updater {
                         // Header: logo, title and subtitle, close.
                         let (title, subtitle) = match &stage {
                             Stage::Checking { .. } => ("Checking for updates…".to_string(), format!("Current version {ours}")),
-                            Stage::UpToDate(_) => ("You're up to date".to_string(), format!("Studbench {ours} is the latest build.")),
+                            Stage::UpToDate(_) => ("You're up to date".to_string(), format!("BloxStudio {ours} is the latest build.")),
                             Stage::Available(r) => {
                                 let sub = if r.version_code > 0 && r.version == ours {
                                     format!("{ours} (build {})", r.version_code)
@@ -241,7 +241,7 @@ impl Updater {
                                 if cfg!(target_os = "android") {
                                     format!("Confirm Android's prompt to install {}.", r.version)
                                 } else {
-                                    format!("{} starts when Studbench restarts.", r.version)
+                                    format!("{} starts when BloxStudio restarts.", r.version)
                                 },
                             ),
                             Stage::Failed(..) => ("Update failed".to_string(), "Nothing was changed.".to_string()),
@@ -262,7 +262,7 @@ impl Updater {
                             });
                             if !matches!(stage, Stage::Downloading(_) | Stage::Checking { .. }) {
                                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
-                                    let x = ui.add(egui::Button::new(studbench_engine::ti::text("x", 12.0).color(theme::text_dim())).frame(false));
+                                    let x = ui.add(egui::Button::new(bloxstudio_engine::ti::text("x", 12.0).color(theme::text_dim())).frame(false));
                                     let tip = if matches!(stage, Stage::Available(_)) { "Hide for 12 hours" } else { "Close" };
                                     if x.on_hover_text(tip).clicked() {
                                         close = true;
@@ -406,7 +406,7 @@ impl Updater {
                 #[cfg(target_os = "android")]
                 {
                     let next = match download_android_apk(&r, &progress) {
-                        Ok(apk_path) => match studbench_core::android_ffi::install_apk(&apk_path) {
+                        Ok(apk_path) => match bloxstudio_core::android_ffi::install_apk(&apk_path) {
                             Ok(()) => Stage::Installed(r, Some(apk_path)),
                             Err(e) if e == "PERMISSION_REQUIRED" => Stage::NeedPermission(r, apk_path),
                             Err(e) => Stage::Failed(r, e),
@@ -437,7 +437,7 @@ impl Updater {
             std::thread::Builder::new()
                 .name("update apk install".into())
                 .spawn(move || {
-                    let next = match studbench_core::android_ffi::install_apk(&apk_path) {
+                    let next = match bloxstudio_core::android_ffi::install_apk(&apk_path) {
                         Ok(()) => Stage::Installed(r, Some(apk_path)),
                         Err(e) if e == "PERMISSION_REQUIRED" => Stage::NeedPermission(r, apk_path),
                         Err(e) => Stage::Failed(r, e),
@@ -482,10 +482,10 @@ fn spawn_check(stage: Arc<Mutex<Stage>>, manual: bool) {
 }
 
 fn agent() -> ureq::Agent {
-    studbench_account::http::agent_with_config(
+    bloxstudio_account::http::agent_with_config(
         ureq::Agent::config_builder()
             .timeout_global(Some(Duration::from_secs(600)))
-            .user_agent(concat!("studbench/", env!("CARGO_PKG_VERSION")))
+            .user_agent(concat!("bloxstudio/", env!("CARGO_PKG_VERSION")))
             .build(),
     )
 }
@@ -517,7 +517,7 @@ fn download(url: &str, progress: &Progress) -> Result<Vec<u8>, String> {
     Ok(out)
 }
 
-/// A release version that orders like semver for the tags studbench uses:
+/// A release version that orders like semver for the tags bloxstudio uses:
 /// `0.3.3-alpha.1 < 0.3.3-beta.1 < 0.3.3-rc.1 < 0.3.3`. A pre-release
 /// sorts below its own release, so someone on an alpha is offered the
 /// stable version once it is out. Build metadata (`+...`) is ignored.
@@ -579,14 +579,14 @@ fn check() -> Result<Option<Release>, String> {
     }
     #[cfg(not(target_os = "android"))]
     {
-        // Studbench has no release feed yet: never offer upstream builds.
-        let url = std::env::var("STUDBENCH_UPDATE_URL").map_err(|_| "Studbench has no update feed yet".to_string())?;
+        // BloxStudio has no release feed yet: never offer upstream builds.
+        let url = std::env::var("BLOXSTUDIO_UPDATE_URL").map_err(|_| "BloxStudio has no update feed yet".to_string())?;
         let feed: serde_json::Value = serde_json::from_slice(&get(&url)?).map_err(|e| format!("{url}: {e}"))?;
         let tag = feed["tag_name"].as_str().ok_or("release without tag_name")?;
         let (Some(latest), Some(ours)) = (version_of(tag), version_of(env!("CARGO_PKG_VERSION"))) else {
             return Err(format!("can't compare versions {tag} and {}", env!("CARGO_PKG_VERSION")));
         };
-        // A feed that does list a pre-release (STUDBENCH_UPDATE_URL) offers it
+        // A feed that does list a pre-release (BLOXSTUDIO_UPDATE_URL) offers it
         // only to someone already on a pre-release.
         let stable = ours.pre == (3, 0);
         if latest <= ours || (stable && feed["prerelease"].as_bool() == Some(true)) {
@@ -604,7 +604,7 @@ fn check() -> Result<Option<Release>, String> {
         let sums = assets.iter().find(|(n, _)| n == "SHA256SUMS").map(|(_, u)| u.clone());
         Ok(Some(Release {
             version: tag.trim_start_matches('v').to_string(),
-            page: feed["html_url"].as_str().unwrap_or("https://github.invalid/studbench/releases").to_string(),
+            page: feed["html_url"].as_str().unwrap_or("https://github.invalid/bloxstudio/releases").to_string(),
             version_code: 0,
             notes: None,
             asset,
@@ -616,12 +616,12 @@ fn check() -> Result<Option<Release>, String> {
 
 #[cfg(target_os = "android")]
 fn check_android() -> Result<Option<Release>, String> {
-    let url = std::env::var("STUDBENCH_UPDATE_URL").map_err(|_| "Studbench has no update feed yet".to_string())?;
+    let url = std::env::var("BLOXSTUDIO_UPDATE_URL").map_err(|_| "BloxStudio has no update feed yet".to_string())?;
     let feed: serde_json::Value = serde_json::from_slice(&get(&url)?).map_err(|e| format!("{url}: {e}"))?;
     let remote_ver_str = feed["version"].as_str().ok_or("manifest missing version")?;
     let remote_code = feed["version_code"].as_u64().unwrap_or(0);
     let local_ver_str = env!("CARGO_PKG_VERSION");
-    let local_code = studbench_core::android_ffi::app_version_code();
+    let local_code = bloxstudio_core::android_ffi::app_version_code();
     let (Some(latest), Some(ours)) = (version_of(remote_ver_str), version_of(local_ver_str)) else {
         return Err(format!("can't compare versions {remote_ver_str} and {local_ver_str}"));
     };
@@ -633,7 +633,7 @@ fn check_android() -> Result<Option<Release>, String> {
     if !newer {
         return Ok(None);
     }
-    let abi = studbench_core::android_ffi::primary_abi();
+    let abi = bloxstudio_core::android_ffi::primary_abi();
     let apks = &feed["apks"];
     let entry = apks
         .get(&abi)
@@ -641,7 +641,7 @@ fn check_android() -> Result<Option<Release>, String> {
         .or_else(|| (abi == "arm64-v8a").then(|| apks.get("arm64-v8a")).flatten());
     let (asset, sha256) = match entry {
         Some(e) => {
-            let name = e["name"].as_str().unwrap_or("studbench-update.apk").to_string();
+            let name = e["name"].as_str().unwrap_or("bloxstudio-update.apk").to_string();
             let dl_url = e["url"].as_str().map(str::to_string);
             let sum = e["sha256"].as_str().map(|s| s.trim().to_ascii_lowercase());
             (dl_url.map(|u| (name, u)), sum)
@@ -672,7 +672,7 @@ fn download_android_apk(r: &Release, progress: &Progress) -> Result<PathBuf, Str
     if got != want {
         return Err(format!("{name}: checksum mismatch, nothing was installed"));
     }
-    let dir = studbench_core::paths::cache().join("updates");
+    let dir = bloxstudio_core::paths::cache().join("updates");
     std::fs::create_dir_all(&dir).map_err(|e| format!("can't create update cache dir: {e}"))?;
     let safe_name = name.replace(['/', '\\'], "_");
     let path = dir.join(safe_name);
@@ -691,7 +691,7 @@ fn source_build() -> bool {
 }
 
 fn snooze_file() -> PathBuf {
-    studbench_core::paths::config().join("studbench").join("update-dismissed")
+    bloxstudio_core::paths::config().join("bloxstudio").join("update-dismissed")
 }
 
 fn now() -> u64 {
@@ -716,14 +716,14 @@ fn snooze() {
 /// The folder whose contents an update replaces: the `.app` bundle on macOS,
 /// else the executable's folder.
 fn install_root() -> Result<PathBuf, String> {
-    let exe = std::env::current_exe().and_then(|e| e.canonicalize()).map_err(|e| format!("can't find studbench's own file: {e}"))?;
+    let exe = std::env::current_exe().and_then(|e| e.canonicalize()).map_err(|e| format!("can't find bloxstudio's own file: {e}"))?;
     if cfg!(target_os = "macos") {
         exe.ancestors()
             .find(|p| p.extension().is_some_and(|x| x == "app"))
             .map(Path::to_path_buf)
-            .ok_or_else(|| "studbench isn't running from an .app bundle".into())
+            .ok_or_else(|| "bloxstudio isn't running from an .app bundle".into())
     } else {
-        exe.parent().map(Path::to_path_buf).ok_or_else(|| "studbench's folder is unknown".into())
+        exe.parent().map(Path::to_path_buf).ok_or_else(|| "bloxstudio's folder is unknown".into())
     }
 }
 
@@ -731,7 +731,7 @@ fn install_root() -> Result<PathBuf, String> {
 fn remove_leftovers() {
     #[cfg(target_os = "android")]
     {
-        let dir = studbench_core::paths::cache().join("updates");
+        let dir = bloxstudio_core::paths::cache().join("updates");
         let _ = std::fs::remove_dir_all(dir);
         return;
     }
@@ -775,7 +775,7 @@ fn install(r: &Release, progress: &Progress) -> Result<PathBuf, String> {
         return Err(format!("{name}: checksum mismatch, nothing was changed"));
     }
     // Unpack next to the install so the final renames stay on one disk.
-    let stage = root.parent().ok_or("no folder above the install")?.join(format!(".studbench-update-{}", std::process::id()));
+    let stage = root.parent().ok_or("no folder above the install")?.join(format!(".bloxstudio-update-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&stage);
     std::fs::create_dir_all(&stage).map_err(|e| format!("can't write next to {}: {e}", root.display()))?;
     let result = unpack_and_swap(&data, &name, &stage, &root);
@@ -800,9 +800,9 @@ fn unpack_and_swap(data: &[u8], name: &str, stage: &Path, root: &Path) -> Result
         Err(e) => return Err(format!("can't run the unpacker: {e}")),
     }
     if cfg!(target_os = "macos") {
-        let new_app = out.join("studbench.app");
+        let new_app = out.join("bloxstudio.app");
         if !new_app.is_dir() {
-            return Err(format!("{name} has no studbench.app"));
+            return Err(format!("{name} has no bloxstudio.app"));
         }
         let old = root.with_extension("app.old");
         let _ = std::fs::remove_dir_all(&old);
@@ -811,7 +811,7 @@ fn unpack_and_swap(data: &[u8], name: &str, stage: &Path, root: &Path) -> Result
             let _ = std::fs::rename(&old, root);
             return Err(format!("can't put the new app in place: {e}"));
         }
-        return Ok(root.join("Contents/MacOS/studbench"));
+        return Ok(root.join("Contents/MacOS/bloxstudio"));
     }
     // Linux / Windows: one folder holding the executable and its data files.
     let folder = std::fs::read_dir(&out)
@@ -820,7 +820,7 @@ fn unpack_and_swap(data: &[u8], name: &str, stage: &Path, root: &Path) -> Result
         .map(|e| e.path())
         .find(|p| p.is_dir())
         .ok_or_else(|| format!("{name} has no folder inside"))?;
-    let exe_name = if cfg!(windows) { "studbench.exe" } else { "studbench" };
+    let exe_name = if cfg!(windows) { "bloxstudio.exe" } else { "bloxstudio" };
     if !folder.join(exe_name).is_file() {
         return Err(format!("{name} has no {exe_name}"));
     }
@@ -920,17 +920,17 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn launch_exe_recovers_from_linux_deleted_suffix() {
-        let dir = std::env::temp_dir().join(format!("studbench-launch-exe-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bloxstudio-launch-exe-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        let replaced = dir.join("studbench");
+        let replaced = dir.join("bloxstudio");
         std::fs::write(&replaced, b"new-bin").unwrap();
-        let deleted = dir.join("studbench (deleted)");
+        let deleted = dir.join("bloxstudio (deleted)");
 
         let got = resolve_launch_exe(None, Ok(deleted), None).unwrap();
         assert_eq!(got, replaced);
 
-        let updated = dir.join("studbench-updated");
+        let updated = dir.join("bloxstudio-updated");
         std::fs::write(&updated, b"updated-bin").unwrap();
         let got_installed = resolve_launch_exe(Some(updated.clone()), Ok(replaced.clone()), None).unwrap();
         assert_eq!(got_installed, updated);

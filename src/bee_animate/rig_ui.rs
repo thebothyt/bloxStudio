@@ -6,7 +6,7 @@ use std::collections::HashSet;
 
 use egui::{Align, RichText, Ui, Vec2};
 use rbx_dom_weak::types::Ref;
-use studbench_core::doc::Document;
+use bloxstudio_core::doc::Document;
 
 use super::{
     host::BeeAnimatePlugin,
@@ -418,7 +418,7 @@ impl BeeAnimatePlugin {
 
         let active_rig = self.inner.state.rig_cache.root_ref;
 
-        if studbench_core::studbench_settings::mobile_ui() {
+        if bloxstudio_core::bloxstudio_settings::mobile_ui() {
             if self.inner.state.animation_data.is_some() {
                 let gap = 6.0;
                 let half_w = ((ui.available_width() - gap) * 0.5).max(80.0);
@@ -633,7 +633,7 @@ impl BeeAnimatePlugin {
                             let selected = self.inner.state.selected_tracks.iter()
                                 .any(|p| p.first() == Some(&entry.part1_name));
                             let label = format!("{} → {}", entry.part0_name, entry.part1_name);
-                            if studbench_core::studbench_settings::mobile_ui() {
+                            if bloxstudio_core::bloxstudio_settings::mobile_ui() {
                                 let row_w = ui.available_width();
                                 let edit_w = 50.0;
                                 let name_w = (row_w - edit_w - 8.0).max(64.0);
@@ -642,9 +642,9 @@ impl BeeAnimatePlugin {
                                     egui::Sense::click(),
                                 );
                                 let fill = if selected {
-                                    studbench_engine::theme::select_bg()
+                                    bloxstudio_engine::theme::select_bg()
                                 } else if resp.hovered() {
-                                    studbench_engine::theme::hover_bg()
+                                    bloxstudio_engine::theme::hover_bg()
                                 } else {
                                     ui.visuals().widgets.inactive.bg_fill.gamma_multiply(0.45)
                                 };
@@ -656,9 +656,9 @@ impl BeeAnimatePlugin {
                                     &label,
                                     egui::FontId::proportional(11.5),
                                     if selected {
-                                        studbench_engine::theme::selection_text()
+                                        bloxstudio_engine::theme::selection_text()
                                     } else {
-                                        studbench_engine::theme::text()
+                                        bloxstudio_engine::theme::text()
                                     },
                                 );
                                 if resp.clicked() {

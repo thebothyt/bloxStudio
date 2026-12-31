@@ -1,5 +1,5 @@
 //! Playback engine, transport controls, and time formatting/parsing for
-//! Studbench's native `AnimationClipEditor` (derived from
+//! BloxStudio's native `AnimationClipEditor` (derived from
 //! `Components/Playback`, `Thunks/Playback/*`, and
 //! `Util/StringUtils`).
 

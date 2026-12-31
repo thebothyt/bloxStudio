@@ -5,8 +5,8 @@ use std::path::Path;
 
 use rbx_dom_weak::types::Ref;
 use rbx_dom_weak::WeakDom;
-use studbench_core::asset_import;
-use studbench_core::time::Duration;
+use bloxstudio_core::asset_import;
+use bloxstudio_core::time::Duration;
 use serde_json::{json, Value as J};
 
 use super::exec::{path_arg, req, s};
@@ -54,7 +54,7 @@ impl Editor {
             (false, false) => return Err("Pass \"file\" (an absolute path) or \"data\" with \"name\"".into()),
             (true, false) => {
                 if cfg!(target_arch = "wasm32") {
-                    return Err("studbench in a browser has no files: pass \"data\" and \"name\"".into());
+                    return Err("bloxstudio in a browser has no files: pass \"data\" and \"name\"".into());
                 }
                 let file = path_arg(a, "file")?;
                 let run = {
@@ -64,7 +64,7 @@ impl Editor {
                         let res = match std::fs::metadata(&file).and_then(|m| if m.is_file() { std::fs::File::open(&file).map(|_| true) } else { Ok(false) }) {
                             Ok(true) => asset_import::import_local_file(&file, target),
                             Ok(false) => Err(format!("{} isn't a file", file.display())),
-                            Err(e) => Err(format!("{}: {e}. The path is read by studbench on the device it runs on; pass \"data\" and \"name\" if it can't reach the file", file.display())),
+                            Err(e) => Err(format!("{}: {e}. The path is read by bloxstudio on the device it runs on; pass \"data\" and \"name\" if it can't reach the file", file.display())),
                         };
                         let _ = tx.send(res);
                     }
@@ -81,7 +81,7 @@ impl Editor {
         };
         #[cfg(not(target_arch = "wasm32"))]
         std::thread::Builder::new()
-            .name("studbench-mcp-import".into())
+            .name("bloxstudio-mcp-import".into())
             .spawn(run)
             .map_err(|e| format!("Could not start the import: {e}"))?;
         #[cfg(target_arch = "wasm32")]
@@ -126,13 +126,13 @@ impl Editor {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::app::{Harness, StudbenchApp};
+    use crate::app::{Harness, BloxStudioApp};
 
     const OBJ: &[u8] = b"v 0 0 0\nv 2 0 0\nv 0 4 0\nvt 0 0\nvt 1 0\nvt 0 1\nf 1/1 2/2 3/3\n";
     const OBJ_MTL: &[u8] = b"mtllib tri.mtl\nusemtl m\nv 0 0 0\nv 2 0 0\nv 0 4 0\nvt 0 0\nvt 1 0\nvt 0 1\nf 1/1 2/2 3/3\n";
 
-    fn app(ctx: &egui::Context) -> StudbenchApp {
-        StudbenchApp::new_in(ctx, None, None, None, Harness::test_empty(), false)
+    fn app(ctx: &egui::Context) -> BloxStudioApp {
+        BloxStudioApp::new_in(ctx, None, None, None, Harness::test_empty(), false)
     }
 
     fn png() -> Vec<u8> {
@@ -174,9 +174,9 @@ mod tests {
         assert!(!assets.is_empty(), "{body}");
         for l in assets {
             let r = tree::resolve(&ed.game.doc, l["id"].as_str().unwrap()).unwrap();
-            let held = studbench_core::doc::content_string(ed.game.doc.prop(r, l["property"].as_str().unwrap()));
+            let held = bloxstudio_core::doc::content_string(ed.game.doc.prop(r, l["property"].as_str().unwrap()));
             assert_eq!(held.as_deref(), l["content"].as_str());
-            assert!(studbench_core::assets::generated(l["content"].as_str().unwrap()).is_some());
+            assert!(bloxstudio_core::assets::generated(l["content"].as_str().unwrap()).is_some());
         }
     }
 
@@ -185,7 +185,7 @@ mod tests {
         let ctx = egui::Context::default();
         let mut app = app(&ctx);
         let ed = &mut app.ed;
-        let fbx = studbench_core::fbx::sample([230., 170., 110.], [0., 130., 0.]);
+        let fbx = bloxstudio_core::fbx::sample([230., 170., 110.], [0., 130., 0.]);
         let wave = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/checks/plugins/services/fixtures/fbxanim/wave.fbx")).unwrap();
         for (name, bytes, class) in [("Tri.obj", OBJ, "MeshPart"), ("Crate.fbx", &fbx[..], "MeshPart"), ("Purple.png", &png()[..], "Decal")] {
             let before = ed.game.doc.dom.descendants().count();
@@ -207,7 +207,7 @@ mod tests {
         let ctx = egui::Context::default();
         let mut app = app(&ctx);
         let ed = &mut app.ed;
-        let dir = std::env::temp_dir().join(format!("studbench-mcp-import-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bloxstudio-mcp-import-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("tri.obj"), OBJ_MTL).unwrap();
         std::fs::write(dir.join("tri.mtl"), "newmtl m\nKd 1 1 1\nmap_Kd skin.png\n").unwrap();
@@ -233,7 +233,7 @@ mod tests {
         let ed = &mut app.ed;
         let before = ed.game.doc.dom.descendants().count();
         let over = "A".repeat((MAX_DATA + 3).div_ceil(3) * 4);
-        let missing = std::env::temp_dir().join("studbench-nowhere-missing-a.obj");
+        let missing = std::env::temp_dir().join("bloxstudio-nowhere-missing-a.obj");
         for (args, says) in [
             (json!({}), "Pass \"file\""),
             (json!({ "file": missing, "data": "AA==", "name": "a.obj" }), "not both"),
@@ -262,7 +262,7 @@ mod tests {
         let args = json!({ "name": "Tri.obj", "data": super::super::exec::base64(OBJ) });
         let Step::Wait(mut op, _) = ed.mcp_call(&ctx, "import_asset", &args) else { panic!("expected a wait") };
         ed.game.fixed_dt = Some(1.0 / 60.0);
-        ed.start_play(studbench_engine::runtime::RunMode::Run);
+        ed.start_play(bloxstudio_engine::runtime::RunMode::Run);
         let r = loop {
             if let Some(r) = ed.mcp_poll(&mut op, &ctx) {
                 break r;
@@ -277,7 +277,7 @@ mod tests {
     fn local_references_keeps_distinct_pbr_slots_sharing_one_uri() {
         use rbx_dom_weak::types::{Content, ContentId, Variant};
         use rbx_dom_weak::InstanceBuilder;
-        let uri = "rbxtemp://studbench/import/deadbeef/shared-tex.png";
+        let uri = "rbxtemp://bloxstudio/import/deadbeef/shared-tex.png";
         let mut dom = WeakDom::new(InstanceBuilder::new("DataModel"));
         let root = dom.root_ref();
         let sa = dom.insert(

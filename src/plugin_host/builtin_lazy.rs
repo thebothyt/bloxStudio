@@ -5,14 +5,14 @@
 //! `PluginLoaderBuilder:waitForUserInteraction()` and `PluginManifestV0` /
 //! `PreInitHandoff` (deserializing the full plugin only on first interaction).
 //!
-//! In studbench we never drop any of the 58 built-in plugins; instead, plugins
+//! In bloxstudio we never drop any of the 58 built-in plugins; instead, plugins
 //! that only activate on user interaction (toolbar button, PluginAction, dock
 //! widget, selection of a specific class, or Studio service signal) register
 //! lightweight ribbon/action metadata at startup with zero `.rbxm` disk I/O,
 //! zero `WeakDom` instances, and zero Luau heap until first used.
 //!
-//! Set `STUDBENCH_BUILTIN_PLUGINS_EAGER=1` (or pass an explicit plugin filter in
-//! `STUDBENCH_BUILTIN_PLUGINS=<Name1,Name2>`) to load matching built-ins eagerly.
+//! Set `BLOXSTUDIO_BUILTIN_PLUGINS_EAGER=1` (or pass an explicit plugin filter in
+//! `BLOXSTUDIO_BUILTIN_PLUGINS=<Name1,Name2>`) to load matching built-ins eagerly.
 
 use std::path::Path;
 
@@ -59,7 +59,7 @@ pub struct LazyManifest {
     pub actions: &'static [LazyAction],
     pub wake: &'static [WakeOn],
     /// True if Studio 0.748 skips this plugin for external users via
-    /// `FStringExternalUserPluginLoadDenyList`. Studbench keeps it available
+    /// `FStringExternalUserPluginLoadDenyList`. BloxStudio keeps it available
     /// lazily instead of dropping it.
     pub studio_deny_listed: bool,
 }
@@ -181,10 +181,10 @@ impl DeferredStub {
     }
 }
 
-/// True when `STUDBENCH_BUILTIN_PLUGINS_EAGER` asks to load every built-in
+/// True when `BLOXSTUDIO_BUILTIN_PLUGINS_EAGER` asks to load every built-in
 /// eagerly at startup (e.g. for the 58-plugin full-load survey).
 pub fn eager_env() -> bool {
-    std::env::var_os("STUDBENCH_BUILTIN_PLUGINS_EAGER").is_some_and(|v| !v.is_empty() && v != "0")
+    std::env::var_os("BLOXSTUDIO_BUILTIN_PLUGINS_EAGER").is_some_and(|v| !v.is_empty() && v != "0")
 }
 
 /// Looks up the deferred manifest for a built-in `.rbxm` path. Returns `None`

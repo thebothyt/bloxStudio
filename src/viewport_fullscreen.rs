@@ -5,8 +5,8 @@ use std::collections::BTreeSet;
 use std::time::Duration;
 
 use egui::{Context, Event, Key, KeyboardShortcut, Modifiers, RawInput, ViewportCommand};
-use studbench_core::time::Instant;
-use studbench_engine::theme;
+use bloxstudio_core::time::Instant;
+use bloxstudio_engine::theme;
 
 use crate::app::Editor;
 
@@ -28,8 +28,8 @@ fn manages_os_window() -> bool {
 /// so keep a compact floating exit button reachable while chrome is hidden.
 fn needs_touch_exit() -> bool {
     cfg!(any(target_os = "android", target_os = "ios"))
-        || studbench_core::studbench_settings::mobile_ui()
-        || studbench_core::studbench_settings::touch_device()
+        || bloxstudio_core::bloxstudio_settings::mobile_ui()
+        || bloxstudio_core::bloxstudio_settings::touch_device()
 }
 
 struct Session {
@@ -371,7 +371,7 @@ impl Editor {
                         egui::pos2(rect.min.x + 17.0, rect.center().y),
                         egui::vec2(14.0, 14.0),
                     );
-                    studbench_engine::ti::paint(ui.painter(), icon_r, "minimize", fg);
+                    bloxstudio_engine::ti::paint(ui.painter(), icon_r, "minimize", fg);
                     ui.painter().text(
                         egui::pos2(rect.min.x + 29.0, rect.center().y),
                         egui::Align2::LEFT_CENTER,

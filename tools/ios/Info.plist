@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>Studbench</string>
+	<string>BloxStudio</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -46,7 +46,7 @@
 					<key>UISceneConfigurationName</key>
 					<string>Default Configuration</string>
 					<key>UISceneDelegateClassName</key>
-					<string>StudbenchSceneDelegate</string>
+					<string>BloxStudioSceneDelegate</string>
 				</dict>
 			</array>
 		</dict>
@@ -74,11 +74,11 @@
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>NSBonjourServices</key>
-	<array><string>_studbench._udp</string><string>_studbench-join._udp</string></array>
+	<array><string>_bloxstudio._udp</string><string>_bloxstudio-join._udp</string></array>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>While you play a place with voice chat, studbench sends your voice to the other players in the session and lets the place react to it. studbench asks you first, and you can mute it at any time.</string>
+	<string>While you play a place with voice chat, bloxstudio sends your voice to the other players in the session and lets the place react to it. bloxstudio asks you first, and you can mute it at any time.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Studbench uses the local network for nearby PC playtests, Rojo/Argon File Sync and local development relays.</string>
+	<string>BloxStudio uses the local network for nearby PC playtests, Rojo/Argon File Sync and local development relays.</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>
@@ -102,7 +102,7 @@
 			<string>Alternate</string>
 			<key>LSItemContentTypes</key>
 			<array>
-				<string>io.github.studbench.app.model</string>
+				<string>com.thebothyt.studbench.model</string>
 			</array>
 		</dict>
 	</array>
@@ -128,7 +128,7 @@
 		</dict>
 		<dict>
 			<key>UTTypeIdentifier</key>
-			<string>io.github.studbench.app.model</string>
+			<string>com.thebothyt.studbench.model</string>
 			<key>UTTypeDescription</key>
 			<string>Roblox Model</string>
 			<key>UTTypeConformsTo</key>

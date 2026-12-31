@@ -558,12 +558,12 @@ pub fn handle_keys_with_pairs(
     // TextEdit applies native commands before key events. If we consume the
     // key here, it deletes at the old caret and the queued range then selects
     // the *next* character. Leave that entire batch to the widget.
-    use egui::widgets::text_edit::{StudbenchNativeTextCommand, STUDBENCH_NATIVE_TEXT_CMDS_KEY};
+    use egui::widgets::text_edit::{BloxStudioNativeTextCommand, BLOXSTUDIO_NATIVE_TEXT_CMDS_KEY};
     let pending_native_edit = ctx.data(|data| {
-        data.get_temp::<Vec<StudbenchNativeTextCommand>>(egui::Id::new(STUDBENCH_NATIVE_TEXT_CMDS_KEY))
+        data.get_temp::<Vec<BloxStudioNativeTextCommand>>(egui::Id::new(BLOXSTUDIO_NATIVE_TEXT_CMDS_KEY))
             .is_some_and(|commands| commands.iter().any(|cmd| match cmd {
-                StudbenchNativeTextCommand::SetSelection { widget_id_raw, .. }
-                | StudbenchNativeTextCommand::ReplaceRange { widget_id_raw, .. } => {
+                BloxStudioNativeTextCommand::SetSelection { widget_id_raw, .. }
+                | BloxStudioNativeTextCommand::ReplaceRange { widget_id_raw, .. } => {
                     *widget_id_raw == 0 || *widget_id_raw == id.value()
                 }
             }))
@@ -841,7 +841,7 @@ mod tests {
 
     #[test]
     fn ios_backspace_preserves_the_code_after_the_caret() {
-        use egui::widgets::text_edit::{StudbenchNativeTextCommand, STUDBENCH_NATIVE_TEXT_CMDS_KEY};
+        use egui::widgets::text_edit::{BloxStudioNativeTextCommand, BLOXSTUDIO_NATIVE_TEXT_CMDS_KEY};
 
         let ctx = egui::Context::default();
         let id = egui::Id::new("ios_script");
@@ -849,7 +849,7 @@ mod tests {
         let prefix = "local module = {}\n-- 😀\n";
         let caret = prefix.chars().count() + 5;
         let frame = |text: &mut String, native, events| {
-            ctx.data_mut(|data| data.insert_temp(egui::Id::new(STUDBENCH_NATIVE_TEXT_CMDS_KEY), vec![native]));
+            ctx.data_mut(|data| data.insert_temp(egui::Id::new(BLOXSTUDIO_NATIVE_TEXT_CMDS_KEY), vec![native]));
             let mut out = ctx.run_ui(egui::RawInput { events, ..Default::default() }, |ui| {
                 handle_keys(ui.ctx(), id, text, &ABS);
                 ui.add(egui::TextEdit::multiline(text).id(id).code_editor().lock_focus(true));
@@ -857,7 +857,7 @@ mod tests {
             out.textures_delta.clear();
             egui::TextEdit::load_state(&ctx, id).unwrap().cursor.char_range().unwrap().as_sorted_char_range()
         };
-        let select = |start_char, end_char| StudbenchNativeTextCommand::SetSelection {
+        let select = |start_char, end_char| BloxStudioNativeTextCommand::SetSelection {
             widget_id_raw: id.value(), start_char, end_char,
         };
         ctx.memory_mut(|m| m.request_focus(id));
@@ -873,7 +873,7 @@ mod tests {
         }
         assert_eq!(text, format!("{prefix}\nreturn module"));
         let start = prefix.chars().count();
-        let range = frame(&mut text, StudbenchNativeTextCommand::ReplaceRange {
+        let range = frame(&mut text, BloxStudioNativeTextCommand::ReplaceRange {
             widget_id_raw: id.value(), start_char: start, end_char: start, text: "local".into(),
         }, vec![Event::Text(" ".into())]);
         assert_eq!(text, format!("{prefix}local \nreturn module"));

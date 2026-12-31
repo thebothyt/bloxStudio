@@ -3,7 +3,7 @@
  * Web MCP Streamable HTTP <-> Browser Tab WebSocket Relay + Built-in OAuth 2.1 AS.
  *
  * Allows any MCP client (Cursor, ChatGPT Web,
- * MCP Inspector) to drive an open Studbench Web browser tab
+ * MCP Inspector) to drive an open BloxStudio Web browser tab
  * (desktop browser or iPhone Safari) over standard HTTPS Streamable HTTP.
  *
  * Architecture:
@@ -712,7 +712,7 @@ export function createMcpRelay(opts = {}) {
   /**
    * Sessions with active OAuth pairings (e.g. remote OAuth MCP connectors)
    * must survive long offline gaps (up to REFRESH_TOKEN_TTL_MS) so closing or
-   * backgrounding Studbench Web/mobile doesn't force OAuth reauthentication.
+   * backgrounding BloxStudio Web/mobile doesn't force OAuth reauthentication.
    */
   function hasActiveOAuthGrants(sessionId, now = Date.now()) {
     const rtKeys = refreshTokensBySession.get(sessionId);
@@ -1157,8 +1157,8 @@ export function createMcpRelay(opts = {}) {
           logRelay(`dispatch offline sid=${sidShort(session.id)} client=${clientName} method=${rpcMsg?.method || ""}`);
           const hint =
             session.disconnectedAt !== null
-              ? "The Studbench Web browser tab is disconnected or backgrounded. If you are on iPhone Safari, switch back to the Studbench tab and retry."
-              : "No Studbench Web tab is currently connected for this MCP URL. Open Studbench Web and enable MCP.";
+              ? "The BloxStudio Web browser tab is disconnected or backgrounded. If you are on iPhone Safari, switch back to the BloxStudio tab and retry."
+              : "No BloxStudio Web tab is currently connected for this MCP URL. Open BloxStudio Web and enable MCP.";
           reject(Object.assign(new Error(hint), { code: "TAB_OFFLINE" }));
           return;
         }
@@ -1167,7 +1167,7 @@ export function createMcpRelay(opts = {}) {
       const timer = setTimeout(() => {
         session.pendingCalls.delete(reqId);
         logRelay(`dispatch timeout sid=${sidShort(session.id)} client=${clientName} method=${rpcMsg?.method || ""}`);
-        reject(new Error("Studbench Web tab did not respond in time (it may be backgrounded or frozen)."));
+        reject(new Error("BloxStudio Web tab did not respond in time (it may be backgrounded or frozen)."));
       }, CALL_TIMEOUT_MS);
       session.pendingCalls.set(reqId, { resolve, reject, timer });
       const sent = session.ws.sendJson({
@@ -1180,7 +1180,7 @@ export function createMcpRelay(opts = {}) {
         clearTimeout(timer);
         session.pendingCalls.delete(reqId);
         logRelay(`dispatch send-failed sid=${sidShort(session.id)} client=${clientName} method=${rpcMsg?.method || ""}`);
-        reject(new Error("Could not deliver request to Studbench Web tab (WebSocket closed)."));
+        reject(new Error("Could not deliver request to BloxStudio Web tab (WebSocket closed)."));
       }
     });
   }
@@ -1441,7 +1441,7 @@ export function createMcpRelay(opts = {}) {
             clearTimeout(pending.timer);
             pending.reject(
               new Error(
-                "Studbench Web tab disconnected mid-call (on iPhone Safari, switching apps pauses the tab).",
+                "BloxStudio Web tab disconnected mid-call (on iPhone Safari, switching apps pauses the tab).",
               ),
             );
             boundSession.pendingCalls.delete(id);
@@ -1563,7 +1563,7 @@ export function createMcpRelay(opts = {}) {
     const tabConnected = Boolean(sessions.get(sessionId)?.ws);
     const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Connect to Studbench MCP</title>
+<title>Connect to BloxStudio MCP</title>
 <style>
   body{font-family:system-ui,-apple-system,sans-serif;background:#111318;color:#e8ecf1;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:16px;box-sizing:border-box}
   .card{background:#1a1e26;border:1px solid #2c3340;border-radius:12px;box-sizing:border-box;overflow-wrap:anywhere;max-width:440px;width:100%;padding:24px;box-shadow:0 12px 32px rgba(0,0,0,.4)}
@@ -1579,11 +1579,11 @@ export function createMcpRelay(opts = {}) {
   [role=alert]{color:#ffb7b7}
   .badge{display:inline-block;background:#1f3b2c;color:#6ee7b7;padding:4px 8px;border-radius:6px;font-size:.8rem;margin:6px 0}
 </style></head><body><div class="card">
-  <h1>Connect ${escapeHtml(pa.clientName)} to Studbench</h1>
-  <p>This client will be able to use the MCP tools you enabled in Studbench.</p>
+  <h1>Connect ${escapeHtml(pa.clientName)} to BloxStudio</h1>
+  <p>This client will be able to use the MCP tools you enabled in BloxStudio.</p>
   ${error ? `<p role="alert">${escapeHtml(error)}</p>` : ""}
-  ${tabConnected ? `<div class="badge" id="status">Approve in Studbench or enter your token below.</div>` :
-    sessionId ? "<p>Open Studbench and wait for MCP to reconnect. You can approve this request there.</p>" : ""}
+  ${tabConnected ? `<div class="badge" id="status">Approve in BloxStudio or enter your token below.</div>` :
+    sessionId ? "<p>Open BloxStudio and wait for MCP to reconnect. You can approve this request there.</p>" : ""}
   <form method="POST" action="/__mcp_oauth/authorize">
     <input type="hidden" name="auth_id" value="${escapeHtml(authId)}">
     ${sessionId ? "" : `<label for="endpoint">Endpoint URL or session ID</label>
@@ -1931,8 +1931,8 @@ setInterval(async()=>{try{const r=await fetch('/__mcp_oauth/status?auth_id=${enc
           pa,
           403,
           pa.sessionId
-            ? "Invalid session or bearer token. Reopen Studbench with MCP enabled and check MCP → General (Copy URL / Copy Token) before trying again."
-            : "Invalid session or bearer token. In Studbench, open MCP → General, check that the relay is connected, and use Copy URL and Copy Token.",
+            ? "Invalid session or bearer token. Reopen BloxStudio with MCP enabled and check MCP → General (Copy URL / Copy Token) before trying again."
+            : "Invalid session or bearer token. In BloxStudio, open MCP → General, check that the relay is connected, and use Copy URL and Copy Token.",
         );
         return true;
       }
@@ -2138,7 +2138,7 @@ setInterval(async()=>{try{const r=await fetch('/__mcp_oauth/status?auth_id=${enc
         req,
         res,
         429,
-        { error: "studbench web MCP: too many failed authentication attempts; try again in a minute" },
+        { error: "bloxstudio web MCP: too many failed authentication attempts; try again in a minute" },
         { "Retry-After": "60" },
       );
       return true;
@@ -2157,7 +2157,7 @@ setInterval(async()=>{try{const r=await fetch('/__mcp_oauth/status?auth_id=${enc
         req,
         res,
         401,
-        { error: "studbench web MCP: missing or wrong token (Authorization: Bearer <token> or OAuth 2.1)" },
+        { error: "bloxstudio web MCP: missing or wrong token (Authorization: Bearer <token> or OAuth 2.1)" },
         { "WWW-Authenticate": `Bearer resource_metadata="${prm}"` },
       );
       return true;

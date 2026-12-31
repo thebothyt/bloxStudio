@@ -6,7 +6,7 @@ use egui::{Color32, Rect, Sense, Vec2};
 
 use crate::app::{Editor, Tool};
 use crate::studio_ui::{run_type_key, tab_rect_key, RibbonTab, RunType};
-use studbench_engine::theme;
+use bloxstudio_engine::theme;
 
 /// The dragger settings drop-down's popup id (the `dragger_menu` action opens it).
 pub(crate) const DRAGGER_MENU_ID: &str = "dragger_menu";
@@ -14,7 +14,7 @@ pub(crate) const DRAGGER_MENU_ID: &str = "dragger_menu";
 pub(crate) const CONSTRAINT_MENU_ID: &str = "constraint_menu";
 
 /// Model > Constraint's native menu, in Studio's order: two 10-row columns,
-/// `(class, label)`. Weld is its own ribbon button; `studbench_core::constraint`
+/// `(class, label)`. Weld is its own ribbon button; `bloxstudio_core::constraint`
 /// handles 1-attachment, 2-part (`NoCollisionConstraint`), and 2-attachment
 /// insertion from the current selection.
 const CONSTRAINT_MENU_LEFT: &[(&str, &str)] = &[
@@ -87,7 +87,7 @@ fn paint_tool_background(
     active: bool, enabled: bool, dropdown: bool,
 ) {
     let p = ui.painter();
-    use studbench_addons::chrome::Role;
+    use bloxstudio_addons::chrome::Role;
     let role = if enabled && response.is_pointer_button_down_on() {
         Some(Role::Pressed)
     } else if active {
@@ -213,7 +213,7 @@ fn ribbon_button_impl(
     if !painted {
         let icon_color = icon_tint.unwrap_or_else(|| ribbon_icon_color(icon));
         let icon_color = if enabled { icon_color } else { icon_color.gamma_multiply(0.55) };
-        studbench_engine::ti::paint(p, icon_r, icon, icon_color);
+        bloxstudio_engine::ti::paint(p, icon_r, icon, icon_color);
     }
     let Some(font) = font else {
         if resp.long_touched() { egui::Tooltip::for_widget(&resp).show(|ui| { ui.label(label); }); }
@@ -290,7 +290,7 @@ fn top_icon(ui: &mut egui::Ui, icon: &str, color: Color32, enabled: bool) -> egu
     let ir = r.shrink(4.0);
     let tint = if enabled { Color32::WHITE } else { Color32::from_white_alpha(110) };
     if !crate::addons::paint_command_icon(ui.painter(), ir, "strip", icon, tint) {
-        studbench_engine::ti::paint(ui.painter(), ir, icon, col);
+        bloxstudio_engine::ti::paint(ui.painter(), ir, icon, col);
     }
     resp
 }
@@ -425,7 +425,7 @@ impl Editor {
             collab_w,
             self.mcp_top_button_width(ui, compact_extras),
         ];
-        if !studbench_core::studbench_settings::hide_ai_features() {
+        if !bloxstudio_core::bloxstudio_settings::hide_ai_features() {
             items.push(self.assistant_top_button_width(ui, compact_extras));
         }
         let fs_w = self.file_sync_top_button_width(ui, compact_extras);
@@ -470,7 +470,7 @@ impl Editor {
                 } else {
                     Color32::TRANSPARENT
                 };
-                let role = if active { studbench_addons::chrome::Role::Caption } else { studbench_addons::chrome::Role::Hover };
+                let role = if active { bloxstudio_addons::chrome::Role::Caption } else { bloxstudio_addons::chrome::Role::Hover };
                 if bg != Color32::TRANSPARENT && !crate::editor_chrome::paint(ui.painter(), r, role) {
                     ui.painter().rect_filled(r, 4.0, bg);
                 }
@@ -566,7 +566,7 @@ impl Editor {
                 } else {
                     Color32::TRANSPARENT
                 };
-                let role = if active { studbench_addons::chrome::Role::Caption } else { studbench_addons::chrome::Role::Hover };
+                let role = if active { bloxstudio_addons::chrome::Role::Caption } else { bloxstudio_addons::chrome::Role::Hover };
                 if bg != Color32::TRANSPARENT && !crate::editor_chrome::paint(child.painter(), r, role) {
                     child.painter().rect_filled(r, 4.0, bg);
                 }
@@ -640,7 +640,7 @@ impl Editor {
         } else {
             theme::text().gamma_multiply(0.85)
         };
-        studbench_engine::ti::paint(
+        bloxstudio_engine::ti::paint(
             ui.painter(),
             Rect::from_center_size(dots_rect.center(), Vec2::splat(15.0)),
             "dots-vertical",
@@ -920,7 +920,7 @@ impl Editor {
             if mode.is_none() && resp.clicked() {
                 self.start_run(self.ui.run_type);
             }
-            let resp = top_icon(ui, "player-pause-filled", theme::text(), false).on_hover_text("Pause: not in Studbench yet");
+            let resp = top_icon(ui, "player-pause-filled", theme::text(), false).on_hover_text("Pause: not in BloxStudio yet");
             self.ui_rects.insert("test.pause", resp.rect);
             let stop_tip = if self.game.is_multi_window() {
                 "Stop Server & close all Client windows (Shift+F5)"
@@ -950,14 +950,14 @@ impl Editor {
                 self.device_play.live_session_pill(ui);
                 #[cfg(any(target_os = "ios", target_os = "android"))]
                 {
-                    ui.label(studbench_engine::ti::text("device-mobile", 16.0).color(theme::success()));
+                    ui.label(bloxstudio_engine::ti::text("device-mobile", 16.0).color(theme::success()));
                     ui.label("On device");
                 }
             } else if let Some((showing, client_count, viewed_client, multi_client, multi_window, focused_client, client_names, client_open, client_hq, server_hq)) = self
                 .game
                 .play
                 .as_ref()
-                .filter(|p| p.mode == studbench_engine::runtime::RunMode::Play)
+                .filter(|p| p.mode == bloxstudio_engine::runtime::RunMode::Play)
                 .map(|p| {
                     (
                         p.showing,
@@ -973,7 +973,7 @@ impl Editor {
                     )
                 })
             {
-                use studbench_engine::runtime::Side;
+                use bloxstudio_engine::runtime::Side;
                 if multi_client || client_count > 1 {
                     let active_label = if multi_window {
                         match focused_client {
@@ -1273,7 +1273,7 @@ impl Editor {
                     }
                 }
             }
-            if studbench_core::studbench_settings::touch_device() {
+            if bloxstudio_core::bloxstudio_settings::touch_device() {
                 for (key, action, icon, label) in [
                     ("test.undo", "undo", "arrow-back-up", "Undo"),
                     ("test.redo", "redo", "arrow-forward-up", "Redo"),
@@ -1331,7 +1331,7 @@ impl Editor {
                     }
                 } else {
                     ui.painter().circle_filled(r.center(), 12.0, theme::panel_alt());
-                    studbench_engine::ti::paint(ui.painter(), r.shrink(5.0), "user", theme::text());
+                    bloxstudio_engine::ti::paint(ui.painter(), r.shrink(5.0), "user", theme::text());
                 }
                 self.ui_rects.insert("account", r);
                 let resp = resp.on_hover_text(self.game.account.status_short());
@@ -1366,7 +1366,7 @@ impl Editor {
     }
 
     fn mobile_ui_toggle_button(&mut self, ui: &mut egui::Ui) {
-        let mob_on = studbench_core::studbench_settings::mobile_ui();
+        let mob_on = bloxstudio_core::bloxstudio_settings::mobile_ui();
         let resp = top_icon(
             ui,
             "device-tablet",
@@ -1376,7 +1376,7 @@ impl Editor {
         .on_hover_text("Toggle Touch / Mobile Studio UI");
         self.ui_rects.insert("test.mobile_ui", resp.rect);
         if resp.clicked() {
-            studbench_core::studbench_settings::set_mobile_ui(!mob_on);
+            bloxstudio_core::bloxstudio_settings::set_mobile_ui(!mob_on);
         }
     }
 
@@ -1390,7 +1390,7 @@ impl Editor {
             self.run_action("device_simulator");
         }
         self.mobile_ui_toggle_button(ui);
-        let fly_on = studbench_core::studbench_settings::desktop_fly_pad();
+        let fly_on = bloxstudio_core::bloxstudio_settings::desktop_fly_pad();
         let fly_resp = top_icon(
             ui,
             "device-gamepad-2",
@@ -1417,7 +1417,7 @@ impl Editor {
         }
         #[cfg(target_arch = "wasm32")]
         {
-            let pl_on = studbench_core::studbench_settings::pointer_lock();
+            let pl_on = bloxstudio_core::bloxstudio_settings::pointer_lock();
             let pl_resp = top_icon(
                 ui,
                 if pl_on { "pointer-pin" } else { "pointer-off" },
@@ -1432,16 +1432,16 @@ impl Editor {
             self.ui_rects.insert("test.pointer_lock", pl_resp.rect);
             if pl_resp.clicked() {
                 let next = !pl_on;
-                studbench_core::studbench_settings::set_pointer_lock(next);
+                bloxstudio_core::bloxstudio_settings::set_pointer_lock(next);
                 if !next {
-                    studbench_core::studio_vfs::set_pointer_lock(false);
+                    bloxstudio_core::studio_vfs::set_pointer_lock(false);
                 }
             }
         }
     }
 
     fn extra_controls(&mut self, ui: &mut egui::Ui, compact_collab: bool, compact_extras: bool) {
-        top_icon(ui, "bell", theme::text(), false).on_hover_text("Notifications: not in Studbench yet");
+        top_icon(ui, "bell", theme::text(), false).on_hover_text("Notifications: not in BloxStudio yet");
         let tc = match (&self.game.doc.cloud, &self.cloud.status) {
             (Some(o), Some((u, s))) if *u == o.universe_id => s.describe(),
             _ => "Open Collaborate & Live Collaborators".into(),
@@ -1455,7 +1455,7 @@ impl Editor {
         if users_resp.clicked() {
             self.cloud.live_collaborators_open = true;
         }
-        top_icon(ui, "share", theme::text(), false).on_hover_text("Share: not in Studbench yet");
+        top_icon(ui, "share", theme::text(), false).on_hover_text("Share: not in BloxStudio yet");
         if compact_collab {
             let (cr, cresp) = ui.allocate_exact_size(Vec2::new(24.0, 24.0), Sense::click());
             let bg = if self.cloud.live_collaborators_open {
@@ -1472,7 +1472,7 @@ impl Editor {
                 egui::Stroke::new(1.0, theme::divider()),
                 egui::StrokeKind::Inside,
             );
-            studbench_engine::ti::paint(
+            bloxstudio_engine::ti::paint(
                 ui.painter(),
                 Rect::from_center_size(cr.center(), Vec2::splat(14.0)),
                 "user-plus",
@@ -1494,7 +1494,7 @@ impl Editor {
         // (and File Sync left of MCP)
         self.file_sync_top_button(ui, compact_extras);
         // (and Roblox AI Assistant left of File Sync)
-        if !studbench_core::studbench_settings::hide_ai_features() {
+        if !bloxstudio_core::bloxstudio_settings::hide_ai_features() {
             self.assistant_top_button(ui, compact_extras);
         }
     }
@@ -1748,7 +1748,7 @@ impl Editor {
                     divider(ui);
                     self.material_quick_button(ui, a);
                     self.color_quick_button(ui);
-                    if !studbench_core::studbench_settings::hide_ai_features() {
+                    if !bloxstudio_core::bloxstudio_settings::hide_ai_features() {
                         let mat_gen_on = self.ui.panels_open.contains("Material Generator");
                         self.rb(ui, "palette", "Mat Gen", "material_generator", mat_gen_on, a);
                         self.rb(ui, "cube", "Mesh", "generate_mesh", self.generator.mesh_popover_open, a);
@@ -1920,7 +1920,7 @@ impl Editor {
                 } else {
                     theme::text().gamma_multiply(0.8)
                 };
-                studbench_engine::ti::paint(
+                bloxstudio_engine::ti::paint(
                     &p,
                     Rect::from_center_size(solid_r.center(), Vec2::splat(14.0)),
                     "chevron-left",
@@ -1959,7 +1959,7 @@ impl Editor {
                 } else {
                     theme::text().gamma_multiply(0.8)
                 };
-                studbench_engine::ti::paint(
+                bloxstudio_engine::ti::paint(
                     &p,
                     Rect::from_center_size(solid_r.center(), Vec2::splat(14.0)),
                     "chevron-right",
@@ -1996,7 +1996,7 @@ impl Editor {
     /// built-in plugin (so Home/Model/Avatar/UI draw Studio's real PNG icon
     /// with the Tabler icon as fallback, never a diamond placeholder).
     fn action_plugin_icon(&self, action: &str) -> Option<String> {
-        use studbench_core::studbench_settings::BuiltinTool;
+        use bloxstudio_core::bloxstudio_settings::BuiltinTool;
         if !self.builtin_tools.plugins_enabled {
             return None;
         }
@@ -2112,7 +2112,7 @@ impl Editor {
             } else {
                 icon_r
             };
-            studbench_engine::ti::paint(&p, icon_r, fallback_icon, icon_color);
+            bloxstudio_engine::ti::paint(&p, icon_r, fallback_icon, icon_color);
         }
         let Some(font) = font else {
             if resp.long_touched() { egui::Tooltip::for_widget(&resp).show(|ui| { ui.label(label); }); }
@@ -2123,11 +2123,11 @@ impl Editor {
     }
 
     /// Hover tooltip explaining why a ribbon button is currently disabled.
-    /// Only truly unimplemented actions say "not in Studbench yet"; implemented
+    /// Only truly unimplemented actions say "not in BloxStudio yet"; implemented
     /// buttons explain the actual reason (selection, Play mode, viewport focus,
     /// or plugin availability).
     pub(crate) fn disabled_ribbon_tooltip(&self, action: &str, label: &str) -> String {
-        use studbench_core::studbench_settings::BuiltinTool;
+        use bloxstudio_core::bloxstudio_settings::BuiltinTool;
         let playing = self.game.is_playing();
         match action {
             "union" => {
@@ -2281,7 +2281,7 @@ impl Editor {
                     format!("{label}: unavailable right now")
                 }
             }
-            _ => format!("{label}: not in Studbench yet"),
+            _ => format!("{label}: not in BloxStudio yet"),
         }
     }
 
@@ -2336,7 +2336,7 @@ impl Editor {
         let arrow = ribbon_dropdown_arrow_rect(resp.rect);
         let ar = ui.interact(arrow.expand2(Vec2::new(3.0, 5.0)), egui::Id::new("import_arrow"), Sense::click());
         let arrow_col = if ar.hovered() { theme::text() } else { theme::text_dim() };
-        studbench_engine::ti::paint(ui.painter(), arrow, "chevron-down", arrow_col);
+        bloxstudio_engine::ti::paint(ui.painter(), arrow, "chevron-down", arrow_col);
         if resp.clicked() && !ar.hovered() {
             *act = Some("import_3d".into());
         }
@@ -2375,7 +2375,7 @@ impl Editor {
         let arrow = ribbon_dropdown_arrow_rect(resp.rect);
         let ar = ui.interact(arrow.expand2(Vec2::new(3.0, 5.0)), egui::Id::new("attachment_arrow"), Sense::click());
         let arrow_col = if ar.hovered() { theme::text() } else { theme::text_dim() };
-        studbench_engine::ti::paint(ui.painter(), arrow, "chevron-down", arrow_col);
+        bloxstudio_engine::ti::paint(ui.painter(), arrow, "chevron-down", arrow_col);
         if enabled && resp.clicked() && !ar.hovered() {
             *act = Some("attachment".into());
         }
@@ -2394,7 +2394,7 @@ impl Editor {
                     let (ir, _) = ui.allocate_exact_size(Vec2::splat(18.0), Sense::hover());
                     let p = ui.painter().clone();
                     if !self.paint_builtin_icon(&ctx, &p, ir, &icon, Color32::WHITE) {
-                        studbench_engine::ti::paint(&p, ir, "circle-dot", ribbon_icon_color("circle-dot"));
+                        bloxstudio_engine::ti::paint(&p, ir, "circle-dot", ribbon_icon_color("circle-dot"));
                     }
                     if ui.selectable_label(item_on, label).clicked() {
                         *act = Some(format!("constraint:{tb}"));
@@ -2414,7 +2414,7 @@ impl Editor {
             let resp = self.rb_icon_dropdown(ui, "link", Some("constraint"), None, "Constraint", active == Some(true), enabled);
             self.ui_rects.insert("model.constraint", resp.rect);
             let arrow = ribbon_dropdown_arrow_rect(resp.rect);
-            studbench_engine::ti::paint(ui.painter(), arrow, "chevron-down", theme::text_dim());
+            bloxstudio_engine::ti::paint(ui.painter(), arrow, "chevron-down", theme::text_dim());
             if !enabled {
                 resp.on_hover_text(self.disabled_ribbon_tooltip("constraint", "Constraint"));
                 return;
@@ -2456,7 +2456,7 @@ impl Editor {
         let resp = self.rb_icon_dropdown(ui, "link", Some("constraint"), active_icon.as_deref(), "Constraint", active == Some(true), true);
         self.ui_rects.insert("model.constraint", resp.rect);
         let arrow = ribbon_dropdown_arrow_rect(resp.rect);
-        studbench_engine::ti::paint(ui.painter(), arrow, "chevron-down", theme::text_dim());
+        bloxstudio_engine::ti::paint(ui.painter(), arrow, "chevron-down", theme::text_dim());
         let ctx = ui.ctx().clone();
         egui::Popup::menu(&resp)
             .id(egui::Id::new(CONSTRAINT_MENU_ID))
@@ -2475,7 +2475,7 @@ impl Editor {
                         let (ir, _) = ui.allocate_exact_size(Vec2::splat(18.0), Sense::hover());
                         let p = ui.painter().clone();
                         if !self.paint_builtin_icon(&ctx, &p, ir, &btn.icon, Color32::WHITE) {
-                            studbench_engine::ti::paint(&p, ir, "link", ribbon_icon_color("link"));
+                            bloxstudio_engine::ti::paint(&p, ir, "link", ribbon_icon_color("link"));
                         }
                         if ui.selectable_label(btn.active, label).clicked() {
                             *act = Some(format!("constraint:{tb}"));
@@ -2553,7 +2553,7 @@ impl Editor {
             Sense::click(),
         );
         let arrow_col = if ar.hovered() { theme::text() } else { theme::text_dim() };
-        studbench_engine::ti::paint(ui.painter(), arrow, "chevron-down", arrow_col);
+        bloxstudio_engine::ti::paint(ui.painter(), arrow, "chevron-down", arrow_col);
         if enabled && resp.clicked() && !ar.hovered() {
             *act = Some(primary_action.into());
         }
@@ -2583,7 +2583,7 @@ impl Editor {
             ui.set_min_width(164.0);
             ui.horizontal(|ui| {
                 let (ir, _) = ui.allocate_exact_size(Vec2::splat(16.0), Sense::hover());
-                studbench_engine::ti::paint(
+                bloxstudio_engine::ti::paint(
                     ui.painter(),
                     ir,
                     "box-multiple",
@@ -2599,7 +2599,7 @@ impl Editor {
             });
             ui.horizontal(|ui| {
                 let (ir, _) = ui.allocate_exact_size(Vec2::splat(16.0), Sense::hover());
-                studbench_engine::ti::paint(
+                bloxstudio_engine::ti::paint(
                     ui.painter(),
                     ir,
                     "folder-plus",
@@ -2616,7 +2616,7 @@ impl Editor {
             ui.separator();
             ui.horizontal(|ui| {
                 let (ir, _) = ui.allocate_exact_size(Vec2::splat(16.0), Sense::hover());
-                studbench_engine::ti::paint(
+                bloxstudio_engine::ti::paint(
                     ui.painter(),
                     ir,
                     "folder-minus",
@@ -2646,7 +2646,7 @@ impl Editor {
         let arrow = ribbon_dropdown_arrow_rect(resp.rect);
         let ar = ui.interact(arrow.expand2(Vec2::new(3.0, 5.0)), egui::Id::new(("lock_arrow", self.ui.tab)), Sense::click());
         let arrow_col = if ar.hovered() { theme::text() } else { theme::text_dim() };
-        studbench_engine::ti::paint(ui.painter(), arrow, "chevron-down", arrow_col);
+        bloxstudio_engine::ti::paint(ui.painter(), arrow, "chevron-down", arrow_col);
         if enabled && resp.clicked() && !ar.hovered() {
             *act = Some("lock_tool".into());
         }
@@ -2669,7 +2669,7 @@ impl Editor {
             ui.set_min_width(156.0);
             ui.horizontal(|ui| {
                 let (ir, _) = ui.allocate_exact_size(Vec2::splat(16.0), Sense::hover());
-                studbench_engine::ti::paint(ui.painter(), ir, "lock", if enabled { theme::text() } else { theme::text_dim() });
+                bloxstudio_engine::ti::paint(ui.painter(), ir, "lock", if enabled { theme::text() } else { theme::text_dim() });
                 if ui.add_enabled(enabled, egui::Button::selectable(active, "Lock Tool")).clicked() {
                     *act = Some("lock_tool".into());
                     ui.close();
@@ -2677,7 +2677,7 @@ impl Editor {
             });
             ui.horizontal(|ui| {
                 let (ir, _) = ui.allocate_exact_size(Vec2::splat(16.0), Sense::hover());
-                studbench_engine::ti::paint(
+                bloxstudio_engine::ti::paint(
                     ui.painter(),
                     ir,
                     if sel_lock_checked == Some(true) { "lock-open" } else { "lock" },
@@ -2694,7 +2694,7 @@ impl Editor {
             ui.separator();
             ui.horizontal(|ui| {
                 let (ir, _) = ui.allocate_exact_size(Vec2::splat(16.0), Sense::hover());
-                studbench_engine::ti::paint(ui.painter(), ir, "lock-open", theme::text());
+                bloxstudio_engine::ti::paint(ui.painter(), ir, "lock-open", theme::text());
                 if ui.selectable_label(false, "Unlock All").clicked() {
                     *act = Some("unlock_all".into());
                     ui.close();
@@ -2712,7 +2712,7 @@ impl Editor {
         let arrow = ribbon_dropdown_arrow_rect(resp.rect);
         let ar = ui.interact(arrow.expand2(Vec2::new(3.0, 5.0)), egui::Id::new("part_arrow"), Sense::click());
         let arrow_col = if ar.hovered() { theme::text() } else { theme::text_dim() };
-        studbench_engine::ti::paint(ui.painter(), arrow, "chevron-down", arrow_col);
+        bloxstudio_engine::ti::paint(ui.painter(), arrow, "chevron-down", arrow_col);
         if enabled && resp.clicked() && !ar.hovered() {
             *act = Some("part".into());
         }
@@ -2743,7 +2743,7 @@ impl Editor {
         let resp = ribbon_button_dropdown_for(ui, if self.physical_drag { "atom-2" } else { "geometry" }, Some(studio_act), mode, false, true);
         self.ui_rects.insert("model.geometric", resp.rect);
         let arrow = ribbon_dropdown_arrow_rect(resp.rect);
-        studbench_engine::ti::paint(ui.painter(), arrow, "chevron-down", theme::text_dim());
+        bloxstudio_engine::ti::paint(ui.painter(), arrow, "chevron-down", theme::text_dim());
         let resp = resp.on_hover_text("Dragger settings: movement mode, collisions, joins and snapping");
         egui::Popup::menu(&resp)
             .id(egui::Id::new(DRAGGER_MENU_ID))
@@ -2835,7 +2835,7 @@ impl Editor {
             ui.horizontal(|ui| {
                 ui.checkbox(&mut self.game.snap_move, "").on_hover_text("Snap moves to the grid");
                 let (r, _) = ui.allocate_exact_size(Vec2::splat(16.0), Sense::hover());
-                studbench_engine::ti::paint(ui.painter(), r, "arrows-move", theme::text_dim());
+                bloxstudio_engine::ti::paint(ui.painter(), r, "arrows-move", theme::text_dim());
                 let dv = egui::DragValue::new(&mut self.game.move_inc)
                     .range(0.01..=512.0)
                     .speed(0.1)
@@ -2854,7 +2854,7 @@ impl Editor {
             ui.horizontal(|ui| {
                 ui.checkbox(&mut self.game.snap_rotate, "").on_hover_text("Snap rotation");
                 let (r, _) = ui.allocate_exact_size(Vec2::splat(16.0), Sense::hover());
-                studbench_engine::ti::paint(ui.painter(), r, "rotate", theme::text_dim());
+                bloxstudio_engine::ti::paint(ui.painter(), r, "rotate", theme::text_dim());
                 let dv = egui::DragValue::new(&mut self.game.rotate_inc)
                     .range(0.1..=180.0)
                     .speed(0.5)
@@ -2884,7 +2884,7 @@ mod tests {
         let mut missing = Vec::new();
         for w in quoted.windows(2) {
             let calls = ["rb(ui, ", "top_icon(ui, ", "class_menu_button(ui, ", "rb_class(ui, ", "ribbon_button(ui, "];
-            if calls.iter().any(|p| w[0].ends_with(p)) && !studbench_engine::ti::has(w[1]) {
+            if calls.iter().any(|p| w[0].ends_with(p)) && !bloxstudio_engine::ti::has(w[1]) {
                 missing.push(w[1]);
             }
         }
@@ -2908,7 +2908,7 @@ mod tests {
             "dots-vertical",
             "check",
         ] {
-            if !studbench_engine::ti::has(i) {
+            if !bloxstudio_engine::ti::has(i) {
                 missing.push(i);
             }
         }
@@ -2920,8 +2920,8 @@ mod tests {
         use crate::studio_ui::{tab_rect_key, RibbonTab};
 
         let ctx = egui::Context::default();
-        studbench_engine::theme::apply(&ctx);
-        let mut app = crate::app::StudbenchApp::new_in(
+        bloxstudio_engine::theme::apply(&ctx);
+        let mut app = crate::app::BloxStudioApp::new_in(
             &ctx,
             None,
             None,
@@ -2954,7 +2954,7 @@ mod tests {
                 egui::Panel::top("testbar")
                     .frame(
                         egui::Frame::new()
-                            .fill(studbench_engine::theme::panel())
+                            .fill(bloxstudio_engine::theme::panel())
                             .inner_margin(egui::Margin::symmetric(8, 4)),
                     )
                     .show(ui, |ui| {
@@ -3062,8 +3062,8 @@ mod tests {
         use super::RibbonScrollState;
 
         let ctx = egui::Context::default();
-        studbench_engine::theme::apply(&ctx);
-        let mut app = crate::app::StudbenchApp::new_in(
+        bloxstudio_engine::theme::apply(&ctx);
+        let mut app = crate::app::BloxStudioApp::new_in(
             &ctx,
             None,
             None,
@@ -3091,7 +3091,7 @@ mod tests {
                 egui::Panel::top("toolbar")
                     .frame(
                         egui::Frame::new()
-                            .fill(studbench_engine::theme::panel())
+                            .fill(bloxstudio_engine::theme::panel())
                             .inner_margin(egui::Margin::symmetric(6, 4)),
                     )
                     .show(ui, |ui| {
@@ -3262,8 +3262,8 @@ mod tests {
     #[test]
     fn disabled_ribbon_tooltips_never_mislabel_implemented_actions() {
         let ctx = egui::Context::default();
-        studbench_engine::theme::apply(&ctx);
-        let mut app = crate::app::StudbenchApp::new_in(
+        bloxstudio_engine::theme::apply(&ctx);
+        let mut app = crate::app::BloxStudioApp::new_in(
             &ctx,
             None,
             None,
@@ -3313,12 +3313,12 @@ mod tests {
         for (action, label) in implemented {
             let tip = ed.disabled_ribbon_tooltip(action, label);
             assert!(
-                !tip.contains("not in Studbench yet"),
-                "implemented action {action:?} must not say 'not in Studbench yet', got: {tip:?}"
+                !tip.contains("not in BloxStudio yet"),
+                "implemented action {action:?} must not say 'not in BloxStudio yet', got: {tip:?}"
             );
         }
 
-        // Genuinely unimplemented buttons still report "not in Studbench yet".
+        // Genuinely unimplemented buttons still report "not in BloxStudio yet".
         for (action, label) in [
             ("texture_tool", "Texture"),
             ("graph_editor", "Graph Editor"),
@@ -3326,8 +3326,8 @@ mod tests {
         ] {
             let tip = ed.disabled_ribbon_tooltip(action, label);
             assert!(
-                tip.contains("not in Studbench yet"),
-                "unimplemented action {action:?} should say 'not in Studbench yet', got: {tip:?}"
+                tip.contains("not in BloxStudio yet"),
+                "unimplemented action {action:?} should say 'not in BloxStudio yet', got: {tip:?}"
             );
         }
     }
@@ -3335,8 +3335,8 @@ mod tests {
     #[test]
     fn ribbon_tab_strip_add_button_reserves_width_and_opens_studio_import() {
         let ctx = egui::Context::default();
-        studbench_engine::theme::apply(&ctx);
-        let mut app = crate::app::StudbenchApp::new_in(
+        bloxstudio_engine::theme::apply(&ctx);
+        let mut app = crate::app::BloxStudioApp::new_in(
             &ctx,
             None,
             None,
@@ -3401,10 +3401,10 @@ mod tests {
     #[test]
     fn touch_device_desktop_ribbon_shows_mobile_ui_toggle_button() {
         let _mode =
-            studbench_core::studbench_settings::override_ui_mode_for_thread(Some(false), Some(true));
+            bloxstudio_core::bloxstudio_settings::override_ui_mode_for_thread(Some(false), Some(true));
         let ctx = egui::Context::default();
-        studbench_engine::theme::apply(&ctx);
-        let mut app = crate::app::StudbenchApp::new_in(
+        bloxstudio_engine::theme::apply(&ctx);
+        let mut app = crate::app::BloxStudioApp::new_in(
             &ctx,
             None,
             None,

@@ -9,10 +9,10 @@ use crate::anim_editor::selection::selected_inactive_ghost_ticks;
 use crate::anim_editor::state::EditorState;
 use crate::app::Editor;
 use rbx_dom_weak::types::Ref;
-use studbench_core::doc::Document;
-use studbench_core::math::{cf_inv, cf_mul};
-use studbench_render::render::{PartDraw, Renderer, TexMode};
-use studbench_render::scene::Scene;
+use bloxstudio_core::doc::Document;
+use bloxstudio_core::math::{cf_inv, cf_mul};
+use bloxstudio_render::render::{PartDraw, Renderer, TexMode};
+use bloxstudio_render::scene::Scene;
 
 #[allow(clippy::too_many_arguments)]
 fn push_solid_ghost(

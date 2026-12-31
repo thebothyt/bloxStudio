@@ -5,8 +5,8 @@ import vm from "node:vm";
 
 const worker = new vm.Script(readFileSync(new URL("../web/offline-worker.js", import.meta.url), "utf8"));
 const root = "https://example.org/";
-const js = "studbench-web-ef76543210abcdef.js";
-const wasm = "studbench-web-ef76543210abcdef_bg.wasm";
+const js = "bloxstudio-web-ef76543210abcdef.js";
+const wasm = "bloxstudio-web-ef76543210abcdef_bg.wasm";
 const boot = "studio-boot.pack.gz";
 
 function setup(onlineFetch) {
@@ -129,9 +129,9 @@ test("serves saved content-hashed CODE assets cache-first and cleans up orphaned
     return new Response("network-" + req.url, { status: 200 });
   });
   // Seed an orphaned uncommitted cache lacking index.html
-  app.stores.set("studbench-offline-shell-v1-orphan", new Map([[root + js, new Response("stale")]]));
+  app.stores.set("bloxstudio-offline-shell-v1-orphan", new Map([[root + js, new Response("stale")]]));
   assert.equal(await app.save(), true);
-  assert.equal(app.stores.has("studbench-offline-shell-v1-orphan"), false);
+  assert.equal(app.stores.has("bloxstudio-offline-shell-v1-orphan"), false);
 
   // Saved hashed JS/WASM are served cache-first without hitting network
   assert.equal(await app.read(js), "module");
@@ -139,7 +139,7 @@ test("serves saved content-hashed CODE assets cache-first and cleans up orphaned
   assert.deepEqual(networkHits, []);
 
   // Uncached hashed CODE asset falls back to network
-  const otherJs = "studbench-web-1111222233334444.js";
+  const otherJs = "bloxstudio-web-1111222233334444.js";
   assert.equal(await app.read(otherJs), "network-" + root + otherJs);
   assert.deepEqual(networkHits, [root + otherJs]);
 

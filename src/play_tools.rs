@@ -9,7 +9,7 @@
 
 use egui::PointerButton;
 use rbx_dom_weak::types::Ref;
-use studbench_core::doc::Document;
+use bloxstudio_core::doc::Document;
 
 use crate::app::{Editor, SelectionInfo, Tool};
 use crate::game_view::ClientView;
@@ -27,7 +27,7 @@ pub(crate) struct EditTools {
 /// A DataModel as the ribbon, the menus and the shortcuts act on it.
 pub(crate) struct ActView<'a> {
     pub(crate) doc: &'a Document,
-    scene: &'a studbench_render::scene::Scene,
+    scene: &'a bloxstudio_render::scene::Scene,
     info: Option<&'a std::cell::RefCell<SelectionInfo>>,
     /// It is a Client window's.
     pub(crate) client: bool,
@@ -248,14 +248,14 @@ impl Editor {
     /// in the edit DataModel only, so during Play the built-in tools stand in.
     pub(crate) fn roblox_draggers(&self) -> bool {
         self.edit_tools.is_none()
-            && self.builtin_tools.use_roblox(studbench_core::studbench_settings::BuiltinTool::Draggers)
+            && self.builtin_tools.use_roblox(bloxstudio_core::bloxstudio_settings::BuiltinTool::Draggers)
     }
 
     /// The built-in Select / Move / Scale / Rotate can be used.
     pub(crate) fn native_draggers(&self) -> bool {
         self.native_tool_loaded(crate::plugin_host::builtin_suite::DRAGGERS_ID)
             || (self.edit_tools.is_some()
-                && self.builtin_tools.use_roblox(studbench_core::studbench_settings::BuiltinTool::Draggers))
+                && self.builtin_tools.use_roblox(bloxstudio_core::bloxstudio_settings::BuiltinTool::Draggers))
     }
 
     /// The Client window whose DataModel Explorer and Properties show, None
@@ -319,13 +319,13 @@ impl Editor {
     /// only, so during Play the built-in one stands in.
     pub(crate) fn roblox_material_picker(&self) -> bool {
         self.edit_tools.is_none()
-            && self.builtin_tools.use_roblox(studbench_core::studbench_settings::BuiltinTool::MaterialPicker)
+            && self.builtin_tools.use_roblox(bloxstudio_core::bloxstudio_settings::BuiltinTool::MaterialPicker)
     }
 
     pub(crate) fn native_material_picker(&self) -> bool {
         self.native_tool_loaded(crate::plugin_host::builtin_suite::MATERIAL_PICKER_ID)
             || (self.edit_tools.is_some()
-                && self.builtin_tools.use_roblox(studbench_core::studbench_settings::BuiltinTool::MaterialPicker))
+                && self.builtin_tools.use_roblox(bloxstudio_core::bloxstudio_settings::BuiltinTool::MaterialPicker))
     }
 
     /// The document Explorer and Properties show.
@@ -394,7 +394,7 @@ impl Editor {
             return;
         };
         let shown = self.game.studio_tool_active(Some(idx))
-            && !studbench_core::profiler::pixel_inspect::armed();
+            && !bloxstudio_core::profiler::pixel_inspect::armed();
         let Some(win) = self.game.play.as_ref().and_then(|s| s.client_windows.get(idx)) else { return };
         let id = win.client_id;
         let dragging = self.client_tools.iter().any(|(client, v)| *client == id && v.dragging());
@@ -531,12 +531,12 @@ impl Editor {
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod tests {
     use super::*;
-    use crate::app::{Harness, StudbenchApp};
+    use crate::app::{Harness, BloxStudioApp};
     use egui::{pos2, vec2, Event, Pos2, Rect};
     use glam::Vec3;
     use rbx_dom_weak::{types::Variant, InstanceBuilder};
-    use studbench_engine::runtime::{RunMode, Side};
-    use studbench_player::play::ClientWindowState;
+    use bloxstudio_engine::runtime::{RunMode, Side};
+    use bloxstudio_player::play::ClientWindowState;
 
     const VIEW: Rect = Rect { min: Pos2::ZERO, max: pos2(800.0, 600.0) };
     /// In the middle of the view.
@@ -554,7 +554,7 @@ mod tests {
     }
 
     struct Test {
-        app: Box<StudbenchApp>,
+        app: Box<BloxStudioApp>,
         ctx: egui::Context,
         time: f64,
         /// What the views look at.
@@ -574,8 +574,8 @@ mod tests {
         /// `playing`, with the place changed by `setup` first.
         fn playing_with(clients: usize, no_picks: Option<NoPicks>, setup: impl FnOnce(&mut Editor)) -> Self {
             let ctx = egui::Context::default();
-            studbench_engine::ti::install(&ctx);
-            let mut app = Box::new(StudbenchApp::new_in(&ctx, None, None, None, Harness::test_empty(), false));
+            bloxstudio_engine::ti::install(&ctx);
+            let mut app = Box::new(BloxStudioApp::new_in(&ctx, None, None, None, Harness::test_empty(), false));
             let ed = &mut app.ed;
             ed.start.visible = false;
             ed.harness.run.no_ui = false;
@@ -594,10 +594,10 @@ mod tests {
                 InstanceBuilder::new("Part")
                     .with_name("Target")
                     .with_property("Anchored", true)
-                    .with_property("Size", studbench_core::math::rv3(Vec3::splat(4.0)))
+                    .with_property("Size", bloxstudio_core::math::rv3(Vec3::splat(4.0)))
                     .with_property(
                         "CFrame",
-                        studbench_core::math::Xform { pos: TARGET, rot: glam::Mat3::IDENTITY }.to_cframe(),
+                        bloxstudio_core::math::Xform { pos: TARGET, rot: glam::Mat3::IDENTITY }.to_cframe(),
                     ),
             );
             setup(ed);
@@ -799,7 +799,7 @@ mod tests {
     fn play_starts_without_a_tool_and_stop_restores_it() {
         let _no_picks = no_picks();
         let ctx = egui::Context::default();
-        let mut app = StudbenchApp::new_in(&ctx, None, None, None, Harness::test_empty(), false);
+        let mut app = BloxStudioApp::new_in(&ctx, None, None, None, Harness::test_empty(), false);
         let ed = &mut app.ed;
         ed.harness.run.no_ui = false;
         ed.game.fixed_dt = Some(1.0 / 60.0);
@@ -874,7 +874,7 @@ mod tests {
 
             t.server("workspace:SetAttribute('MayClose', true)");
             // (well before Roblox's 30 s deadline, which would close it too)
-            let asked = studbench_core::time::Instant::now();
+            let asked = bloxstudio_core::time::Instant::now();
             while t.app.ed.game.is_playing() {
                 assert!(asked.elapsed().as_secs() < 20, "{way}: the session ends");
                 t.tick(1);
@@ -979,10 +979,10 @@ mod tests {
     fn a_playtest_window_has_no_tool_outline_or_editor_keys() {
         let _no_picks = no_picks();
         let ctx = egui::Context::default();
-        studbench_engine::ti::install(&ctx);
+        bloxstudio_engine::ti::install(&ctx);
         let mut harness = Harness::test_empty();
         harness.run.playtest_only = true;
-        let mut app = Box::new(StudbenchApp::new_in(&ctx, None, None, None, harness, false));
+        let mut app = Box::new(BloxStudioApp::new_in(&ctx, None, None, None, harness, false));
         let ed = &mut app.ed;
         ed.game.fixed_dt = Some(1.0 / 60.0);
         ed.game.default_player_scripts = false;
@@ -996,7 +996,7 @@ mod tests {
         ed.start_play(RunMode::Play);
 
         let mut time = 0.0;
-        let mut frame = |app: &mut StudbenchApp, events: Vec<Event>| {
+        let mut frame = |app: &mut BloxStudioApp, events: Vec<Event>| {
             time += 1.0 / 60.0;
             let raw = egui::RawInput {
                 screen_rect: Some(VIEW),
@@ -1009,7 +1009,7 @@ mod tests {
             out.textures_delta.clear();
             out.shapes.len()
         };
-        let target = |app: &StudbenchApp| {
+        let target = |app: &BloxStudioApp| {
             let doc = &app.ed.game.doc;
             doc.find_named(doc.workspace()?, "Target")
         };
@@ -1229,7 +1229,7 @@ mod tests {
     #[test]
     fn undo_and_redo_keys_follow_the_setting_in_a_playtest() {
         use egui::{Key, Modifiers};
-        use studbench_core::studbench_settings::set_bool;
+        use bloxstudio_core::bloxstudio_settings::set_bool;
         let press = |t: &mut Test, key, modifiers| {
             let ctx = t.ctx.clone();
             for pressed in [true, false] {
@@ -1285,7 +1285,7 @@ mod tests {
         };
         let place = |t: &mut Test, r: Ref| {
             let Some(Variant::CFrame(cf)) = t.doc(Some(0)).prop(r, "CFrame") else { panic!("Head.CFrame") };
-            t.look = studbench_core::math::v3(cf.position);
+            t.look = bloxstudio_core::math::v3(cf.position);
         };
         let old = head(&t).expect("the character's Head");
         t.select(Some(0), vec![old]);
@@ -1478,7 +1478,7 @@ mod tests {
         let on_button = pos2(40.0, 80.0);
         let pressed_gui = |w: &ClientWindowState| {
             w.pending_gui_events.iter().any(|e| {
-                matches!(e, studbench_engine::gui::GuiEvent::Fire(_, name, _) if name.starts_with("MouseButton1"))
+                matches!(e, bloxstudio_engine::gui::GuiEvent::Fire(_, name, _) if name.starts_with("MouseButton1"))
             })
         };
         for tool in [Tool::None, Tool::Select, Tool::Move] {

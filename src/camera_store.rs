@@ -1,7 +1,7 @@
 //! Per-place editor camera persistence.
 //!
 //! Remembers the last editor viewport camera per place in
-//! `$XDG_CONFIG_HOME/studbench/camera_state.json` (or `localStorage` on web)
+//! `$XDG_CONFIG_HOME/bloxstudio/camera_state.json` (or `localStorage` on web)
 //! so rejoining Team Create places or reopening local/cloud places restores
 //! where you left off.
 //!
@@ -11,11 +11,11 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use glam::Vec3;
-use studbench_core::doc::{DocKind, Document};
-use studbench_core::mech;
-use studbench_core::time::{Duration, Instant};
-use studbench_player::game::Game;
-use studbench_render::camera::Camera;
+use bloxstudio_core::doc::{DocKind, Document};
+use bloxstudio_core::mech;
+use bloxstudio_core::time::{Duration, Instant};
+use bloxstudio_player::game::Game;
+use bloxstudio_render::camera::Camera;
 use serde::{Deserialize, Serialize};
 
 use crate::app::Harness;
@@ -24,7 +24,7 @@ const VERSION: u32 = 1;
 const MAX_ENTRIES: usize = 256;
 const SAVE_EVERY: Duration = Duration::from_secs(2);
 #[cfg(target_arch = "wasm32")]
-const STORAGE_KEY: &str = "studbench.camera_state.v1";
+const STORAGE_KEY: &str = "bloxstudio.camera_state.v1";
 
 fn default_fov() -> f32 {
     mech::FOV_DEG
@@ -108,8 +108,8 @@ struct StoreFile {
 pub fn enabled(h: &Harness) -> bool {
     h.plain()
         && h.run.camera.is_none()
-        && std::env::var_os("STUDBENCH_NO_LAYOUT").is_none()
-        && std::env::var_os("STUDBENCH_NO_RECENT").is_none()
+        && std::env::var_os("BLOXSTUDIO_NO_LAYOUT").is_none()
+        && std::env::var_os("BLOXSTUDIO_NO_RECENT").is_none()
 }
 
 /// Stable persistence key for a place, or `None` for unsaved places / models.
@@ -140,8 +140,8 @@ fn file_key(prefix: &str, path: &Path) -> String {
 }
 
 fn store_path() -> PathBuf {
-    studbench_core::paths::config()
-        .join("studbench")
+    bloxstudio_core::paths::config()
+        .join("bloxstudio")
         .join("camera_state.json")
 }
 
@@ -309,7 +309,7 @@ impl CameraStateTracker {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use studbench_account::{CloudOrigin, CreatorKind};
+    use bloxstudio_account::{CloudOrigin, CreatorKind};
 
     fn cloud_origin(place_id: u64, team_create: Option<bool>, local_copy: bool) -> CloudOrigin {
         CloudOrigin {
@@ -367,7 +367,7 @@ mod tests {
     #[test]
     fn save_entry_merges_concurrent_places_and_evicts_oldest() {
         let dir = std::env::temp_dir().join(format!(
-            "studbench_cam_store_test_{}",
+            "bloxstudio_cam_store_test_{}",
             std::process::id()
         ));
         let _ = std::fs::remove_dir_all(&dir);

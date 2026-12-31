@@ -1,4 +1,4 @@
-//! Native Animation Editor integrated into Studbench's dockable panel system
+//! Native Animation Editor integrated into BloxStudio's dockable panel system
 //! and 3D viewport.
 
 pub mod constants;

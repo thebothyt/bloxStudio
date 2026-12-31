@@ -1,5 +1,5 @@
-//! studbench's entry point. The program itself is the library (`src/lib.rs`),
-//! so `tests/` and `examples/` can use `studbench::…` instead of including
+//! bloxstudio's entry point. The program itself is the library (`src/lib.rs`),
+//! so `tests/` and `examples/` can use `bloxstudio::…` instead of including
 //! source files by path.
 //!
 //! This file stays a binary on purpose: the attributes below are the ones that
@@ -12,13 +12,13 @@
 // Counts bytes allocated per profiler scope while the profiler asks for it
 // (one atomic load per allocation otherwise).
 #[global_allocator]
-static ALLOC: studbench_core::profiler::alloc::CountingAlloc = studbench_core::profiler::alloc::CountingAlloc;
+static ALLOC: bloxstudio_core::profiler::alloc::CountingAlloc = bloxstudio_core::profiler::alloc::CountingAlloc;
 
 #[cfg(any(target_os = "ios", target_os = "android"))]
-use studbench_core::ios_dialog as rfd;
+use bloxstudio_core::ios_dialog as rfd;
 
 fn should_show_startup_dialog() -> bool {
-    if std::env::var_os("STUDBENCH_NO_DIALOG").is_some() {
+    if std::env::var_os("BLOXSTUDIO_NO_DIALOG").is_some() {
         return false;
     }
     let automated = std::env::args().any(|a| {
@@ -48,26 +48,26 @@ fn should_show_startup_dialog() -> bool {
 }
 
 fn show_startup_error(error: &eframe::Error) {
-    let mut body = format!("Studbench could not start:\n\n{error}");
-    if let Some(log_path) = studbench_core::diagnostics::path() {
+    let mut body = format!("BloxStudio could not start:\n\n{error}");
+    if let Some(log_path) = bloxstudio_core::diagnostics::path() {
         body.push_str(&format!("\n\nDiagnostic log:\n{}", log_path.display()));
     }
     rfd::MessageDialog::new()
         .set_level(rfd::MessageLevel::Error)
-        .set_title("Studbench failed to start")
+        .set_title("BloxStudio failed to start")
         .set_description(&body)
         .set_buttons(rfd::MessageButtons::Ok)
         .show();
 }
 
 fn main() -> eframe::Result<()> {
-    studbench_core::profiler::alloc::CountingAlloc::mark_installed();
-    studbench_core::profiler::set_build(option_env!("STUDBENCH_GIT_SHA").unwrap_or(""));
-    let result = studbench::run();
+    bloxstudio_core::profiler::alloc::CountingAlloc::mark_installed();
+    bloxstudio_core::profiler::set_build(option_env!("BLOXSTUDIO_GIT_SHA").unwrap_or(""));
+    let result = bloxstudio::run();
     match &result {
-        Ok(()) => log::info!("Studbench exited"),
+        Ok(()) => log::info!("BloxStudio exited"),
         Err(error) => {
-            log::error!("Studbench startup or event loop failed: {error}");
+            log::error!("BloxStudio startup or event loop failed: {error}");
             if should_show_startup_dialog() {
                 show_startup_error(error);
             }

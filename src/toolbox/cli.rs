@@ -2,7 +2,7 @@
 //! a signed-in session):
 //!
 //! ```text
-//! studbench --toolbox-get <url> [--out FILE]        read-only GET with the session (recording replies)
+//! bloxstudio --toolbox-get <url> [--out FILE]        read-only GET with the session (recording replies)
 //! ```
 //! The editor-side deep links are `--action toolbox:search:<category>:<query>`
 //! and `--action toolbox:insert:<assetId>` (src/toolbox/mod.rs).
@@ -16,11 +16,11 @@ pub fn run(argv: &[String]) -> Option<i32> {
     }
     let r: Result<(), String> = (|| {
         let url = arg("--toolbox-get").ok_or("--toolbox-get URL")?;
-        let signed_out = std::env::var_os("STUDBENCH_NO_SESSION").is_some();
+        let signed_out = std::env::var_os("BLOXSTUDIO_NO_SESSION").is_some();
         let (st, body) = if signed_out {
             super::api::anon_get(&url).map_err(|e| e.to_string())?
         } else {
-            let client = studbench_account::Client::open(studbench_account::AccountConfig::load().map_err(|e| e.0)?)
+            let client = bloxstudio_account::Client::open(bloxstudio_account::AccountConfig::load().map_err(|e| e.0)?)
                 .map_err(|e| e.describe())?;
             let (st, b) = client.session.fetch_bytes(&url, true).map_err(|e| e.0)?;
             (st, b)

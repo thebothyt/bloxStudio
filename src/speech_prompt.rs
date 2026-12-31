@@ -1,16 +1,16 @@
 //! The question a place's first AudioSpeechToText puts to the person: may
-//! sound from this place go to Roblox? (studbench-core's speech.rs keeps the
-//! answer; Studio Settings > studbench changes it.)
+//! sound from this place go to Roblox? (bloxstudio-core's speech.rs keeps the
+//! answer; Studio Settings > bloxstudio changes it.)
 
 use egui::RichText;
-use studbench_core::speech::{self, Answer};
+use bloxstudio_core::speech::{self, Answer};
 
 /// A game's clicks go on for a moment after the question appears: they don't
 /// answer it.
 const SETTLE_S: f64 = 0.7;
 
 pub fn show(ctx: &egui::Context) {
-    let mic_is_asking = studbench_engine::microphone::shared().status().is_asking;
+    let mic_is_asking = bloxstudio_engine::microphone::shared().status().is_asking;
     show_with(ctx, mic_is_asking);
 }
 
@@ -36,7 +36,7 @@ fn show_with(ctx: &egui::Context, mic_is_asking: bool) {
         ui.label(format!(
             "\"{name}\" uses speech-to-text. If you allow it, sound from this place, possibly including your voice, is sent to Roblox under your account and turned into text the place can read."
         ));
-        ui.label(RichText::new("You can change this in Studio Settings > studbench > Roblox speech services.").weak());
+        ui.label(RichText::new("You can change this in Studio Settings > bloxstudio > Roblox speech services.").weak());
         ui.add_space(8.0);
         ui.horizontal(|ui| {
             ui.add_enabled_ui(ready, |ui| {
@@ -56,8 +56,8 @@ fn show_with(ctx: &egui::Context, mic_is_asking: bool) {
     }
     if let Some(answer) = answer {
         speech::answer(&place, answer);
-        // (kept even if studbench is killed right after)
-        studbench_core::studbench_settings::flush();
+        // (kept even if bloxstudio is killed right after)
+        bloxstudio_core::bloxstudio_settings::flush();
     }
 }
 
@@ -70,7 +70,7 @@ fn shown_name(name: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use studbench_core::speech::{Access, Place};
+    use bloxstudio_core::speech::{Access, Place};
     use std::sync::{Mutex, MutexGuard};
 
     /// The question is the process's: one test at a time.
@@ -116,11 +116,11 @@ mod tests {
     fn a_programs_call_blocks_speech_and_microphone_until_the_person_plays() {
         use crate::mcp::server::{Job, ReplySink};
         use crate::studio_ui::RunType;
-        use studbench_core::studbench_settings::Permission;
-        use studbench_engine::{microphone, runtime::RunMode};
+        use bloxstudio_core::bloxstudio_settings::Permission;
+        use bloxstudio_engine::{microphone, runtime::RunMode};
         let _alone = alone();
         let ctx = egui::Context::default();
-        let mut app = crate::app::StudbenchApp::new_in(&ctx, None, None, None, crate::app::Harness::test_empty(), false);
+        let mut app = crate::app::BloxStudioApp::new_in(&ctx, None, None, None, crate::app::Harness::test_empty(), false);
         let ed = &mut app.ed;
         let blocked = || {
             let speech = speech::text_to_speech().is_err() && matches!(speech::speech_to_text(), Access::No(_));

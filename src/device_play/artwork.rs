@@ -66,7 +66,7 @@ pub(super) fn capture(game: &Game) -> Option<CaptureJob> {
     {
         // Avoid stalling the GPU with a frame readback while a cloud icon may succeed.
         return Some(CaptureJob::Icon(worker(move || {
-            let endpoint = studbench_account::Endpoints::default().thumbnails;
+            let endpoint = bloxstudio_account::Endpoints::default().thumbnails;
             for (found, png) in crate::start_page::templates::fetch_icons(&endpoint, &[id]) {
                 if found != id {
                     continue;

@@ -40,8 +40,8 @@ use rbx_dom_weak::types::Ref;
 use crate::app::{Editor, Level, Tool};
 use crate::plugin_host::api::menus::{self, MenuView, OpenMenu};
 use crate::plugin_host::api::toolbar::{self, RibbonButton, RibbonGroup};
-use studbench_engine::runtime::Side;
-use studbench_engine::theme;
+use bloxstudio_engine::runtime::Side;
+use bloxstudio_engine::theme;
 
 use super::{Trigger, UiKind};
 
@@ -129,7 +129,7 @@ type IconResult = Result<IconLoad, String>;
 // The same plugin image can load in Studio but require authentication for
 // asset delivery. Public thumbnails have no version and are only for display.
 fn failed_icon_download(id: &str, error: String, signed_in: bool, offline: bool) -> IconResult {
-    match studbench_core::assets::cloud_asset_ref(id) {
+    match bloxstudio_core::assets::cloud_asset_ref(id) {
         Some(asset) if !signed_in && !offline && asset.version.is_none() => {
             Ok(IconLoad::Thumbnail { asset: asset.id, error })
         }
@@ -143,7 +143,7 @@ pub struct IconCache {
     tx: Sender<(String, IconResult)>,
     rx: Receiver<(String, IconResult)>,
     thumbnails: Vec<(String, u64, String)>,
-    thumbnail_deadline: Option<studbench_core::time::Instant>,
+    thumbnail_deadline: Option<bloxstudio_core::time::Instant>,
     /// Ids whose failure Output already got, and with which message (`None` = silent, e.g. ExplorerIconContent).
     kind: HashMap<String, Option<bool>>,
     repaint_ctx: Option<egui::Context>,
@@ -223,7 +223,7 @@ impl IconCache {
                     let local = id.starts_with("rbxasset://") || id.starts_with("rbxlocaltheme://");
                     self.map.insert(id.clone(), Icon::Failed { local });
                     #[cfg(target_arch = "wasm32")]
-                    let skipped_mobile_svg = studbench_core::studbench_settings::mobile_ui()
+                    let skipped_mobile_svg = bloxstudio_core::bloxstudio_settings::mobile_ui()
                         && id.starts_with("rbxasset://studio_svg_textures/");
                     #[cfg(not(target_arch = "wasm32"))]
                     let skipped_mobile_svg = false;
@@ -238,7 +238,7 @@ impl IconCache {
             }
         }
         if !self.thumbnails.is_empty() {
-            let pending = self.take_thumbnails(studbench_core::time::Instant::now());
+            let pending = self.take_thumbnails(bloxstudio_core::time::Instant::now());
             // The asset thumbnail endpoint accepts up to 100 IDs per request.
             for batch in pending.chunks(100) {
                 self.request_thumbnails(batch.to_vec());
@@ -250,14 +250,14 @@ impl IconCache {
     // Original downloads finish across frames. Separate thumbnail requests
     // for two buttons in the same toolbar reproduced HTTP 429 on macOS.
     // Bound the wait so a stalled original cannot hold up the whole toolbar.
-    fn take_thumbnails(&mut self, now: studbench_core::time::Instant) -> Vec<(String, u64, String)> {
-        use studbench_core::{mech::PLUGIN_ICON_BATCH_WAIT_MS, time::Duration};
+    fn take_thumbnails(&mut self, now: bloxstudio_core::time::Instant) -> Vec<(String, u64, String)> {
+        use bloxstudio_core::{mech::PLUGIN_ICON_BATCH_WAIT_MS, time::Duration};
         let deadline = *self.thumbnail_deadline.get_or_insert_with(|| {
             now + Duration::from_millis(PLUGIN_ICON_BATCH_WAIT_MS)
         });
         if now < deadline && self.map.iter().any(|(id, icon)| {
             matches!(icon, Icon::Loading)
-                && studbench_core::assets::cloud_asset_ref(id).is_some_and(|asset| asset.version.is_none())
+                && bloxstudio_core::assets::cloud_asset_ref(id).is_some_and(|asset| asset.version.is_none())
         }) {
             if let Some(ctx) = &self.repaint_ctx {
                 ctx.request_repaint_after(deadline - now);
@@ -283,12 +283,12 @@ impl IconCache {
         };
         #[cfg(target_arch = "wasm32")]
         wasm_bindgen_futures::spawn_local(async move {
-            let images = studbench_account::web::cloud::CloudApi::asset_thumbnails_async(&ids).await;
+            let images = bloxstudio_account::web::cloud::CloudApi::asset_thumbnails_async(&ids).await;
             finish(images.unwrap_or_default());
         });
         #[cfg(not(target_arch = "wasm32"))]
         std::thread::spawn(move || {
-            use studbench_account::characters::{thumbnails, Thumb};
+            use bloxstudio_account::characters::{thumbnails, Thumb};
             finish(thumbnails(Thumb::Asset, &ids).unwrap_or_default());
         });
     }
@@ -350,7 +350,7 @@ fn icon_thumbnails_batch_across_frames_without_waiting_for_local_files() {
     let deadline = cache.thumbnail_deadline.unwrap();
     cache.map.insert("rbxassetid://43".into(), Icon::LoadingThumbnail);
     cache.thumbnails.push(("rbxassetid://43".into(), 43, "failed".into()));
-    assert_eq!(cache.take_thumbnails(studbench_core::time::Instant::now()).len(), 2);
+    assert_eq!(cache.take_thumbnails(bloxstudio_core::time::Instant::now()).len(), 2);
     assert!(cache.thumbnail_deadline.is_none());
     assert!(cache.thumbnails.is_empty());
 
@@ -374,54 +374,54 @@ fn icon_thumbnails_match_by_asset_and_keep_the_original_error() {
 }
 
 #[cfg(target_arch = "wasm32")]
-async fn fetch_rbx_asset_web(aid: studbench_core::assets::AssetRef) -> Result<Vec<u8>, String> {
+async fn fetch_rbx_asset_web(aid: bloxstudio_core::assets::AssetRef) -> Result<Vec<u8>, String> {
     if aid.version.is_none() {
-        if let Some(b) = studbench_core::studio_vfs::read_rbx_asset(aid.id) {
+        if let Some(b) = bloxstudio_core::studio_vfs::read_rbx_asset(aid.id) {
             return Ok(b.as_ref().clone());
         }
-        if studbench_core::studio_vfs::has_local_rbx_asset(aid.id).await {
+        if bloxstudio_core::studio_vfs::has_local_rbx_asset(aid.id).await {
             let url = format!("./rbx-assets/{}.bin", aid.id);
-            if let Ok(bytes) = studbench_core::studio_vfs::fetch_url_bytes(&url).await {
-                studbench_core::studio_vfs::insert_rbx_asset(aid.id, std::sync::Arc::new(bytes.clone()));
+            if let Ok(bytes) = bloxstudio_core::studio_vfs::fetch_url_bytes(&url).await {
+                bloxstudio_core::studio_vfs::insert_rbx_asset(aid.id, std::sync::Arc::new(bytes.clone()));
                 return Ok(bytes);
             }
         }
     }
     // Wait briefly if session restore is in flight so authenticated downloads work on boot.
-    if !studbench_core::assets::signed_in() && studbench_core::assets::session_is_checking() {
+    if !bloxstudio_core::assets::signed_in() && bloxstudio_core::assets::session_is_checking() {
         for _ in 0..80 {
-            if !studbench_core::assets::session_is_checking() || studbench_core::assets::signed_in() {
+            if !bloxstudio_core::assets::session_is_checking() || bloxstudio_core::assets::signed_in() {
                 break;
             }
-            studbench_account::web::web_http::sleep_ms(100).await;
+            bloxstudio_account::web::web_http::sleep_ms(100).await;
         }
     }
     let mut last_err = String::new();
     for attempt in 0..2 {
-        let downloader = studbench_core::assets::session_client()
+        let downloader = bloxstudio_core::assets::session_client()
             .and_then(|c| c.lock().ok().and_then(|g| g.as_ref().map(|c| c.session.downloader())));
         let fetched = if let Some(d) = downloader {
             match d.download_asset_async(aid.id, aid.version).await {
                 Ok(b) => Ok(b),
-                Err(_) if aid.version.is_none() => studbench_account::public_asset_async(aid.id).await,
+                Err(_) if aid.version.is_none() => bloxstudio_account::public_asset_async(aid.id).await,
                 Err(e) => Err(e),
             }
         } else if aid.version.is_none() {
-            studbench_account::public_asset_async(aid.id).await
+            bloxstudio_account::public_asset_async(aid.id).await
         } else {
-            Err(studbench_account::Error::new("sign in to download versioned asset"))
+            Err(bloxstudio_account::Error::new("sign in to download versioned asset"))
         };
         match fetched {
             Ok(bytes) => {
                 if aid.version.is_none() {
-                    studbench_core::studio_vfs::insert_rbx_asset(aid.id, std::sync::Arc::new(bytes.clone()));
+                    bloxstudio_core::studio_vfs::insert_rbx_asset(aid.id, std::sync::Arc::new(bytes.clone()));
                 }
                 return Ok(bytes);
             }
             Err(e) => {
                 last_err = e.to_string();
                 if attempt == 0 {
-                    studbench_account::web::web_http::sleep_ms(350).await;
+                    bloxstudio_account::web::web_http::sleep_ms(350).await;
                 }
             }
         }
@@ -432,16 +432,16 @@ async fn fetch_rbx_asset_web(aid: studbench_core::assets::AssetRef) -> Result<Ve
 #[cfg(target_arch = "wasm32")]
 async fn load_studio_uri_web(id: &str) -> Option<Vec<u8>> {
     let try_read = || {
-        studbench_core::studio_vfs::read_uri(id)
-            .or_else(|| id.strip_prefix("rbxasset://").and_then(studbench_core::assets::read_studio_file))
+        bloxstudio_core::studio_vfs::read_uri(id)
+            .or_else(|| id.strip_prefix("rbxasset://").and_then(bloxstudio_core::assets::read_studio_file))
     };
     if let Some(b) = try_read() {
         return Some(b.as_ref().clone());
     }
     // Wait for boot / background studio pack unpacking before giving up.
     for _ in 0..200 {
-        if !studbench_core::studio_vfs::is_loaded() || studbench_core::studio_vfs::is_bg_loading() {
-            studbench_account::web::web_http::sleep_ms(100).await;
+        if !bloxstudio_core::studio_vfs::is_loaded() || bloxstudio_core::studio_vfs::is_bg_loading() {
+            bloxstudio_account::web::web_http::sleep_ms(100).await;
             if let Some(b) = try_read() {
                 return Some(b.as_ref().clone());
             }
@@ -452,15 +452,15 @@ async fn load_studio_uri_web(id: &str) -> Option<Vec<u8>> {
     // Lazily fetch content-studio_svg_textures.zip from Roblox's CDN when not in the local pack.
     let lower = id.to_ascii_lowercase();
     if lower.starts_with("rbxlocaltheme://") || lower.starts_with("rbxasset://studio_svg_textures/") {
-        if studbench_core::studio_vfs::ensure_svg_textures_loading() {
+        if bloxstudio_core::studio_vfs::ensure_svg_textures_loading() {
             for _ in 0..200 {
                 if let Some(b) = try_read() {
                     return Some(b.as_ref().clone());
                 }
-                if !studbench_core::studio_vfs::is_bg_loading() {
+                if !bloxstudio_core::studio_vfs::is_bg_loading() {
                     break;
                 }
-                studbench_account::web::web_http::sleep_ms(100).await;
+                bloxstudio_account::web::web_http::sleep_ms(100).await;
             }
         }
         if let Some(b) = try_read() {
@@ -472,12 +472,12 @@ async fn load_studio_uri_web(id: &str) -> Option<Vec<u8>> {
 
 #[cfg(target_arch = "wasm32")]
 async fn load_icon_web(id: &str) -> IconResult {
-    let bytes: Vec<u8> = if let Some(g) = studbench_core::assets::generated(id) {
+    let bytes: Vec<u8> = if let Some(g) = bloxstudio_core::assets::generated(id) {
         g.as_ref().clone()
     } else if id.starts_with("rbxasset://") || id.starts_with("rbxlocaltheme://") {
         if let Some(b) = load_studio_uri_web(id).await {
             b
-        } else if let Some(aid) = studbench_core::assets::asset_ref(id) {
+        } else if let Some(aid) = bloxstudio_core::assets::asset_ref(id) {
             fetch_rbx_asset_web(aid).await?
         } else {
             return Err(format!("missing studio asset {id}"));
@@ -490,20 +490,20 @@ async fn load_icon_web(id: &str) -> IconResult {
         let tid: u64 = field("id").and_then(|v| v.parse().ok()).ok_or("rbxthumb without an id")?;
         let is_user = matches!(field("type").unwrap_or_default().as_str(), "AvatarHeadShot" | "Avatar" | "AvatarBust");
         let list = if is_user {
-            studbench_account::headshots_async(&[tid]).await.map_err(|e| e.to_string())?
+            bloxstudio_account::headshots_async(&[tid]).await.map_err(|e| e.to_string())?
         } else {
-            studbench_account::web::cloud::CloudApi::asset_thumbnails_async(&[tid])
+            bloxstudio_account::web::cloud::CloudApi::asset_thumbnails_async(&[tid])
                 .await
                 .map_err(|e| e.to_string())?
         };
         list.into_iter().next().map(|(_, b)| b).ok_or("thumbnail not ready")?
-    } else if let Some(aid) = studbench_core::assets::asset_ref(id) {
+    } else if let Some(aid) = bloxstudio_core::assets::asset_ref(id) {
         match fetch_rbx_asset_web(aid).await {
             Ok(bytes) => bytes,
-            Err(e) => return failed_icon_download(id, e, studbench_core::assets::signed_in(), false),
+            Err(e) => return failed_icon_download(id, e, bloxstudio_core::assets::signed_in(), false),
         }
     } else if id.starts_with("http://") || id.starts_with("https://") {
-        let resp = studbench_account::web::web_http::rbx_fetch("GET", id, None, None, None, None)
+        let resp = bloxstudio_account::web::web_http::rbx_fetch("GET", id, None, None, None, None)
             .await
             .map_err(|e| e.to_string())?;
         if !(200..300).contains(&resp.status) {
@@ -537,23 +537,23 @@ fn load_icon(id: &str) -> IconResult {
         };
         let tid: u64 = field("id").and_then(|v| v.parse().ok()).ok_or("rbxthumb without an id")?;
         let kind = match field("type").unwrap_or_default().as_str() {
-            "AvatarHeadShot" | "Avatar" | "AvatarBust" => studbench_account::characters::Thumb::User,
-            "Outfit" => studbench_account::characters::Thumb::Outfit,
-            _ => studbench_account::characters::Thumb::Asset,
+            "AvatarHeadShot" | "Avatar" | "AvatarBust" => bloxstudio_account::characters::Thumb::User,
+            "Outfit" => bloxstudio_account::characters::Thumb::Outfit,
+            _ => bloxstudio_account::characters::Thumb::Asset,
         };
-        studbench_account::characters::thumbnails(kind, &[tid])
+        bloxstudio_account::characters::thumbnails(kind, &[tid])
             .map_err(|e| e.to_string())?
             .into_iter()
             .next()
             .map(|(_, b)| b)
             .ok_or("thumbnail not ready")?
-    } else if (id.starts_with("http://") || id.starts_with("https://")) && studbench_core::assets::asset_ref(id).is_none() {
+    } else if (id.starts_with("http://") || id.starts_with("https://")) && bloxstudio_core::assets::asset_ref(id).is_none() {
         let mut resp = ureq::get(id).call().map_err(|e| e.to_string())?;
         resp.body_mut().with_config().limit(8 << 20).read_to_vec().map_err(|e| e.to_string())?
     } else {
-        match studbench_core::assets::content_blocking(id) {
+        match bloxstudio_core::assets::content_blocking(id) {
             Ok(bytes) => bytes.as_ref().clone(),
-            Err(e) => return failed_icon_download(id, e, studbench_core::assets::signed_in(), studbench_core::assets::offline()),
+            Err(e) => return failed_icon_download(id, e, bloxstudio_core::assets::signed_in(), bloxstudio_core::assets::offline()),
         }
     };
     match decode(&bytes) {
@@ -564,7 +564,7 @@ fn load_icon(id: &str) -> IconResult {
                     Some(v) => format!("rbxassetid://{}?version={v}", inner.id),
                     None => format!("rbxassetid://{}", inner.id),
                 };
-                let b = studbench_core::assets::content_blocking(&uri)?;
+                let b = bloxstudio_core::assets::content_blocking(&uri)?;
                 decode(&b)
             }
             None => Err(e),
@@ -574,13 +574,13 @@ fn load_icon(id: &str) -> IconResult {
 
 /// Extracts an inner image asset ref from a Roblox XML or binary Decal /
 /// ImageLabel / ShirtGraphic wrapper asset.
-fn extract_decal_image_ref(bytes: &[u8]) -> Option<studbench_core::assets::AssetRef> {
+fn extract_decal_image_ref(bytes: &[u8]) -> Option<bloxstudio_core::assets::AssetRef> {
     let trimmed = bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(bytes);
     let start = trimmed.iter().position(|b| !b.is_ascii_whitespace()).unwrap_or(trimmed.len());
     if !trimmed[start..].starts_with(b"<roblox") {
         return None;
     }
-    if let Ok(dom) = studbench_core::doc::Document::decode(bytes) {
+    if let Ok(dom) = bloxstudio_core::doc::Document::decode(bytes) {
         use rbx_dom_weak::types::Variant;
         for inst in dom.descendants() {
             let props: &[&str] = match inst.class.as_str() {
@@ -598,7 +598,7 @@ fn extract_decal_image_ref(bytes: &[u8]) -> Option<studbench_core::assets::Asset
                     Variant::String(s) => Some(s.as_str()),
                     _ => None,
                 };
-                if let Some(a) = uri.and_then(studbench_core::assets::asset_ref) {
+                if let Some(a) = uri.and_then(bloxstudio_core::assets::asset_ref) {
                     return Some(a);
                 }
             }
@@ -609,7 +609,7 @@ fn extract_decal_image_ref(bytes: &[u8]) -> Option<studbench_core::assets::Asset
         let i = text.find(p)? + p.len();
         let n: String = text[i..].chars().take_while(|c| c.is_ascii_digit()).collect();
         let id = n.parse::<u64>().ok()?;
-        (id != 0).then_some(studbench_core::assets::AssetRef { id, version: None })
+        (id != 0).then_some(bloxstudio_core::assets::AssetRef { id, version: None })
     })
 }
 
@@ -617,7 +617,7 @@ fn decode(bytes: &[u8]) -> Result<egui::ColorImage, String> {
     let img = match image::load_from_memory(bytes) {
         Ok(img) => img,
         Err(e) => {
-            let rgba = studbench_core::texture::decode(bytes).map_err(|_| e.to_string())?;
+            let rgba = bloxstudio_core::texture::decode(bytes).map_err(|_| e.to_string())?;
             let buf = image::RgbaImage::from_raw(rgba.width, rgba.height, rgba.pixels)
                 .ok_or_else(|| e.to_string())?;
             image::DynamicImage::ImageRgba8(buf)
@@ -676,25 +676,25 @@ mod elide_tests {
 }
 
 /// True when a plugin ribbon group belongs to a built-in plugin (Roblox
-/// Studio's `builtin_*.rbxm` or Studbench's own bundled `studbench_*` suite).
+/// Studio's `builtin_*.rbxm` or BloxStudio's own bundled `bloxstudio_*` suite).
 /// Real Studio 0.748 routes all built-in toolbars into Home, Model, Avatar,
 /// UI, Script, or top menus (File/View/Test/Window) via `Ribbon.rbxm` and
 /// `PluginUIRelayGuard`; only user/third-party plugins belong on the Plugins
 /// ribbon tab and Plugins menu.
 pub fn is_builtin_plugin_group(plugin_name: &str) -> bool {
-    plugin_name.starts_with("builtin_") || plugin_name.starts_with("studbench_")
+    plugin_name.starts_with("builtin_") || plugin_name.starts_with("bloxstudio_")
 }
 
 /// If a plugin ribbon group belongs to a Roblox built-in plugin that is
-/// promoted into studbench's own ribbon / menus via the duplicated-tool
+/// promoted into bloxstudio's own ribbon / menus via the duplicated-tool
 /// selector (Toolbox, Terrain Editor, Draggers, View Selector, Rig Builder,
 /// Material Picker), returns which `BuiltinTool` owns it.
 pub fn promoted_builtin_tool(
     plugin_name: &str,
-    choices: studbench_core::studbench_settings::BuiltinToolChoices,
-) -> Option<studbench_core::studbench_settings::BuiltinTool> {
+    choices: bloxstudio_core::bloxstudio_settings::BuiltinToolChoices,
+) -> Option<bloxstudio_core::bloxstudio_settings::BuiltinTool> {
     let stem = plugin_name.strip_prefix("builtin_")?.trim_end_matches(".rbxm");
-    let tool = studbench_core::studbench_settings::BuiltinTool::for_plugin_stem(stem)?;
+    let tool = bloxstudio_core::bloxstudio_settings::BuiltinTool::for_plugin_stem(stem)?;
     choices.use_roblox(tool).then_some(tool)
 }
 
@@ -738,28 +738,28 @@ impl Editor {
         }
     }
 
-    /// Looks up a ribbon button belonging to a Studbench bundled Luau plugin
-    /// (`studbench_<stem>`) matching capability `cap` (by button id or toolbar name).
+    /// Looks up a ribbon button belonging to a BloxStudio bundled Luau plugin
+    /// (`bloxstudio_<stem>`) matching capability `cap` (by button id or toolbar name).
     pub fn bundled_capability_button(&self, cap: &str) -> Option<&RibbonButton> {
         let want_plugin = match cap {
-            "clip_editor" => Some("studbench_AnimationEditor"),
-            "tag_editor" => Some("studbench_TagEditor"),
-            "align" => Some("studbench_AlignmentTool"),
-            "wind_direction" => Some("studbench_WindControl"),
-            "collision_groups" => Some("studbench_CollisionGroups"),
-            "audio_discovery" => Some("studbench_AudioDiscovery"),
-            "material_manager" => Some("studbench_MaterialManager"),
-            "pivot" | "pivot_reset" => Some("studbench_PivotEditor"),
-            "style_editor" => Some("studbench_StyleEditor"),
-            "nine_slice_editor" => Some("studbench_9SliceEditor"),
-            "path_editor" => Some("studbench_PathEditor"),
-            "texture_viewer" => Some("studbench_TextureViewer"),
-            "player_emulator" => Some("studbench_PlayerEmulator"),
-            "event_emulator" => Some("studbench_EventEmulator"),
-            "force_visualization" => Some("studbench_ForceVisualizationControl"),
-            "localization_tools" => Some("studbench_LocalizationTools"),
-            "find_in_place" => Some("studbench_FindInPlace"),
-            "object_browser" => Some("studbench_ObjectBrowser"),
+            "clip_editor" => Some("bloxstudio_AnimationEditor"),
+            "tag_editor" => Some("bloxstudio_TagEditor"),
+            "align" => Some("bloxstudio_AlignmentTool"),
+            "wind_direction" => Some("bloxstudio_WindControl"),
+            "collision_groups" => Some("bloxstudio_CollisionGroups"),
+            "audio_discovery" => Some("bloxstudio_AudioDiscovery"),
+            "material_manager" => Some("bloxstudio_MaterialManager"),
+            "pivot" | "pivot_reset" => Some("bloxstudio_PivotEditor"),
+            "style_editor" => Some("bloxstudio_StyleEditor"),
+            "nine_slice_editor" => Some("bloxstudio_9SliceEditor"),
+            "path_editor" => Some("bloxstudio_PathEditor"),
+            "texture_viewer" => Some("bloxstudio_TextureViewer"),
+            "player_emulator" => Some("bloxstudio_PlayerEmulator"),
+            "event_emulator" => Some("bloxstudio_EventEmulator"),
+            "force_visualization" => Some("bloxstudio_ForceVisualizationControl"),
+            "localization_tools" => Some("bloxstudio_LocalizationTools"),
+            "find_in_place" => Some("bloxstudio_FindInPlace"),
+            "object_browser" => Some("bloxstudio_ObjectBrowser"),
             _ => None,
         };
         let groups: Vec<&RibbonGroup> = self
@@ -767,7 +767,7 @@ impl Editor {
             .model
             .groups
             .iter()
-            .filter(|g| g.plugin_name.starts_with("studbench_"))
+            .filter(|g| g.plugin_name.starts_with("bloxstudio_"))
             .filter(|g| {
                 want_plugin.is_some_and(|w| g.plugin_name.eq_ignore_ascii_case(w))
                     || g.name.eq_ignore_ascii_case(cap)
@@ -892,7 +892,7 @@ impl Editor {
     }
 
     /// Switches a Select/Move/Scale/Rotate tool using either Roblox's dragger
-    /// plugin or studbench's native `Tool`.
+    /// plugin or bloxstudio's native `Tool`.
     pub fn trigger_dragger_or_native(&mut self, tool: Tool, stem: &str) {
         self.weld_place = None;
         if self.roblox_draggers() {
@@ -941,9 +941,9 @@ impl Editor {
             }
             Where::Play(side) => {
                 self.game
-                    .with_play_side(side, |rt, _, _| match studbench_engine::runtime::world(&rt.lua) {
+                    .with_play_side(side, |rt, _, _| match bloxstudio_engine::runtime::world(&rt.lua) {
                         Ok(w) => {
-                            let d: &studbench_core::doc::Document = w.d();
+                            let d: &bloxstudio_core::doc::Document = w.d();
                             snapshot(&rt.lua, d)
                         }
                         Err(_) => UiModel::default(),
@@ -951,7 +951,7 @@ impl Editor {
                     .unwrap_or_default()
             }
         };
-        if std::env::var_os("STUDBENCH_PLUGIN_TRACE").is_some() && self.plugin_bar.model.groups != model.groups {
+        if std::env::var_os("BLOXSTUDIO_PLUGIN_TRACE").is_some() && self.plugin_bar.model.groups != model.groups {
             for g in &model.groups {
                 eprintln!(
                     "[plugin-trace] ribbon plugin={} toolbar={} buttons={} hidden={}",
@@ -1280,7 +1280,7 @@ impl Editor {
     }
 
     fn harness_tooltips(&self) -> bool {
-        std::env::var_os("STUDBENCH_PLUGIN_TIPS").is_some()
+        std::env::var_os("BLOXSTUDIO_PLUGIN_TIPS").is_some()
     }
 
     // ------------------------------------------------------- Plugins menu
@@ -1426,7 +1426,7 @@ pub fn tool_for_ribbon(name: &str) -> Option<Tool> {
 }
 
 /// The UI model of a VM whose objects live in `doc`.
-pub(super) fn snapshot(lua: &mlua::Lua, doc: &studbench_core::doc::Document) -> UiModel {
+pub(super) fn snapshot(lua: &mlua::Lua, doc: &bloxstudio_core::doc::Document) -> UiModel {
     let mut groups = toolbar::ribbon(lua, doc);
     // Stable partition: installed/built-in plugins first, local plugins last.
     groups.sort_by_key(|group| group.plugin_name.starts_with("user_"));

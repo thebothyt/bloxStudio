@@ -1,13 +1,13 @@
-//! studbench: a native editor for Roblox place and model files.
+//! bloxstudio: a native editor for Roblox place and model files.
 //!
 //! This crate is the studio: the editor (`app::Editor`), its panels and
 //! viewport, the plugin host and plugin API, the toolbox, the self-test and
-//! project sync, plus the play code until it moves to `studbench-player`.
-//! Everything it builds on is a crate under `crates/` — `studbench-core`
-//! (document, math, assets, logging), `studbench-physics` (solver, bodies,
-//! collision, queries), `studbench-render` (wgpu renderer, scene, lighting),
-//! `studbench-engine` (Luau runtime, API domains, replication, GUI, audio,
-//! rigs), `studbench-account` (the Roblox session) and `studbench-net` (Team
+//! project sync, plus the play code until it moves to `bloxstudio-player`.
+//! Everything it builds on is a crate under `crates/` — `bloxstudio-core`
+//! (document, math, assets, logging), `bloxstudio-physics` (solver, bodies,
+//! collision, queries), `bloxstudio-render` (wgpu renderer, scene, lighting),
+//! `bloxstudio-engine` (Luau runtime, API domains, replication, GUI, audio,
+//! rigs), `bloxstudio-account` (the Roblox session) and `bloxstudio-net` (Team
 //! Create) — and every use of them names the crate.
 //!
 //! What is not added here: code that belongs to a crate below (a domain, a
@@ -18,7 +18,7 @@
 //! `src/main.rs` is the GUI entry point and calls [`run`].
 
 #[cfg(test)]
-studbench_core::isolate_tests!();
+bloxstudio_core::isolate_tests!();
 
 pub mod addons;
 pub mod android_bridge;
@@ -59,11 +59,10 @@ mod present_trace {
     /// (the web build has no native frame timeline)
     pub fn mark(_: &'static str) {}
 }
-pub use studbench_player::{account, asset_report, emote_wheel, game, game_view, keys, offscreen, run_harness, player_app, play};
+pub use bloxstudio_player::{account, asset_report, emote_wheel, game, game_view, keys, offscreen, run_harness, player_app, play};
 #[cfg(not(target_arch = "wasm32"))]
 pub mod frame_watchdog;
 pub mod class_icons;
-pub mod christmas;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod bin_dump;
 #[cfg(unix)]
@@ -178,9 +177,9 @@ use std::path::PathBuf;
 
 #[cfg(not(target_arch = "wasm32"))]
 const USAGE: &str = "\
-studbench — edit Roblox places (.rbxl/.rbxlx) and models (.rbxm/.rbxmx)
+bloxstudio — edit Roblox places (.rbxl/.rbxlx) and models (.rbxm/.rbxmx)
 
-usage: studbench [FILE] [--demo] [--play] [--screenshot OUT.png] [--self-test OUT.json]
+usage: bloxstudio [FILE] [--demo] [--play] [--screenshot OUT.png] [--self-test OUT.json]
                 [--bench OUT.json [--seconds N]]
 
   FILE                 open a place or model on start
@@ -193,7 +192,7 @@ usage: studbench [FILE] [--demo] [--play] [--screenshot OUT.png] [--self-test OU
   --play               start Play (F5) right after loading
   --team-create U P    join the live Team Create server for universe U, place P
   --read-only          with --team-create, join in Read-Only safe mode (no outgoing edits)
-  --no-ui              no studbench UI: the window (exactly --window WxH) shows the
+  --no-ui              no bloxstudio UI: the window (exactly --window WxH) shows the
                        3D view alone, no menus, ribbon, Explorer, Properties,
                        Output or status bar (none of them is built). Without
                        --play: the place in Edit state through the edit camera
@@ -211,7 +210,7 @@ usage: studbench [FILE] [--demo] [--play] [--screenshot OUT.png] [--self-test OU
   --play-host IP:PORT --play-invite FILE
                        host a private network Play session and create a new invite
   --play-connect IP:PORT --play-invite FILE
-                       join a trusted Studbench host with its private invite
+                       join a trusted BloxStudio host with its private invite
   --play-only          --no-ui --play
   --playtest-only P    open place P straight into Play Solo in one window with
                        only the game view (no editor UI); the run ends on Leave
@@ -223,7 +222,7 @@ usage: studbench [FILE] [--demo] [--play] [--screenshot OUT.png] [--self-test OU
                        with --bench and --fixed-dt, and for --screenshot in Edit
                        state while nothing is loading). Silent unless --audio. Hides Play Core UI
                        (topbar, leaderboard, chat) by default unless --show-core-ui
-                       or STUDBENCH_SHOW_CORE_UI=1. With --no-ui or --play-only only
+                       or BLOXSTUDIO_SHOW_CORE_UI=1. With --no-ui or --play-only only
   --device-scale S     with --headless: draw at device pixel scale S (1.5, 2, ...)
                        as a Roblox client on a HiDPI display: --window WxH stays
                        the logical view the GUI lays out in (and --click / --ldrag
@@ -247,10 +246,10 @@ usage: studbench [FILE] [--demo] [--play] [--screenshot OUT.png] [--self-test OU
                        in a fixed order. Not deterministic: when downloaded
                        assets arrive, table/function addresses in tostring,
                        GUIDs. tick / os.time / os.date / DateTime.now start at
-                       2026-01-01 00:00 UTC (STUDBENCH_EPOCH=SECONDS to change)
+                       2026-01-01 00:00 UTC (BLOXSTUDIO_EPOCH=SECONDS to change)
   --rtt MS             simulate round-trip network latency in milliseconds
                        (one-way lag = MS/2 on replication and remotes; also
-                       STUDBENCH_RTT_MS)
+                       BLOXSTUDIO_RTT_MS)
   --screenshot FILE    draw ~120 frames, save the window as PNG, exit
   --self-test FILE     drive the editor with scripted input, write results, exit
   --shot-after S       with --screenshot: take it S seconds after start
@@ -262,10 +261,10 @@ usage: studbench [FILE] [--demo] [--play] [--screenshot OUT.png] [--self-test OU
                        is open, as a local plugin (user_<file name>); repeatable
   --plugins-dir DIR    load every plugin file in DIR, in Studio's order (.lua, .luau,
                        .rbxm, .rbxmx, each by name)
-  --no-plugins         no plugin loads at all (also STUDBENCH_NO_PLUGINS=1)
-  --addon DIR          load a Studbench addon directory for this run (repeatable)
+  --no-plugins         no plugin loads at all (also BLOXSTUDIO_NO_PLUGINS=1)
+  --addon DIR          load a BloxStudio addon directory for this run (repeatable)
   --with-addons        load installed user addons even in harness/deterministic runs
-  --no-addons          disable user addons (safe mode; also STUDBENCH_NO_ADDONS=1)
+  --no-addons          disable user addons (safe mode; also BLOXSTUDIO_NO_ADDONS=1)
   --bench-vsync        keep the interactive presentation mode with --bench
   --installed-plugin ID:FILE  load FILE as the installed plugin ID (cloud_<ID>)
   --action plugin-button:TOOLBAR/BUTTON@S, --action plugin-action:ACTIONID@S,
@@ -274,13 +273,13 @@ usage: studbench [FILE] [--demo] [--play] [--screenshot OUT.png] [--self-test OU
                        fire a plugin toolbar button's Click / a PluginAction's
                        Triggered at S seconds (works with --no-ui)
   --api-coverage OUT [GAPS…]  measure API coverage against app/api-dump.json
-                       (STUDBENCH_GAPS files from real runs add call gaps)
+                       (BLOXSTUDIO_GAPS files from real runs add call gaps)
   --dump-scripts PLACE DIR  write every script's source under DIR
   --log FILE           with --screenshot: write the Output lines to FILE
   --key NAME@S[:HOLD]  press a key at S seconds (held HOLD seconds)
   --shift S:HOLD       hold Shift from S seconds for HOLD seconds
   --clients N          number of simulated clients in Play (1..=8, default 1;
-                       also STUDBENCH_CLIENTS). Target clients with
+                       also BLOXSTUDIO_CLIENTS). Target clients with
                        --luau client:2 FILE@S
   --play-multi N       start Server & Clients with N players (0..=8)
   --luau server|client[:N] FILE@S  run the Luau in FILE on that side of Play at S
@@ -339,9 +338,9 @@ tools (no window; each exits when done):
   --script PLACE PATTERN  print the scripts whose full name contains PATTERN
   --fetch-assets DIR ID…  download public assets by id into DIR
   --install-studio-content  download Studio's built-in content from Roblox's CDN
-  --list-plugins [--json]   the local and installed plugins studbench would load
+  --list-plugins [--json]   the local and installed plugins bloxstudio would load
   --install-plugin ID       Get (free) + download a Creator Store plugin; --update-plugin ID
-  --uninstall-plugin ID     remove an installed plugin from studbench
+  --uninstall-plugin ID     remove an installed plugin from bloxstudio
   --enable-plugin ID / --disable-plugin ID   (cloud_<n>, user_<file>, asset id or file name)
   --sync-plugins            read your installed plugins from Roblox
   --import-studio-plugins [N]  list Studio installs / copy install N's plugins in
@@ -356,15 +355,15 @@ tools (no window; each exits when done):
                        and print every body's state
 
 physics (environment):
-  STUDBENCH_SOLVER=studio   Studio's own (legacy) solver: the default when unset
-  STUDBENCH_SOLVER=rapier   the old physics (rapier), as before the switch; use it
+  BLOXSTUDIO_SOLVER=studio   Studio's own (legacy) solver: the default when unset
+  BLOXSTUDIO_SOLVER=rapier   the old physics (rapier), as before the switch; use it
                        for a place that uses what the Studio solver does not
-                       cover yet (studbench names the class once when it sees one)
+                       cover yet (bloxstudio names the class once when it sees one)
 ";
 
 /// Test runs (--screenshot / --self-test) re-launch themselves inside a headless
 /// gamescope so they never open a window on the user's screen.
-/// STUDBENCH_VISIBLE_TESTS=1 keeps them on screen.
+/// BLOXSTUDIO_VISIBLE_TESTS=1 keeps them on screen.
 #[cfg(target_os = "linux")]
 fn rerun_headless() -> Option<i32> {
     use std::os::unix::fs::OpenOptionsExt;
@@ -374,8 +373,8 @@ fn rerun_headless() -> Option<i32> {
     let offscreen = argv.iter().any(|a| a == "--headless" || a == "--no-render");
     if !testing
         || offscreen
-        || std::env::var_os("STUDBENCH_HEADLESS_CHILD").is_some()
-        || std::env::var_os("STUDBENCH_VISIBLE_TESTS").is_some()
+        || std::env::var_os("BLOXSTUDIO_HEADLESS_CHILD").is_some()
+        || std::env::var_os("BLOXSTUDIO_VISIBLE_TESTS").is_some()
     {
         return None;
     }
@@ -391,14 +390,14 @@ fn rerun_headless() -> Option<i32> {
         .unwrap_or(("1265".into(), h.into()));
     // gamescope's own lines (and its Xwayland's: swapchain notes, "failed to
     // read Wayland events" at exit) go to a file. gamescope closes inherited
-    // descriptors, so studbench inside writes to two FIFOs (STUDBENCH_PARENT_OUT
+    // descriptors, so bloxstudio inside writes to two FIFOs (BLOXSTUDIO_PARENT_OUT
     // / _ERR, see restore_parent_fds) that this process copies to its own
     // stdout / stderr.
-    let tmp = std::env::temp_dir().join(format!("studbench-headless-{}", std::process::id()));
+    let tmp = std::env::temp_dir().join(format!("bloxstudio-headless-{}", std::process::id()));
     let _ = std::fs::create_dir_all(&tmp);
     let gs_log = tmp.join("gamescope.log");
     let gs_out = std::fs::File::create(&gs_log).ok();
-    studbench_core::load_trace::mark("headless: starting gamescope");
+    bloxstudio_core::load_trace::mark("headless: starting gamescope");
     let mut cmd = std::process::Command::new("gamescope");
     let mut pumps = Vec::new();
     if let Some(f) = gs_out {
@@ -411,8 +410,8 @@ fn rerun_headless() -> Option<i32> {
         if let (true, Ok(f2)) = (made, f.try_clone()) {
             cmd.stdout(f)
                 .stderr(f2)
-                .env("STUDBENCH_PARENT_OUT", &fifos[0])
-                .env("STUDBENCH_PARENT_ERR", &fifos[1])
+                .env("BLOXSTUDIO_PARENT_OUT", &fifos[0])
+                .env("BLOXSTUDIO_PARENT_ERR", &fifos[1])
                 // (lsfg-vk's frame generation layer, when installed, only
                 // adds errors about its own config to a test run.)
                 .env("DISABLE_LSFGVK", "1");
@@ -421,7 +420,7 @@ fn rerun_headless() -> Option<i32> {
                 let (tx, rx) = std::sync::mpsc::channel::<()>();
                 std::thread::spawn(move || {
                     // (Line by line, leaving out the notes gamescope's Vulkan
-                    // WSI layer prints from inside studbench's process.)
+                    // WSI layer prints from inside bloxstudio's process.)
                     if let Ok(r) = std::fs::File::open(&p) {
                         use std::io::{BufRead, Write};
                         let mut r = std::io::BufReader::new(r);
@@ -449,7 +448,7 @@ fn rerun_headless() -> Option<i32> {
     }
     // gamescope exits 0 even if its client panics or is killed.
     // Without the client status, a run with no screenshot looked successful.
-    // A shell inside records studbench's own exit status (128 + signal when
+    // A shell inside records bloxstudio's own exit status (128 + signal when
     // killed); no status at all means the run was killed from outside.
     let status_file = tmp.join("status");
     let status = cmd
@@ -467,16 +466,16 @@ fn rerun_headless() -> Option<i32> {
             "--",
             "sh",
             "-c",
-            "\"$0\" \"$@\"; echo $? > \"$STUDBENCH_HEADLESS_STATUS\"",
+            "\"$0\" \"$@\"; echo $? > \"$BLOXSTUDIO_HEADLESS_STATUS\"",
         ])
         .args(&argv)
-        .env("STUDBENCH_HEADLESS_CHILD", "1")
-        .env("STUDBENCH_HEADLESS_STATUS", &status_file)
+        .env("BLOXSTUDIO_HEADLESS_CHILD", "1")
+        .env("BLOXSTUDIO_HEADLESS_STATUS", &status_file)
         .status()
         .ok(); // no gamescope: fall back to a normal window
     let inner: Option<i32> = std::fs::read_to_string(&status_file).ok().and_then(|s| s.trim().parse().ok());
     for (fifo, done) in pumps {
-        // (A FIFO studbench never opened: open its write end so the copier's
+        // (A FIFO bloxstudio never opened: open its write end so the copier's
         // open returns, then let it see the end.)
         let _ = std::fs::OpenOptions::new()
             .write(true)
@@ -492,24 +491,24 @@ fn rerun_headless() -> Option<i32> {
     let code = match (inner, status.code()) {
         (Some(0), _) => 0,
         (Some(c), _) if c > 128 => {
-            eprintln!("studbench: the test run was killed by signal {} (inside the headless gamescope)", c - 128);
+            eprintln!("bloxstudio: the test run was killed by signal {} (inside the headless gamescope)", c - 128);
             c
         }
         (Some(c), _) => c,
         (None, Some(_)) => {
             eprintln!(
-                "studbench: the test run inside the headless gamescope ended without an exit status \
+                "bloxstudio: the test run inside the headless gamescope ended without an exit status \
                  (killed from outside, e.g. a pkill of gamescope / gamescopereaper)"
             );
             1
         }
         (None, None) => {
-            eprintln!("studbench: the headless gamescope was killed by a signal before the test run finished");
+            eprintln!("bloxstudio: the headless gamescope was killed by a signal before the test run finished");
             1
         }
     };
     // A failed run shows gamescope's lines after all (it may never have
-    // started studbench).
+    // started bloxstudio).
     if code != 0 && !gs_text.is_empty() {
         eprintln!("gamescope output:\n{gs_text}");
     }
@@ -522,10 +521,10 @@ fn rerun_headless() -> Option<i32> {
 }
 
 /// Inside the headless gamescope: write to the launching process's stdout /
-/// stderr (FIFOs it copies from, STUDBENCH_PARENT_OUT / _ERR), not gamescope's.
+/// stderr (FIFOs it copies from, BLOXSTUDIO_PARENT_OUT / _ERR), not gamescope's.
 #[cfg(target_os = "linux")]
 fn restore_parent_fds() {
-    for (var, to) in [("STUDBENCH_PARENT_OUT", 1), ("STUDBENCH_PARENT_ERR", 2)] {
+    for (var, to) in [("BLOXSTUDIO_PARENT_OUT", 1), ("BLOXSTUDIO_PARENT_ERR", 2)] {
         let Some(p) = std::env::var_os(var) else { continue };
         // (Our own children, e.g. a nested test run, don't inherit it.)
         std::env::remove_var(var);
@@ -556,7 +555,7 @@ fn is_test_run(argv: &[String]) -> bool {
 /// A run without a window, or inside the test runs' headless compositor.
 #[cfg(not(target_arch = "wasm32"))]
 fn offscreen_run(argv: &[String]) -> bool {
-    argv.iter().any(|a| a == "--headless" || a == "--no-render") || std::env::var_os("STUDBENCH_HEADLESS_CHILD").is_some()
+    argv.iter().any(|a| a == "--headless" || a == "--no-render") || std::env::var_os("BLOXSTUDIO_HEADLESS_CHILD").is_some()
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -570,19 +569,19 @@ fn window_arg(argv: &[String]) -> Option<(u32, u32)> {
 static PENDING_ANDROID_APP: std::sync::Mutex<Option<android_activity::AndroidApp>> =
     std::sync::Mutex::new(None);
 
-/// Android `NativeActivity` entry point called from `crates/studbench-android`.
+/// Android `NativeActivity` entry point called from `crates/bloxstudio-android`.
 #[cfg(target_os = "android")]
 pub fn run_android(android_app: android_activity::AndroidApp) -> eframe::Result<()> {
-    studbench_engine::mouse_lock::install_capture(crate::virtual_mouse::set_android_grab);
-    studbench_engine::mouse_lock::install_cursor_visible(|visible| {
+    bloxstudio_engine::mouse_lock::install_capture(crate::virtual_mouse::set_android_grab);
+    bloxstudio_engine::mouse_lock::install_cursor_visible(|visible| {
         crate::virtual_mouse::set_cursor_hidden(!visible);
     });
     if let Ok(mut slot) = PENDING_ANDROID_APP.lock() {
         *slot = Some(android_app);
     }
     let r = run();
-    if studbench_core::android_ffi::is_test_loop() {
-        studbench_core::android_ffi::finish_activity();
+    if bloxstudio_core::android_ffi::is_test_loop() {
+        bloxstudio_core::android_ffi::finish_activity();
     }
     r
 }
@@ -592,11 +591,11 @@ pub fn run_android(android_app: android_activity::AndroidApp) -> eframe::Result<
 #[cfg(not(target_arch = "wasm32"))]
 pub fn run() -> eframe::Result<()> {
     #[cfg(target_os = "ios")]
-    studbench_engine::mouse_lock::install_capture(|want| {
+    bloxstudio_engine::mouse_lock::install_capture(|want| {
         let engage = want && crate::virtual_mouse::is_physical_mouse_active();
-        studbench_core::ios_ffi::set_pointer_capture(engage);
+        bloxstudio_core::ios_ffi::set_pointer_capture(engage);
     });
-    // `studbench mcp`: the stdio MCP bridge to the open windows (src/mcp/
+    // `bloxstudio mcp`: the stdio MCP bridge to the open windows (src/mcp/
     // bridge.rs). No window, nothing else on stdout.
     {
         let argv: Vec<String> = std::env::args().collect();
@@ -625,8 +624,8 @@ pub fn run() -> eframe::Result<()> {
         }
         // Headless runs are silent unless --audio (before any thread starts).
         let headless = argv.iter().any(|a| a == "--headless" || a == "--no-render");
-        if headless && !argv.iter().any(|a| a == "--audio") && std::env::var_os("STUDBENCH_NO_AUDIO").is_none() {
-            std::env::set_var("STUDBENCH_NO_AUDIO", "1");
+        if headless && !argv.iter().any(|a| a == "--audio") && std::env::var_os("BLOXSTUDIO_NO_AUDIO").is_none() {
+            std::env::set_var("BLOXSTUDIO_NO_AUDIO", "1");
         }
         // (lsfg-vk's frame generation layer, when installed, only adds
         // errors about its own config to a run that presents nothing.)
@@ -638,31 +637,31 @@ pub fn run() -> eframe::Result<()> {
         // picture by picture.
         // (nor in --playtest-only: its window shows the game alone)
         if (headless || is_test_run(&argv) || argv.iter().any(|a| a == "--playtest-only"))
-            && std::env::var_os("STUDBENCH_NO_UPDATE_CHECK").is_none()
+            && std::env::var_os("BLOXSTUDIO_NO_UPDATE_CHECK").is_none()
         {
-            std::env::set_var("STUDBENCH_NO_UPDATE_CHECK", "1");
+            std::env::set_var("BLOXSTUDIO_NO_UPDATE_CHECK", "1");
         }
     }
     restore_parent_fds();
-    studbench_core::diagnostics::init();
-    studbench_core::log::record_boot(
+    bloxstudio_core::diagnostics::init();
+    bloxstudio_core::log::record_boot(
         env!("CARGO_PKG_VERSION"),
-        option_env!("STUDBENCH_GIT_SHA").or(option_env!("STUDBENCH_GIT")),
+        option_env!("BLOXSTUDIO_GIT_SHA").or(option_env!("BLOXSTUDIO_GIT")),
         std::env::consts::OS,
         std::env::consts::ARCH,
     );
     log::info!(
-        "Studbench {} ({}) on {}/{}",
+        "BloxStudio {} ({}) on {}/{}",
         env!("CARGO_PKG_VERSION"),
-        option_env!("STUDBENCH_GIT_SHA")
-            .or(option_env!("STUDBENCH_GIT"))
+        option_env!("BLOXSTUDIO_GIT_SHA")
+            .or(option_env!("BLOXSTUDIO_GIT"))
             .unwrap_or("unknown commit"),
         std::env::consts::OS,
         std::env::consts::ARCH
     );
-    studbench_core::load_trace::init();
+    bloxstudio_core::load_trace::init();
     // First: a panic or fatal signal from here on leaves a report.
-    studbench_core::crash::install();
+    bloxstudio_core::crash::install();
     // Studio's installations of the engine's start-up hooks (the plugin API
     // domain; see src/studio_hooks.rs). Before any command below makes a
     // runtime, so the engine's tables have the registered members.
@@ -671,13 +670,13 @@ pub fn run() -> eframe::Result<()> {
     if std::env::args().any(|a| matches!(a.as_str(), "--play-host" | "--play-connect")) {
         return player_app::run();
     }
-    // STUDBENCH_CRASH_TEST=panic|segv|thread: check the reports themselves.
-    match std::env::var("STUDBENCH_CRASH_TEST").as_deref() {
-        Ok("panic") => panic!("STUDBENCH_CRASH_TEST panic"),
+    // BLOXSTUDIO_CRASH_TEST=panic|segv|thread: check the reports themselves.
+    match std::env::var("BLOXSTUDIO_CRASH_TEST").as_deref() {
+        Ok("panic") => panic!("BLOXSTUDIO_CRASH_TEST panic"),
         Ok("thread") => {
             let _ = std::thread::Builder::new()
                 .name("crash-test".into())
-                .spawn(|| panic!("STUDBENCH_CRASH_TEST thread panic"))
+                .spawn(|| panic!("BLOXSTUDIO_CRASH_TEST thread panic"))
                 .map(|h| h.join());
         }
         // SAFETY: deliberately faults, to test the signal report.
@@ -685,14 +684,14 @@ pub fn run() -> eframe::Result<()> {
         _ => {}
     }
     // os.clock counts from here, as Studio's does from its process start.
-    let _ = studbench_engine::runtime::process_start();
+    let _ = bloxstudio_engine::runtime::process_start();
     // Before any thread makes a Luau VM: the flags are process-global.
-    studbench_engine::runtime::luau_flags();
-    studbench_render::matpack::init_from_env();
-    // STUDBENCH_PLACE_CONTEXT=ID: ask asset delivery in that Roblox place's
+    bloxstudio_engine::runtime::luau_flags();
+    bloxstudio_render::matpack::init_from_env();
+    // BLOXSTUDIO_PLACE_CONTEXT=ID: ask asset delivery in that Roblox place's
     // context for a local file (a copy of a Roblox place).
-    if let Some(p) = std::env::var("STUDBENCH_PLACE_CONTEXT").ok().and_then(|v| v.parse().ok()) {
-        studbench_account::session::set_place_context(p);
+    if let Some(p) = std::env::var("BLOXSTUDIO_PLACE_CONTEXT").ok().and_then(|v| v.parse().ok()) {
+        bloxstudio_account::session::set_place_context(p);
     }
     // Plugin store commands (src/plugin_store/cli.rs), no window.
     {
@@ -705,9 +704,9 @@ pub fn run() -> eframe::Result<()> {
         }
     }
     // `--install-studio-content`: download Studio's built-in content from
-    // Roblox's CDN into ~/.local/share/studbench/studio, then exit.
+    // Roblox's CDN into ~/.local/share/bloxstudio/studio, then exit.
     if std::env::args().any(|a| a == "--install-studio-content") {
-        match studbench_core::studio_content::install(&|s| eprintln!("studio content: {s}")) {
+        match bloxstudio_core::studio_content::install(&|s| eprintln!("studio content: {s}")) {
             Ok(_) => std::process::exit(0),
             Err(e) => {
                 eprintln!("studio content: {e}");
@@ -719,11 +718,11 @@ pub fn run() -> eframe::Result<()> {
     #[cfg_attr(not(target_os = "android"), allow(unused_mut))]
     let mut argv: Vec<String> = std::env::args().collect();
     #[cfg(target_os = "android")]
-    if studbench_core::android_ffi::is_test_loop() {
+    if bloxstudio_core::android_ffi::is_test_loop() {
         if argv.is_empty() {
-            argv.push("studbench".into());
+            argv.push("bloxstudio".into());
         }
-        let out = studbench_core::paths::home().join("test_loop_result.json");
+        let out = bloxstudio_core::paths::home().join("test_loop_result.json");
         argv.push("--demo".into());
         argv.push("--self-test".into());
         argv.push(out.to_string_lossy().into_owned());
@@ -739,11 +738,11 @@ pub fn run() -> eframe::Result<()> {
         }
     }
     // `--solver-ticks SCENE.json [--out FILE]`: one compiled physics scene
-    // stepped tick by tick, every body's state printed (crates/studbench-physics/src/solver_ticks.rs).
+    // stepped tick by tick, every body's state printed (crates/bloxstudio-physics/src/solver_ticks.rs).
     if let Some(i) = argv.iter().position(|a| a == "--solver-ticks") {
         let scene = argv.get(i + 1).cloned().unwrap_or_default();
         let out = argv.iter().position(|a| a == "--out").and_then(|j| argv.get(j + 1)).map(|s| s.as_str());
-        match studbench_physics::solver_ticks::run(&scene, out) {
+        match bloxstudio_physics::solver_ticks::run(&scene, out) {
             Ok(()) => std::process::exit(0),
             Err(e) => {
                 eprintln!("solver-ticks: {e}");
@@ -755,7 +754,7 @@ pub fn run() -> eframe::Result<()> {
     // place written out as a Rojo / Argon project folder (src/project_export.rs).
     if let Some(i) = argv.iter().position(|a| a == "--export-project") {
         let (Some(out), Some(src)) = (argv.get(i + 1), argv.get(i + 2)) else {
-            eprintln!("usage: studbench --export-project OUT_DIR PLACE.rbxl [--lua] [--no-sourcemap] [--containers ReplicatedStorage,StarterPlayer/StarterPlayerScripts,...]");
+            eprintln!("usage: bloxstudio --export-project OUT_DIR PLACE.rbxl [--lua] [--no-sourcemap] [--containers ReplicatedStorage,StarterPlayer/StarterPlayerScripts,...]");
             std::process::exit(2);
         };
         let out = PathBuf::from(out);
@@ -768,7 +767,7 @@ pub fn run() -> eframe::Result<()> {
         if let Some(j) = argv.iter().position(|a| a == "--containers") {
             o.containers = argv.get(j + 1).map(|s| s.split(',').map(String::from).collect()).unwrap_or_default();
         }
-        let res = studbench_core::doc::Document::open(std::path::Path::new(src)).and_then(|d| project_export::export(&d, &out, &o));
+        let res = bloxstudio_core::doc::Document::open(std::path::Path::new(src)).and_then(|d| project_export::export(&d, &out, &o));
         match res {
             Ok(r) => {
                 for w in &r.warnings {
@@ -789,7 +788,7 @@ pub fn run() -> eframe::Result<()> {
     // `--sourcemap FOLDER [OUT] [--include-non-scripts]`: Rojo's sourcemap.json.
     if let Some(i) = argv.iter().position(|a| a == "--sourcemap") {
         let Some(src) = argv.get(i + 1) else {
-            eprintln!("usage: studbench --sourcemap FOLDER|FILE.project.json [OUT.json] [--include-non-scripts]");
+            eprintln!("usage: bloxstudio --sourcemap FOLDER|FILE.project.json [OUT.json] [--include-non-scripts]");
             std::process::exit(2);
         };
         let src = PathBuf::from(src);
@@ -825,7 +824,7 @@ pub fn run() -> eframe::Result<()> {
     // over the place file it names) saved as one place file, then exit.
     if let Some(i) = argv.iter().position(|a| a == "--build") {
         let (Some(out), Some(src)) = (argv.get(i + 1), argv.get(i + 2)) else {
-            eprintln!("usage: studbench --build OUT.rbxl FOLDER|FILE.project.json");
+            eprintln!("usage: bloxstudio --build OUT.rbxl FOLDER|FILE.project.json");
             std::process::exit(2);
         };
         let src = PathBuf::from(src);
@@ -853,7 +852,7 @@ pub fn run() -> eframe::Result<()> {
     // in the background (never in test runs, which must be reproducible).
     let test_run = is_test_run(&std::env::args().collect::<Vec<_>>());
     if !test_run {
-        studbench_core::studio_content::spawn_background_install_if_missing();
+        bloxstudio_core::studio_content::spawn_background_install_if_missing();
     }
     let mut open: Option<PathBuf> = None;
     let mut screenshot: Option<PathBuf> = None;
@@ -866,7 +865,7 @@ pub fn run() -> eframe::Result<()> {
     let mut profile_capture: Option<PathBuf> = None;
     let mut profile_instr = false;
     let mut camera: Option<[f32; 5]> = None;
-    let mut seconds = studbench_core::mech::PERF_SECONDS;
+    let mut seconds = bloxstudio_core::mech::PERF_SECONDS;
     let mut shot_after: Option<f32> = None;
     let mut shots: Vec<f32> = Vec::new();
     let mut from_play = false;
@@ -1033,7 +1032,7 @@ pub fn run() -> eframe::Result<()> {
             "--clients" => {
                 let v = args.next().unwrap_or_default();
                 match v.parse::<usize>() {
-                    Ok(n) if n >= 1 => studbench_core::studbench_settings::set_clients(n),
+                    Ok(n) if n >= 1 => bloxstudio_core::bloxstudio_settings::set_clients(n),
                     _ => {
                         eprintln!("--clients: expected integer >= 1, got {v:?}");
                         std::process::exit(2);
@@ -1063,8 +1062,8 @@ pub fn run() -> eframe::Result<()> {
             // The Device Simulator on that device (Studio's device ids).
             "--device" => {
                 let id = args.next().unwrap_or_default();
-                if studbench_core::devices::preset(&id).is_none() {
-                    let ids: Vec<&str> = studbench_core::devices::presets().iter().map(|d| d.id.as_str()).collect();
+                if bloxstudio_core::devices::preset(&id).is_none() {
+                    let ids: Vec<&str> = bloxstudio_core::devices::presets().iter().map(|d| d.id.as_str()).collect();
                     eprintln!("--device: no device {id:?}; one of: {}", ids.join(", "));
                     std::process::exit(2);
                 }
@@ -1088,7 +1087,7 @@ pub fn run() -> eframe::Result<()> {
             "--fail-on-error" => fail_on_error = true,
             "--fixed-dt" => {
                 let v = args.next().unwrap_or_default();
-                match studbench_core::sim_clock::parse_dt(&v) {
+                match bloxstudio_core::sim_clock::parse_dt(&v) {
                     Some(dt) => fixed_dt = Some(dt),
                     None => {
                         eprintln!("--fixed-dt: can't read {v:?} (1/60, 0.0166 or 60hz)");
@@ -1100,7 +1099,7 @@ pub fn run() -> eframe::Result<()> {
                 let v = args.next().unwrap_or_default();
                 match v.parse::<f64>() {
                     Ok(ms) if ms.is_finite() && ms >= 0.0 => {
-                        studbench_core::studbench_settings::set_rtt_ms(ms);
+                        bloxstudio_core::bloxstudio_settings::set_rtt_ms(ms);
                     }
                     _ => {
                         eprintln!("--rtt: expected non-negative milliseconds, got {v:?}");
@@ -1128,7 +1127,7 @@ pub fn run() -> eframe::Result<()> {
             "--stats" => {
                 // Counts of what's in a place (no window).
                 let path = args.next().map(PathBuf::from).unwrap_or_default();
-                match studbench_core::doc::Document::open(&path) {
+                match bloxstudio_core::doc::Document::open(&path) {
                     Ok(d) => print!("{}", d.stats()),
                     Err(e) => eprintln!("{e}"),
                 }
@@ -1146,9 +1145,9 @@ pub fn run() -> eframe::Result<()> {
                         n => top = n.parse().unwrap_or(top),
                     }
                 }
-                match studbench_core::profiler::export::open(&path) {
-                    Ok(cap) if json => println!("{}", serde_json::to_string_pretty(&studbench_core::profiler::report::report_json(&cap, top, spikes)).unwrap_or_default()),
-                    Ok(cap) => print!("{}", studbench_core::profiler::report::report_text(&cap, top, spikes)),
+                match bloxstudio_core::profiler::export::open(&path) {
+                    Ok(cap) if json => println!("{}", serde_json::to_string_pretty(&bloxstudio_core::profiler::report::report_json(&cap, top, spikes)).unwrap_or_default()),
+                    Ok(cap) => print!("{}", bloxstudio_core::profiler::report::report_text(&cap, top, spikes)),
                     Err(e) => {
                         eprintln!("{e}");
                         std::process::exit(1);
@@ -1167,10 +1166,10 @@ pub fn run() -> eframe::Result<()> {
                         n => top = n.parse().unwrap_or(top),
                     }
                 }
-                let open = |p: &PathBuf| studbench_core::profiler::export::open(p);
+                let open = |p: &PathBuf| bloxstudio_core::profiler::export::open(p);
                 match (open(&a), open(&b)) {
-                    (Ok(ca), Ok(cb)) if json => println!("{}", serde_json::to_string_pretty(&studbench_core::profiler::report::diff_json(&ca, &cb, top)).unwrap_or_default()),
-                    (Ok(ca), Ok(cb)) => print!("{}", studbench_core::profiler::report::diff_text(&ca, &cb, top)),
+                    (Ok(ca), Ok(cb)) if json => println!("{}", serde_json::to_string_pretty(&bloxstudio_core::profiler::report::diff_json(&ca, &cb, top)).unwrap_or_default()),
+                    (Ok(ca), Ok(cb)) => print!("{}", bloxstudio_core::profiler::report::diff_text(&ca, &cb, top)),
                     (Err(e), _) | (_, Err(e)) => {
                         eprintln!("{e}");
                         std::process::exit(1);
@@ -1183,8 +1182,8 @@ pub fn run() -> eframe::Result<()> {
                 // OUT.rsprof native, anything else Chrome trace JSON.
                 let input = args.next().map(PathBuf::from).unwrap_or_default();
                 let out = args.next().map(PathBuf::from).unwrap_or_default();
-                match studbench_core::profiler::export::open(&input)
-                    .and_then(|cap| studbench_core::profiler::export::save(&cap, &out).map_err(|e| e.to_string()))
+                match bloxstudio_core::profiler::export::open(&input)
+                    .and_then(|cap| bloxstudio_core::profiler::export::save(&cap, &out).map_err(|e| e.to_string()))
                 {
                     Ok(()) => println!("{} -> {}", input.display(), out.display()),
                     Err(e) => eprintln!("{e}"),
@@ -1215,7 +1214,7 @@ pub fn run() -> eframe::Result<()> {
                 // Writes every script's full source under DIR as <Full.Name>.luau (no window).
                 let path = args.next().map(PathBuf::from).unwrap_or_default();
                 let dir = args.next().map(PathBuf::from).unwrap_or_default();
-                match studbench_core::doc::Document::open(&path) {
+                match bloxstudio_core::doc::Document::open(&path) {
                     Ok(d) => {
                         let _ = std::fs::create_dir_all(&dir);
                         let mut n = 0;
@@ -1231,7 +1230,7 @@ pub fn run() -> eframe::Result<()> {
                 return Ok(());
             }
             "--fetch-assets" => {
-                // Downloads public assets by id (studbench's cache path) into
+                // Downloads public assets by id (bloxstudio's cache path) into
                 // DIR as <id>.<ext>; a texture pack's maps come along. Used to
                 // give the offline Studio the terrain packs (round 21).
                 let dir = args.next().map(PathBuf::from).unwrap_or_default();
@@ -1242,7 +1241,7 @@ pub fn run() -> eframe::Result<()> {
                     if !done.insert(id) {
                         continue;
                     }
-                    match studbench_core::assets::public_cached(id) {
+                    match bloxstudio_core::assets::public_cached(id) {
                         Ok(b) => {
                             let text = std::str::from_utf8(&b).ok();
                             let ext = if b.starts_with(b"\x89PNG") {
@@ -1254,7 +1253,7 @@ pub fn run() -> eframe::Result<()> {
                             } else {
                                 "bin"
                             };
-                            if let Some(p) = text.and_then(|t| studbench_core::texture_pack::parse_pack(t).ok()) {
+                            if let Some(p) = text.and_then(|t| bloxstudio_core::texture_pack::parse_pack(t).ok()) {
                                 queue.extend([p.color, p.normal, p.roughness, p.metalness, p.height].into_iter().flatten());
                             }
                             let out = dir.join(format!("{id}.{ext}"));
@@ -1272,7 +1271,7 @@ pub fn run() -> eframe::Result<()> {
                 // Prints the source of scripts whose full name contains PATTERN (no window).
                 let path = args.next().map(PathBuf::from).unwrap_or_default();
                 let pat = args.next().unwrap_or_default();
-                match studbench_core::doc::Document::open(&path) {
+                match bloxstudio_core::doc::Document::open(&path) {
                     Ok(d) => print!("{}", d.script_sources(&pat)),
                     Err(e) => eprintln!("{e}"),
                 }
@@ -1289,7 +1288,7 @@ pub fn run() -> eframe::Result<()> {
             "--read-only" => team_create_read_only = true,
             "--open-roblox" => {
                 let v = args.next().unwrap_or_default();
-                match studbench_account::parse_place_ref(&v) {
+                match bloxstudio_account::parse_place_ref(&v) {
                     Ok(p) => open_roblox = Some(p.place_id),
                     Err(e) => {
                         eprintln!("--open-roblox: {e}");
@@ -1367,7 +1366,7 @@ pub fn run() -> eframe::Result<()> {
             eprintln!("--playtest-only: no such place file: {}", place.display());
             std::process::exit(2);
         }
-        use studbench_core::doc::{DocKind, Document};
+        use bloxstudio_core::doc::{DocKind, Document};
         if !matches!(Document::kind_for(place), Some((DocKind::Place, _))) {
             eprintln!("--playtest-only: not a place file (.rbxl or .rbxlx): {}", place.display());
             std::process::exit(2);
@@ -1397,7 +1396,7 @@ pub fn run() -> eframe::Result<()> {
                 check_output("--shots", &shot.with_extension("frames.json"));
                 check_output("--shots", &shot.with_extension("cursor.json"));
             }
-            for key in ["STUDBENCH_SAVE_PLACE", "STUDBENCH_DUMP_HDR"] {
+            for key in ["BLOXSTUDIO_SAVE_PLACE", "BLOXSTUDIO_DUMP_HDR"] {
                 if let Some(path) = std::env::var_os(key) {
                     check_output(key, std::path::Path::new(&path));
                 }
@@ -1417,13 +1416,13 @@ pub fn run() -> eframe::Result<()> {
         demo = true;
     }
 
-    // --fixed-dt: simulated clocks from here (crates/studbench-core/src/sim_clock.rs).
+    // --fixed-dt: simulated clocks from here (crates/bloxstudio-core/src/sim_clock.rs).
     if let Some(dt) = fixed_dt {
-        studbench_core::sim_clock::enable(dt);
+        bloxstudio_core::sim_clock::enable(dt);
     }
     let (show_core_gui, show_core_gui_explicit) = run_harness::resolve_show_core_gui(
         show_core_ui,
-        std::env::var("STUDBENCH_SHOW_CORE_UI").ok().as_deref(),
+        std::env::var("BLOXSTUDIO_SHOW_CORE_UI").ok().as_deref(),
         headless,
     );
     let harness = app::Harness {
@@ -1433,7 +1432,7 @@ pub fn run() -> eframe::Result<()> {
             playtest_seen: false,
             log_out,
             input: run_harness::HarnessInput { actions, pointer: None, shift: false, mods: egui::Modifiers::NONE },
-            started: studbench_core::sim_clock::now(),
+            started: bloxstudio_core::sim_clock::now(),
             held: 0.0,
             screenshot,
             screenshot_requested: false,
@@ -1464,9 +1463,9 @@ pub fn run() -> eframe::Result<()> {
                     .as_ref()
                     .map(|p| p.display().to_string())
                     .unwrap_or_else(|| "new place".into());
-                studbench_core::bench::Bench::new(Some(out), &label, start_play, seconds)
+                bloxstudio_core::bench::Bench::new(Some(out), &label, start_play, seconds)
             }),
-            profile: profile_capture.map(|out| studbench_core::profiler::cli::CliCapture::new(out, seconds, start_play, profile_instr)),
+            profile: profile_capture.map(|out| bloxstudio_core::profiler::cli::CliCapture::new(out, seconds, start_play, profile_instr)),
         },
         selftest: selftest.map(selftest::SelfTest::new),
         ui_shots: ui_shots.map(ui_shots::UiShots::new),
@@ -1490,7 +1489,7 @@ pub fn run() -> eframe::Result<()> {
     };
     // No vsync when measuring, so frame times show the real cost.
     // (--fixed-dt: as fast as the machine allows)
-    let bench_mode = harness.run.bench.is_some() || harness.selftest.is_some() || studbench_core::sim_clock::on();
+    let bench_mode = harness.run.bench.is_some() || harness.selftest.is_some() || bloxstudio_core::sim_clock::on();
     let argv: Vec<String> = std::env::args().collect();
     let size = match window_arg(&argv) {
         Some((w, h)) => [w as f32, h as f32],
@@ -1503,13 +1502,13 @@ pub fn run() -> eframe::Result<()> {
     // Studio Settings: the user's for plain runs (src/studio_settings.rs).
     let user_settings = layout_store::enabled(&harness) || harness.person_playtest();
     studio_settings::init(user_settings);
-    // studbench's own options: likewise only for runs a person drives, never
-    // under STUDBENCH_DETERMINISTIC (crates/studbench-core/src/studbench_settings.rs).
-    studbench_core::studbench_settings::init(user_settings);
+    // bloxstudio's own options: likewise only for runs a person drives, never
+    // under BLOXSTUDIO_DETERMINISTIC (crates/bloxstudio-core/src/bloxstudio_settings.rs).
+    bloxstudio_core::bloxstudio_settings::init(user_settings);
     // (harness runs and control-socket sessions are not a person's)
-    let controlled = std::env::var_os("STUDBENCH_CONTROL").is_some();
+    let controlled = std::env::var_os("BLOXSTUDIO_CONTROL").is_some();
     if !headless && !controlled && (harness.plain() || harness.person_playtest()) {
-        studbench_engine::microphone::shared().arm();
+        bloxstudio_engine::microphone::shared().arm();
     }
     // Roblox's speech services hear from runs a person drives only.
     if user_settings
@@ -1518,18 +1517,18 @@ pub fn run() -> eframe::Result<()> {
         && !is_test_run(&argv)
         && (harness.plain() || harness.person_playtest())
     {
-        studbench_core::speech::allow_run();
+        bloxstudio_core::speech::allow_run();
     }
     if layout_store::enabled(&harness) {
-        android_bridge::set_orientation(studbench_core::studbench_settings::rotation_lock_mode());
+        android_bridge::set_orientation(bloxstudio_core::bloxstudio_settings::rotation_lock_mode());
     }
-    // Studbench Addons: built-in themes always load; Desktop user addons auto-load
+    // BloxStudio Addons: built-in themes always load; Desktop user addons auto-load
     // only for interactive, non-deterministic runs unless opted in via --addon / --with-addons.
     addons::init(addons::discovery_config_for_harness(&harness, layout_store::enabled(&harness)));
     editor_chrome::load_style();
     // (a --profile-capture run keeps the settings it chose)
     if harness.run.profile.is_none() {
-        studbench_core::profiler::load_saved_config();
+        bloxstudio_core::profiler::load_saved_config();
     }
     // The saved window (src/layout_store.rs), for plain interactive runs.
     let saved_layout = (!harness.run.no_ui && layout_store::enabled(&harness)).then(layout_store::load).flatten();
@@ -1538,14 +1537,14 @@ pub fn run() -> eframe::Result<()> {
         width: 64,
         height: 64,
     };
-    // A playtest window is named for its place; everything else is "studbench".
+    // A playtest window is named for its place; everything else is "bloxstudio".
     let title = match (&open, playtest_only) {
-        (Some(p), true) => p.file_stem().map_or_else(|| "Studbench".to_string(), |s| s.to_string_lossy().into_owned()),
-        _ => "Studbench".to_string(),
+        (Some(p), true) => p.file_stem().map_or_else(|| "BloxStudio".to_string(), |s| s.to_string_lossy().into_owned()),
+        _ => "BloxStudio".to_string(),
     };
     let mut viewport = egui::ViewportBuilder::default()
         .with_title(title)
-        .with_app_id("studbench")
+        .with_app_id("bloxstudio")
         .with_icon(icon);
     if !harness.run.no_ui && window_chrome::enabled() {
         viewport = viewport.with_decorations(false);
@@ -1574,7 +1573,7 @@ pub fn run() -> eframe::Result<()> {
     // Driven for comparison captures (src/control.rs): open without taking
     // focus and stay below other windows, so it never covers the person's
     // work (X11 keeps drawing covered windows, and shots read the frame back).
-    if std::env::var_os("STUDBENCH_CONTROL").is_some() {
+    if std::env::var_os("BLOXSTUDIO_CONTROL").is_some() {
         viewport = viewport.with_active(false).with_window_level(egui::WindowLevel::AlwaysOnBottom);
     }
     let mut wgpu_options = offscreen::wgpu_options(bench_mode && !(bench_vsync && harness.run.bench.is_some()));
@@ -1584,18 +1583,18 @@ pub fn run() -> eframe::Result<()> {
         let px = [size[0].round() as u32, size[1].round() as u32];
         let code = offscreen::run(
             wgpu_options,
-            // (STUDBENCH_HEADLESS_HZ paces a bench too: frame work at a display's rate)
+            // (BLOXSTUDIO_HEADLESS_HZ paces a bench too: frame work at a display's rate)
             offscreen::Options {
                 size: px,
                 render: !no_render,
-                paced: !bench_mode || std::env::var_os("STUDBENCH_HEADLESS_HZ").is_some(),
+                paced: !bench_mode || std::env::var_os("BLOXSTUDIO_HEADLESS_HZ").is_some(),
                 scale: device_scale.unwrap_or(1.0),
             },
-            move |ctx, rs| app::StudbenchApp::new_in(ctx, rs, None, open, harness, demo),
-            app::StudbenchApp::frame,
-            app::StudbenchApp::skips_wait,
+            move |ctx, rs| app::BloxStudioApp::new_in(ctx, rs, None, open, harness, demo),
+            app::BloxStudioApp::frame,
+            app::BloxStudioApp::skips_wait,
         );
-        studbench_core::telemetry::flush();
+        bloxstudio_core::telemetry::flush();
         drain_render_thread();
         std::process::exit(code.max(app::EXIT_CODE.load(std::sync::atomic::Ordering::Relaxed)));
     }
@@ -1603,7 +1602,7 @@ pub fn run() -> eframe::Result<()> {
         renderer: eframe::Renderer::Wgpu,
         viewport,
         wgpu_options: wgpu_options.clone(),
-        // macOS: studbench sets the app menu itself (macos.rs).
+        // macOS: bloxstudio sets the app menu itself (macos.rs).
         #[cfg(target_os = "macos")]
         event_loop_builder: Some(Box::new(|b| {
             use winit::platform::macos::EventLoopBuilderExtMacOS;
@@ -1623,7 +1622,7 @@ pub fn run() -> eframe::Result<()> {
     #[cfg(target_os = "macos")]
     macos::install_open_handler();
     let r = native_loop::run(
-        "studbench",
+        "bloxstudio",
         options,
         Box::new(move |cc: &eframe::CreationContext<'_>| {
             #[cfg(target_os = "macos")]
@@ -1631,7 +1630,7 @@ pub fn run() -> eframe::Result<()> {
                 macos::install_menu();
                 macos::set_wake(&cc.egui_ctx);
             }
-            Ok(Box::new(app::StudbenchApp::new(cc, open, harness, demo)))
+            Ok(Box::new(app::BloxStudioApp::new(cc, open, harness, demo)))
         }),
     );
     drain_render_thread();
@@ -1647,9 +1646,9 @@ pub fn run() -> eframe::Result<()> {
 /// Wait for the render thread and background GPU workers to finish before
 /// process exit so driver teardown never races live GPU work.
 pub(crate) fn drain_render_thread() {
-    let _ = std::panic::catch_unwind(studbench_render::render_thread::wait);
-    let limit = std::time::Duration::from_secs_f32(studbench_core::mech::GPU_WORKER_EXIT_WAIT_S);
-    if !studbench_render::render_thread::quiesce(limit) {
-        eprintln!("studbench: a GPU worker was still busy at exit");
+    let _ = std::panic::catch_unwind(bloxstudio_render::render_thread::wait);
+    let limit = std::time::Duration::from_secs_f32(bloxstudio_core::mech::GPU_WORKER_EXIT_WAIT_S);
+    if !bloxstudio_render::render_thread::quiesce(limit) {
+        eprintln!("bloxstudio: a GPU worker was still busy at exit");
     }
 }

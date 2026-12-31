@@ -1,10 +1,10 @@
 //! Desktop UI on touch screens. Reserve the three edges before laying out
 //! the dock so neither the scene nor the panel contents sit under a button.
-use super::{native_tab_enabled, StudbenchApp, Tab};
+use super::{native_tab_enabled, BloxStudioApp, Tab};
 use crate::panels::Spot;
 use egui::{pos2, vec2, Align2, FontId, Rect, Sense, Ui};
 use egui_dock::{Node, NodeIndex, Tree};
-use studbench_engine::{theme, ti};
+use bloxstudio_engine::{theme, ti};
 
 /// The split separating a panel from the document group determines its edge.
 /// A vertical split *inside* a sidebar still belongs to that same sidebar.
@@ -156,7 +156,7 @@ fn remember_edges(strips: &mut Vec<(Tab, Spot)>, tree: &Tree<Tab>, doc: NodeInde
     }
 }
 
-impl StudbenchApp {
+impl BloxStudioApp {
     pub(super) fn reserve_dock_strips(&mut self, bounds: Rect) -> Rect {
         let Some((doc, _)) = self.dock.find_main_surface_tab(&Tab::Viewport) else {
             return bounds;
@@ -486,9 +486,9 @@ mod tests {
     #[test]
     fn touch_desktop_switches_same_spot_panels_and_keeps_vertical_pairs() {
         let _mode =
-            studbench_core::studbench_settings::override_ui_mode_for_thread(Some(false), Some(true));
+            bloxstudio_core::bloxstudio_settings::override_ui_mode_for_thread(Some(false), Some(true));
         let ctx = egui::Context::default();
-        let mut app = StudbenchApp::new_in(
+        let mut app = BloxStudioApp::new_in(
             &ctx,
             None,
             None,
@@ -554,9 +554,9 @@ mod tests {
     #[test]
     fn touch_desktop_reserves_edges_and_shows_history_and_captions() {
         let _mode =
-            studbench_core::studbench_settings::override_ui_mode_for_thread(Some(false), Some(true));
+            bloxstudio_core::bloxstudio_settings::override_ui_mode_for_thread(Some(false), Some(true));
         let ctx = egui::Context::default();
-        let mut app = StudbenchApp::new_in(
+        let mut app = BloxStudioApp::new_in(
             &ctx,
             None,
             None,
@@ -586,9 +586,9 @@ mod tests {
     #[test]
     fn touch_side_panel_switch_keeps_the_shared_edge_size() {
         let _mode =
-            studbench_core::studbench_settings::override_ui_mode_for_thread(Some(false), Some(true));
+            bloxstudio_core::bloxstudio_settings::override_ui_mode_for_thread(Some(false), Some(true));
         let ctx = egui::Context::default();
-        let mut app = StudbenchApp::new_in(
+        let mut app = BloxStudioApp::new_in(
             &ctx,
             None,
             None,

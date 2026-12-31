@@ -7,9 +7,9 @@ use egui::{
     Align, Align2, Color32, CornerRadius, FontId, Frame, Layout, Margin, Pos2, Rect, RichText,
     Sense, Stroke, StrokeKind, Vec2,
 };
-use studbench_account::cloud::GroupInfo;
-use studbench_account::{parse_place_ref, Experience, ExperienceSource};
-use studbench_engine::{theme, ti};
+use bloxstudio_account::cloud::GroupInfo;
+use bloxstudio_account::{parse_place_ref, Experience, ExperienceSource};
+use bloxstudio_engine::{theme, ti};
 
 use crate::app::Editor;
 
@@ -776,7 +776,7 @@ impl Editor {
                             crate::icons::logo(ui, 26.0);
                             ui.add_space(6.0);
                             ui.label(
-                                RichText::new("studbench")
+                                RichText::new("bloxstudio")
                                     .size(17.5)
                                     .strong()
                                     .color(theme::text()),
@@ -787,7 +787,7 @@ impl Editor {
                     crate::icons::logo(ui, if compact { 24.0 } else { 26.0 });
                     ui.add_space(6.0);
                     ui.label(
-                        RichText::new("studbench")
+                        RichText::new("bloxstudio")
                             .size(if compact { 16.0 } else { 17.5 })
                             .strong()
                             .color(theme::text()),
@@ -1838,7 +1838,7 @@ impl Editor {
         &mut self,
         ui: &mut egui::Ui,
         compact: bool,
-        recent: &[studbench_account::cloud::RecentPlace],
+        recent: &[bloxstudio_account::cloud::RecentPlace],
         unbounded: bool,
         todo: &mut Vec<Do>,
     ) {

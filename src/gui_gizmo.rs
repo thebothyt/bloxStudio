@@ -22,9 +22,9 @@ use egui::{
 };
 use rbx_dom_weak::types::{Ref, UDim, UDim2, Variant, Vector2 as RbxVec2};
 use rbx_dom_weak::ustr;
-use studbench_core::doc::{self, enum_u32, f32_of, Document};
-use studbench_engine::gui::GuiBox;
-use studbench_engine::theme;
+use bloxstudio_core::doc::{self, enum_u32, f32_of, Document};
+use bloxstudio_engine::gui::GuiBox;
+use bloxstudio_engine::theme;
 
 use crate::app::Editor;
 
@@ -41,7 +41,7 @@ const ROTATE_SNAP_90_DEG: f32 = 4.5;
 const ANCHOR_SNAP_EPS: f32 = 0.05;
 
 fn gui_precise_pointer() -> bool {
-    studbench_core::studbench_settings::virtual_mouse_enabled()
+    bloxstudio_core::bloxstudio_settings::virtual_mouse_enabled()
         || crate::virtual_mouse::is_physical_mouse_active()
 }
 
@@ -583,7 +583,7 @@ pub(crate) fn snap_gui_rotation(
         } else if near_90 {
             nearest_90
         } else if rotate_inc > 0.0 {
-            studbench_core::math::snap(raw_deg, rotate_inc)
+            bloxstudio_core::math::snap(raw_deg, rotate_inc)
         } else {
             (raw_deg * 10.0).round() / 10.0
         }
@@ -1160,7 +1160,7 @@ impl Editor {
             _ => [0.0, 0.0],
         };
         let axis = if (shift && max[0] > 0.0) || max[1] <= 0.0 { 0 } else { 1 };
-        let next = (pos[axis].clamp(0.0, max[axis]) - notches * studbench_core::mech::GUI_SCROLL_PX_PER_NOTCH)
+        let next = (pos[axis].clamp(0.0, max[axis]) - notches * bloxstudio_core::mech::GUI_SCROLL_PX_PER_NOTCH)
             .clamp(0.0, max[axis]);
         if next != pos[axis] {
             pos[axis] = next;
@@ -1225,8 +1225,8 @@ impl Editor {
         r = r.union(Rect::from_center_size(rot_pos, Vec2::ZERO));
         let pad = if !gui_precise_pointer()
             && (cfg!(any(target_os = "android", target_os = "ios"))
-                || studbench_core::studbench_settings::mobile_ui()
-                || studbench_core::studbench_settings::touch_device())
+                || bloxstudio_core::bloxstudio_settings::mobile_ui()
+                || bloxstudio_core::bloxstudio_settings::touch_device())
         {
             HANDLE_HIT_TOUCH
         } else {
@@ -1251,8 +1251,8 @@ impl Editor {
         let mapper = CanvasMapper::from_editor(self, rect);
         let touch = !gui_precise_pointer()
             && (cfg!(any(target_os = "android", target_os = "ios"))
-                || studbench_core::studbench_settings::mobile_ui()
-                || studbench_core::studbench_settings::touch_device());
+                || bloxstudio_core::bloxstudio_settings::mobile_ui()
+                || bloxstudio_core::bloxstudio_settings::touch_device());
         let hit_px = if touch { HANDLE_HIT_TOUCH } else { HANDLE_HIT_DESKTOP };
         let anchor_hit_px = if touch { ANCHOR_HIT_TOUCH } else { ANCHOR_HIT_DESKTOP };
         let selected = selected_screen_guis(self);
@@ -1593,7 +1593,7 @@ impl Editor {
         let mapper = CanvasMapper::from_editor(self, rect);
         let touch = !gui_precise_pointer()
             && (cfg!(any(target_os = "android", target_os = "ios"))
-                || studbench_core::studbench_settings::mobile_ui());
+                || bloxstudio_core::bloxstudio_settings::mobile_ui());
         let hit_px = if touch { HANDLE_HIT_TOUCH } else { HANDLE_HIT_DESKTOP };
         let anchor_hit_px = if touch { ANCHOR_HIT_TOUCH } else { ANCHOR_HIT_DESKTOP };
         let (shift, ctrl, alt, esc, primary_down, primary_pressed) = ctx.input(|i| {
@@ -1884,13 +1884,13 @@ impl Editor {
                 // unselected HUD/overlay still rotates the camera.
                 #[cfg(test)]
                 let mobile_on = crate::viewport::gizmo_tests::test_mobile_ui_override()
-                    .unwrap_or_else(studbench_core::studbench_settings::mobile_ui);
+                    .unwrap_or_else(bloxstudio_core::bloxstudio_settings::mobile_ui);
                 #[cfg(not(test))]
-                let mobile_on = studbench_core::studbench_settings::mobile_ui();
+                let mobile_on = bloxstudio_core::bloxstudio_settings::mobile_ui();
                 let touch_drag_nav = !gui_precise_pointer()
                     && (cfg!(any(target_os = "android", target_os = "ios"))
                         || mobile_on
-                        || studbench_core::studbench_settings::touch_device());
+                        || bloxstudio_core::bloxstudio_settings::touch_device());
                 if !ctrl && !shift && self.game.doc.selection.len() == 1 && selected.len() == 1 {
                     if let Some(hit) = self.screen_gui_at(p_screen).filter(|&r| {
                         hit_selected == Some(r)
@@ -2463,7 +2463,7 @@ impl Editor {
         let clip_painter = painter.with_clip_rect(rect);
         let touch = !gui_precise_pointer()
             && (cfg!(any(target_os = "android", target_os = "ios"))
-                || studbench_core::studbench_settings::mobile_ui());
+                || bloxstudio_core::bloxstudio_settings::mobile_ui());
         let handle_r = if touch { HANDLE_RADIUS_TOUCH } else { HANDLE_RADIUS_DESKTOP };
         let hit_px = if touch { HANDLE_HIT_TOUCH } else { HANDLE_HIT_DESKTOP };
         let anchor_hit_px = if touch { ANCHOR_HIT_TOUCH } else { ANCHOR_HIT_DESKTOP };
@@ -2772,7 +2772,7 @@ impl Editor {
                                 } else {
                                     Color32::from_rgb(232, 236, 245)
                                 };
-                                studbench_engine::ti::paint(ui.painter(), r.shrink(5.0), glyph, col);
+                                bloxstudio_engine::ti::paint(ui.painter(), r.shrink(5.0), glyph, col);
                                 resp.on_hover_text(tip).clicked()
                             };
                             if qbtn("percentage", "Convert Position & Size between Scale and Offset", false) {
@@ -2894,7 +2894,7 @@ mod tests {
     #[test]
     fn inline_text_undo_and_redo_do_not_move_the_document_history() {
         let ctx = egui::Context::default();
-        let mut app = crate::app::StudbenchApp::new_in(
+        let mut app = crate::app::BloxStudioApp::new_in(
             &ctx, None, None, None, crate::app::Harness::test_empty(), false,
         );
         let ed = &mut app.ed;
@@ -3124,10 +3124,10 @@ mod tests {
 
     #[test]
     fn canvas_mapper_aligns_gizmo_with_device_emulator_safe_area_insets() {
-        use studbench_core::devices::Orientation;
+        use bloxstudio_core::devices::Orientation;
 
         let ctx = egui::Context::default();
-        let mut app = crate::app::StudbenchApp::new_in(
+        let mut app = crate::app::BloxStudioApp::new_in(
             &ctx, None, None, None, crate::app::Harness::test_empty(), false,
         );
         let ed = &mut app.ed;
@@ -3157,7 +3157,7 @@ mod tests {
         let dev_land = ed.device_sim.view(panel, 1.0).expect("iPhone 16 landscape view");
         assert!(dev_land.safe.left > 0.0, "iPhone 16 landscape must have left safe-area inset");
         ed.game.device = Some(dev_land.clone());
-        ed.game.gui.device = Some(studbench_engine::gui::DeviceFrame {
+        ed.game.gui.device = Some(bloxstudio_engine::gui::DeviceFrame {
             screen: dev_land.screen_rect_dev(),
             scale: dev_land.k,
         });
@@ -3192,7 +3192,7 @@ mod tests {
         let dev_port = ed.device_sim.view(panel, 1.0).expect("iPhone 16 portrait view");
         assert!(dev_port.safe.top > 0.0, "iPhone 16 portrait must have top safe-area inset");
         ed.game.device = Some(dev_port.clone());
-        ed.game.gui.device = Some(studbench_engine::gui::DeviceFrame {
+        ed.game.gui.device = Some(bloxstudio_engine::gui::DeviceFrame {
             screen: dev_port.screen_rect_dev(),
             scale: dev_port.k,
         });

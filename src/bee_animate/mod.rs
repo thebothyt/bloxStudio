@@ -1,4 +1,4 @@
-//! **Clip Editor Plus** — Built directly on Studbench's stock `AnimationClipEditor`
+//! **Clip Editor Plus** — Built directly on BloxStudio's stock `AnimationClipEditor`
 //! (`AnimationEditorPlugin`), enhanced with mobile UI fixes and Eclipse-style
 //! animation tools while running side-by-side next to Clip Editor.
 

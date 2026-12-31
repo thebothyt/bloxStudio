@@ -1,5 +1,5 @@
 import os, pathlib, subprocess, tempfile, tarfile, shlex, sys
-temporary=tempfile.TemporaryDirectory(prefix='studbench-package-')
+temporary=tempfile.TemporaryDirectory(prefix='bloxstudio-package-')
 root=pathlib.Path(temporary.name)
 home=root/'clean home'; home.mkdir(); bundle=root/'bundle'; bundle.mkdir()
 archive=pathlib.Path(sys.argv[1])
@@ -10,22 +10,22 @@ assert (bundle/'LICENSE').is_file()
 env=dict(os.environ,HOME=str(home),PATH='/usr/bin:/bin',XDG_DATA_HOME=str(home/'.local/share'),XDG_CONFIG_HOME=str(home/'.config'),XDG_CACHE_HOME=str(home/'.cache'))
 def install(*args): subprocess.run(['sh',str(bundle/'install.sh'),*args],env=env,cwd='/tmp',check=True)
 install()
-prefix=home/'.local'; desktop=prefix/'share/applications/studbench.desktop'
+prefix=home/'.local'; desktop=prefix/'share/applications/bloxstudio.desktop'
 for line in desktop.read_text().splitlines():
  if line.startswith('Exec='): assert pathlib.Path(shlex.split(line[5:])[0]).is_file()
-assert 'Icon=studbench' in desktop.read_text()
-for size in [16,24,32,48,64,128,256,512]: assert (prefix/f'share/icons/hicolor/{size}x{size}/apps/studbench.png').is_file()
-assert (prefix/'share/icons/hicolor/scalable/apps/studbench.svg').is_file()
-assert (prefix/'lib/studbench/api-dump.json').read_bytes()==(bundle/'api-dump.json').read_bytes()
-assert (prefix/'lib/studbench/plugins/9SliceEditor/init.server.luau').is_file()
-result=subprocess.run([str(prefix/'bin/studbench'),'--api-coverage',str(root/'coverage.json')],env=env,cwd='/tmp',capture_output=True,text=True,timeout=60)
+assert 'Icon=bloxstudio' in desktop.read_text()
+for size in [16,24,32,48,64,128,256,512]: assert (prefix/f'share/icons/hicolor/{size}x{size}/apps/bloxstudio.png').is_file()
+assert (prefix/'share/icons/hicolor/scalable/apps/bloxstudio.svg').is_file()
+assert (prefix/'lib/bloxstudio/api-dump.json').read_bytes()==(bundle/'api-dump.json').read_bytes()
+assert (prefix/'lib/bloxstudio/plugins/9SliceEditor/init.server.luau').is_file()
+result=subprocess.run([str(prefix/'bin/bloxstudio'),'--api-coverage',str(root/'coverage.json')],env=env,cwd='/tmp',capture_output=True,text=True,timeout=60)
 print('API coverage exit:',result.returncode, result.stderr[-1000:]); assert result.returncode==0
 assert (root/'coverage.json').stat().st_size>0
-sentinels=[home/'.config/studbench/settings',prefix/'share/studbench/project.rbxl',prefix/'lib/studbench/user-file']
+sentinels=[home/'.config/bloxstudio/settings',prefix/'share/bloxstudio/project.rbxl',prefix/'lib/bloxstudio/user-file']
 for p in sentinels: p.parent.mkdir(parents=True,exist_ok=True); p.write_text('keep')
 install(); install('--uninstall'); install('--uninstall')
 for p in sentinels: assert p.read_text()=='keep'
-assert not desktop.exists(); assert not (prefix/'bin/studbench').exists(); assert not (prefix/'lib/studbench/api-dump.json').exists(); assert not (prefix/'lib/studbench/plugins').exists()
+assert not desktop.exists(); assert not (prefix/'bin/bloxstudio').exists(); assert not (prefix/'lib/bloxstudio/api-dump.json').exists(); assert not (prefix/'lib/bloxstudio/plugins').exists()
 print('PASS: archive, launcher, icons, API coverage, reinstall, repeated uninstall, data preservation',root)
 
 temporary.cleanup()

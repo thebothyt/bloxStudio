@@ -1322,7 +1322,7 @@ impl Lua {
         unsafe { (*lua.extra.get()).enable_jit = enable };
     }
 
-    /// studbench: generates native code for a loaded function's `--!native`
+    /// bloxstudio: generates native code for a loaded function's `--!native`
     /// protos now (its load skipped them while JIT was off: runtime.rs
     /// compile_script defers the big games' native builds to the frames
     /// after Play starts). A function compiled already, or without native
@@ -2506,10 +2506,10 @@ impl Lua {
         rawlua
     }
 
-    /// studbench: runs `f` with this Lua's current thread set to `state`, as
+    /// bloxstudio: runs `f` with this Lua's current thread set to `state`, as
     /// mlua does around its own callbacks, so that `current_thread`,
     /// `inspect_stack` and the API calls `f` makes see the Lua thread that
-    /// called a raw C function (studbench's direct Instance bridge).
+    /// called a raw C function (bloxstudio's direct Instance bridge).
     ///
     /// # Safety
     /// `state` must be a running thread of this Lua (the one whose C
@@ -2527,10 +2527,10 @@ impl Lua {
         f()
     }
 
-    /// studbench: pushes `data` onto `state`'s stack as a new userdata of
+    /// bloxstudio: pushes `data` onto `state`'s stack as a new userdata of
     /// its type, made as `create_userdata` makes it (same storage, same
     /// metatable) but without a registry reference, for raw C functions
-    /// that return a value (studbench's datatype fast paths). Returns false,
+    /// that return a value (bloxstudio's datatype fast paths). Returns false,
     /// pushing nothing, when mlua has not made the type's metatable yet.
     ///
     /// # Safety
@@ -2561,7 +2561,7 @@ impl Lua {
         Ok(true)
     }
 
-    /// studbench: the type of the userdata at `idx` of `state` when it is an
+    /// bloxstudio: the type of the userdata at `idx` of `state` when it is an
     /// mlua userdata this Lua made.
     ///
     /// # Safety
@@ -2571,7 +2571,7 @@ impl Lua {
         self.lock().rs_userdata_type_at(state, idx)
     }
 
-    /// studbench: a copy of the `T` userdata at `idx`, which
+    /// bloxstudio: a copy of the `T` userdata at `idx`, which
     /// `userdata_type_at` said is a `T`; None while it is mutably borrowed.
     ///
     /// # Safety
@@ -2582,7 +2582,7 @@ impl Lua {
         (*ud).try_borrow_scoped(|v| *v).ok()
     }
 
-    /// studbench: a copy of the `T` userdata at `idx` of `state`, read in
+    /// bloxstudio: a copy of the `T` userdata at `idx` of `state`, read in
     /// place (no reference into the registry); None when the value there
     /// is not a `T` made by this Lua, or is mutably borrowed.
     ///
@@ -2609,7 +2609,7 @@ impl Lua {
         (*ud).try_borrow_scoped(|v| *v).ok()
     }
 
-    /// studbench: registers a Copy type `T` as backed by inline Luau userdata tag `tag` (64..128).
+    /// bloxstudio: registers a Copy type `T` as backed by inline Luau userdata tag `tag` (64..128).
     #[cfg(feature = "luau")]
     #[doc(hidden)]
     pub fn register_inline_userdata_tag<T: Copy + 'static>(&self, tag: c_int) {
@@ -2620,7 +2620,7 @@ impl Lua {
         }
     }
 
-    /// studbench: registers an alias `TypeId` for an inline Luau userdata tag so `AnyUserData::is::<A>()`
+    /// bloxstudio: registers an alias `TypeId` for an inline Luau userdata tag so `AnyUserData::is::<A>()`
     /// returns `true` for that tag while keeping `borrow::<T>()` strictly type-checked against `inline_tag_types`.
     #[cfg(feature = "luau")]
     #[doc(hidden)]
@@ -2632,7 +2632,7 @@ impl Lua {
         }
     }
 
-    /// studbench: borrows app data `T` immutably inside a raw C callback on the VM thread
+    /// bloxstudio: borrows app data `T` immutably inside a raw C callback on the VM thread
     /// without taking `ReentrantMutex` or cloning `Arc`.
     #[doc(hidden)]
     #[inline]
@@ -2641,7 +2641,7 @@ impl Lua {
         (*extra).app_data.try_with_ref(f)
     }
 
-    /// studbench: borrows app data `T` mutably inside a raw C callback on the VM thread
+    /// bloxstudio: borrows app data `T` mutably inside a raw C callback on the VM thread
     /// without taking `ReentrantMutex` or cloning `Arc`.
     #[doc(hidden)]
     #[inline]
@@ -2650,7 +2650,7 @@ impl Lua {
         (*extra).app_data.try_with_mut(f)
     }
 
-    /// studbench: O(1) fixed-slot immutable app-data access directly from a raw `lua_State`,
+    /// bloxstudio: O(1) fixed-slot immutable app-data access directly from a raw `lua_State`,
     /// bypassing `Lua::get_or_init_from_ptr`, `ReentrantMutex`, `TypeId` lookup, and downcast.
     #[doc(hidden)]
     #[inline(always)]
@@ -2662,7 +2662,7 @@ impl Lua {
         (*extra).app_data.try_with_fast_ref::<SLOT, T, R>(f)
     }
 
-    /// studbench: O(1) fixed-slot mutable app-data access directly from a raw `lua_State`,
+    /// bloxstudio: O(1) fixed-slot mutable app-data access directly from a raw `lua_State`,
     /// bypassing `Lua::get_or_init_from_ptr`, `ReentrantMutex`, `TypeId` lookup, and downcast.
     #[doc(hidden)]
     #[inline(always)]
@@ -2674,14 +2674,14 @@ impl Lua {
         (*extra).app_data.try_with_fast_mut::<SLOT, T, R>(f)
     }
 
-    /// studbench: auxiliary ref-thread `lua_State` for direct `lua_xpush` of `Function::rs_ref_index()`.
+    /// bloxstudio: auxiliary ref-thread `lua_State` for direct `lua_xpush` of `Function::rs_ref_index()`.
     #[doc(hidden)]
     #[inline(always)]
     pub unsafe fn rs_ref_thread(state: *mut ffi::lua_State) -> *mut ffi::lua_State {
         (*ExtraData::get(state)).ref_thread
     }
 
-    /// studbench: O(1) fixed-slot immutable app-data access from `&Lua` on the VM thread.
+    /// bloxstudio: O(1) fixed-slot immutable app-data access from `&Lua` on the VM thread.
     #[doc(hidden)]
     #[inline(always)]
     pub unsafe fn with_fast_slot_ref<const SLOT: usize, T: 'static, R>(
@@ -2692,7 +2692,7 @@ impl Lua {
         (*extra).app_data.try_with_fast_ref::<SLOT, T, R>(f)
     }
 
-    /// studbench: O(1) fixed-slot mutable app-data access from `&Lua` on the VM thread.
+    /// bloxstudio: O(1) fixed-slot mutable app-data access from `&Lua` on the VM thread.
     #[doc(hidden)]
     #[inline(always)]
     pub unsafe fn with_fast_slot_mut<const SLOT: usize, T: 'static, R>(
@@ -2703,7 +2703,7 @@ impl Lua {
         (*extra).app_data.try_with_fast_mut::<SLOT, T, R>(f)
     }
 
-    /// studbench: pins the Luau function at `idx` of `state` into an `mlua::Function`
+    /// bloxstudio: pins the Luau function at `idx` of `state` into an `mlua::Function`
     /// directly on the VM thread without taking `ReentrantMutex`.
     #[doc(hidden)]
     #[inline]
@@ -2720,7 +2720,7 @@ impl Lua {
         )))
     }
 
-    /// studbench: reads a non-Copy mlua userdata `T` at `idx` of `state` in place (zero registry ref).
+    /// bloxstudio: reads a non-Copy mlua userdata `T` at `idx` of `state` in place (zero registry ref).
     #[doc(hidden)]
     pub unsafe fn peek_userdata_scoped<T: UserData + 'static, R>(
         &self,

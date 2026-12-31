@@ -1,4 +1,4 @@
-//! `STUDBENCH_DRAG_PARITY_REGRESSION=1 studbench --self-test OUT.json`: the
+//! `BLOXSTUDIO_DRAG_PARITY_REGRESSION=1 bloxstudio --self-test OUT.json`: the
 //! drags measured in Studio (part_drag::studio_cases) replayed through the
 //! editor itself — viewport pick, selection, the box basis, model pivots,
 //! R / T, undo and Join Surfaces — on a 862x675 view with Studio's camera.
@@ -9,13 +9,13 @@ use rbx_dom_weak::types::{Ref, Variant};
 use rbx_dom_weak::{ustr, InstanceBuilder};
 
 use crate::app::{Editor, Tool};
-use studbench_core::math::Xform;
+use bloxstudio_core::math::Xform;
 use crate::part_drag::studio_cases::{scene, CASES};
-use studbench_render::render::MeshKind;
+use bloxstudio_render::render::MeshKind;
 
 impl Editor {
     fn drag_parity_camera(&mut self) {
-        self.game.cam = studbench_render::camera::Camera::default();
+        self.game.cam = bloxstudio_render::camera::Camera::default();
         self.game.cam.pos = Vec3::new(0.0, 20.0, 20.0);
         let f = (Vec3::new(0.0, 2.0, 0.0) - self.game.cam.pos).normalize();
         let r = f.cross(Vec3::Y).normalize();
@@ -25,11 +25,11 @@ impl Editor {
 
     /// Builds a case's place; returns name → Ref and what to select.
     fn drag_parity_place(&mut self, name: &str) -> (Vec<(&'static str, Ref)>, Vec<Ref>) {
-        self.game.doc = studbench_core::doc::Document::new_place();
+        self.game.doc = bloxstudio_core::doc::Document::new_place();
         let ws = self.game.doc.workspace().unwrap();
         let old: Vec<Ref> = self.game.doc.dom.get_by_ref(ws).unwrap().children().to_vec();
         for c in old {
-            if self.game.doc.class_of(c).is_some_and(|k| studbench_core::doc::is_a(&k, "BasePart") && k != "Terrain") {
+            if self.game.doc.class_of(c).is_some_and(|k| bloxstudio_core::doc::is_a(&k, "BasePart") && k != "Terrain") {
                 self.game.doc.dom.destroy(c);
             }
         }
@@ -45,7 +45,7 @@ impl Editor {
         for (n, s) in &solids {
             let shape = if s.kind == MeshKind::Wedge { 3 } else { 1 };
             let parent = if sel.contains(n) { model.unwrap_or(ws) } else { ws };
-            let r = self.game.doc.dom.insert(parent, studbench_core::doc::new_part(n, shape, s.xf.pos, s.size, [163, 162, 165]));
+            let r = self.game.doc.dom.insert(parent, bloxstudio_core::doc::new_part(n, shape, s.xf.pos, s.size, [163, 162, 165]));
             self.game.doc.set_prop_live(r, ustr("CFrame"), Variant::CFrame(s.xf.to_cframe()));
             if *n == "Baseplate" {
                 self.game.doc.set_prop_live(r, ustr("Locked"), Variant::Bool(true));
@@ -79,7 +79,7 @@ impl Editor {
             self.use_bounding_boxes = false;
             self.physical_drag = false;
             let (refs, select) = self.drag_parity_place(name);
-            self.game.scene = studbench_render::scene::Scene::default();
+            self.game.scene = bloxstudio_render::scene::Scene::default();
             self.select(select);
             self.game.scene.sync(&mut self.game.doc);
             self.game.doc.clear_history();
@@ -138,7 +138,7 @@ impl Editor {
         self.game.move_inc = 1.0;
         self.join_surfaces = true;
         let (refs, select) = self.drag_parity_place("flat_snap1");
-        self.game.scene = studbench_render::scene::Scene::default();
+        self.game.scene = bloxstudio_render::scene::Scene::default();
         self.select(select);
         self.game.scene.sync(&mut self.game.doc);
         self.game.doc.clear_history();
@@ -152,7 +152,7 @@ impl Editor {
             .filter(|c| self.game.doc.class_of(*c).is_some_and(|k| k == "Weld")).collect();
         let ok = welds.len() == 1
             && self.game.doc.prop(welds[0], "Part1") == Some(Variant::Ref(base))
-            && matches!(self.game.doc.prop(welds[0], "C1"), Some(Variant::CFrame(cf)) if (studbench_core::math::v3(cf.position) - Vec3::new(6.0, 2.0, -7.0)).length() < 1e-3);
+            && matches!(self.game.doc.prop(welds[0], "C1"), Some(Variant::CFrame(cf)) if (bloxstudio_core::math::v3(cf.position) - Vec3::new(6.0, 2.0, -7.0)).length() < 1e-3);
         if !ok {
             bad.push(format!("join: {} welds", welds.len()));
         }
@@ -166,18 +166,18 @@ impl Editor {
 
     /// A mode_cases scene as a place; the Probe is returned selected.
     fn dragger_mode_place(&mut self, name: &str, anchored: bool) -> Vec<(&'static str, Ref)> {
-        self.game.doc = studbench_core::doc::Document::new_place();
+        self.game.doc = bloxstudio_core::doc::Document::new_place();
         let ws = self.game.doc.workspace().unwrap();
         let old: Vec<Ref> = self.game.doc.dom.get_by_ref(ws).unwrap().children().to_vec();
         for c in old {
-            if self.game.doc.class_of(c).is_some_and(|k| studbench_core::doc::is_a(&k, "BasePart") && k != "Terrain") {
+            if self.game.doc.class_of(c).is_some_and(|k| bloxstudio_core::doc::is_a(&k, "BasePart") && k != "Terrain") {
                 self.game.doc.dom.destroy(c);
             }
         }
         let mut refs = Vec::new();
         for (n, s) in crate::part_drag::mode_cases::scene(name) {
             let shape = if s.kind == MeshKind::Wedge { 3 } else { 1 };
-            let r = self.game.doc.dom.insert(ws, studbench_core::doc::new_part(n, shape, s.xf.pos, s.size, [163, 162, 165]));
+            let r = self.game.doc.dom.insert(ws, bloxstudio_core::doc::new_part(n, shape, s.xf.pos, s.size, [163, 162, 165]));
             self.game.doc.set_prop_live(r, ustr("CFrame"), Variant::CFrame(s.xf.to_cframe()));
             self.game.doc.set_prop_live(r, ustr("Anchored"), Variant::Bool(n != "Probe" || anchored));
             if n == "Baseplate" {
@@ -185,7 +185,7 @@ impl Editor {
             }
             refs.push((n, r));
         }
-        self.game.scene = studbench_render::scene::Scene::default();
+        self.game.scene = bloxstudio_render::scene::Scene::default();
         self.game.scene.sync(&mut self.game.doc);
         self.game.doc.clear_history();
         refs
@@ -287,8 +287,8 @@ impl Editor {
         // Back to the defaults.
         self.physical_drag = false;
         self.collisions = false;
-        self.align_dragged = studbench_core::mech::ALIGN_DRAGGED_BY_DEFAULT;
-        self.part_snap = studbench_core::mech::PART_SNAP_ON_BY_DEFAULT;
+        self.align_dragged = bloxstudio_core::mech::ALIGN_DRAGGED_BY_DEFAULT;
+        self.part_snap = bloxstudio_core::mech::PART_SNAP_ON_BY_DEFAULT;
         n
     }
 }

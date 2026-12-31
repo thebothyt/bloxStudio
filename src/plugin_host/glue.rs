@@ -5,20 +5,20 @@
 use std::path::PathBuf;
 
 #[cfg(any(target_os = "ios", target_os = "android"))]
-use studbench_core::ios_dialog as rfd;
+use bloxstudio_core::ios_dialog as rfd;
 
 use crate::app::{Editor, Level};
 use crate::file_dialog::{Kind, Purpose};
 use crate::plugin_host::native::{NativeHostCtx, NativePluginRequest, NativeViewportCtx};
-use studbench_render::render::LineVertex;
+use bloxstudio_render::render::LineVertex;
 
 impl Editor {
-    /// Registers Studbench's default suite of modular native Rust plugins into
+    /// Registers BloxStudio's default suite of modular native Rust plugins into
     /// `self.plugins` and synchronizes which built-in native plugins are loaded
     /// against `self.builtin_tools` (loading persisted Built-in Suite prefs in
     /// interactive runs).
     pub fn init_native_plugin_suite(&mut self) {
-        if self.harness.plain() && !studbench_core::deterministic() {
+        if self.harness.plain() && !bloxstudio_core::deterministic() {
             self.plugins
                 .native_mut()
                 .attach_prefs_file(super::native::SuitePrefs::default_path());
@@ -84,7 +84,7 @@ impl Editor {
                     #[cfg(not(target_arch = "wasm32"))]
                     {
                         let _ = std::fs::create_dir_all(&dir);
-                        let _ = studbench_core::platform::open_path(&dir);
+                        let _ = bloxstudio_core::platform::open_path(&dir);
                     }
                     #[cfg(target_arch = "wasm32")]
                     let _ = dir;
@@ -210,7 +210,7 @@ impl Editor {
     }
 
     pub(crate) fn run_animation_fragment(&mut self, hit: crate::anim_editor::event_preview::Invocation) {
-        use studbench_player::luau_eval;
+        use bloxstudio_player::luau_eval;
         if self.game.is_playing() || self.place_loading() || !self.game.doc.exists(hit.rig) {
             return;
         }
@@ -227,7 +227,7 @@ impl Editor {
                         cache.clip = clip
                     end
                     return clip.Fragments[name](rig, name, parameter, frame, seconds, reverse, scrub, testing, nil)"#
-                } else { &hit.source }, id, studbench_engine::runtime::security::GAME, &label,
+                } else { &hit.source }, id, bloxstudio_engine::runtime::security::GAME, &label,
                 |env| {
                     if let Some(module) = hit.module {
                         // A separate Edit cache keeps shared locals alive between markers.
@@ -238,7 +238,7 @@ impl Editor {
                             .filter(|t| !hit.testing && t.raw_get::<String>("digest").ok().as_ref() == Some(&digest))
                             .unwrap_or(rt.lua.create_table()?);
                         if cache.raw_get::<mlua::Value>("clip")?.is_nil() {
-                            let globals = studbench_engine::globals_parity::new_env(&rt.lua, Some(rt.inst(module)))?;
+                            let globals = bloxstudio_engine::globals_parity::new_env(&rt.lua, Some(rt.inst(module)))?;
                             let loader = rt.lua.load(&hit.source).set_name(&label).set_environment(globals).into_function()?;
                             env.raw_set("loadClip",loader)?;
                             cache.raw_set("digest",digest)?;
@@ -316,18 +316,18 @@ impl Editor {
             return;
         }
 
-        let identity = studbench_engine::runtime::security::COMMAND;
+        let identity = bloxstudio_engine::runtime::security::COMMAND;
         self.edit_audio_tick();
         let ea_len = self.game.edit_audio.lengths.clone();
         let run_res = self.plugins.with_edit_vm(&mut self.game.doc, |rt| {
-            if let Ok(mut w) = studbench_engine::runtime::world(&rt.lua) {
+            if let Ok(mut w) = bloxstudio_engine::runtime::world(&rt.lua) {
                 for (&r, &len) in &ea_len {
                     w.input.sound_len.insert(r, len);
                 }
             }
-            studbench_player::luau_eval::start(&rt.lua, code, id, identity)?;
+            bloxstudio_player::luau_eval::start(&rt.lua, code, id, identity)?;
             rt.dispatch();
-            Ok::<_, String>(studbench_player::luau_eval::poll(&rt.lua, id))
+            Ok::<_, String>(bloxstudio_player::luau_eval::poll(&rt.lua, id))
         });
         self.edit_audio_tick();
         self.plugin_output();
@@ -365,7 +365,7 @@ impl Editor {
                         Some(serde_json::json!({ "ok": true }))
                     } else {
                         self.plugins
-                            .with_edit_vm(&mut self.game.doc, |rt| studbench_player::luau_eval::poll(&rt.lua, id))
+                            .with_edit_vm(&mut self.game.doc, |rt| bloxstudio_player::luau_eval::poll(&rt.lua, id))
                             .unwrap_or_else(|e| Some(serde_json::json!({ "ok": false, "error": e })))
                     }
                 }
@@ -791,7 +791,7 @@ impl Editor {
     }
 
     /// Unified shell capability query (`(enabled, checked)`): checks bundled
-    /// Studbench Luau plugins, then Roblox built-in plugins (when configured for
+    /// BloxStudio Luau plugins, then Roblox built-in plugins (when configured for
     /// that tool), then modular native Rust plugins in `PluginHost`.
     pub fn capability_state(&self, cap: &str) -> (bool, Option<bool>) {
         if let Some((en, ck)) = self.bundled_capability_state(cap) {
@@ -869,9 +869,9 @@ impl Editor {
             if self.harness.no_plugins {
                 self.plugins.set_enabled(false);
             } else {
-                self.builtin_tools = studbench_core::studbench_settings::BuiltinToolChoices::from_settings();
+                self.builtin_tools = bloxstudio_core::bloxstudio_settings::BuiltinToolChoices::from_settings();
                 self.sync_native_builtins();
-                if self.builtin_tools.use_roblox(studbench_core::studbench_settings::BuiltinTool::Draggers)
+                if self.builtin_tools.use_roblox(bloxstudio_core::bloxstudio_settings::BuiltinTool::Draggers)
                     && matches!(
                         self.tool,
                         crate::app::Tool::Select | crate::app::Tool::Move | crate::app::Tool::Scale | crate::app::Tool::Rotate
@@ -882,7 +882,7 @@ impl Editor {
                 let _ = self.plugins.load_bundled_suite();
                 if self.builtin_tools.plugins_enabled {
                     let _ = self.plugins.load_builtins_with_choices(self.builtin_tools);
-                    if self.builtin_tools.use_roblox(studbench_core::studbench_settings::BuiltinTool::ViewSelector) {
+                    if self.builtin_tools.use_roblox(bloxstudio_core::bloxstudio_settings::BuiltinTool::ViewSelector) {
                         self.plugins.wake_plugin_by_name("ViewSelector");
                     }
                 }
@@ -910,7 +910,7 @@ impl Editor {
         let uid = self.game.account.user_id().unwrap_or_else(|| {
             static FALLBACK_UID: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
             *FALLBACK_UID.get_or_init(|| {
-                if std::env::var_os("STUDBENCH_NO_SESSION").is_some() {
+                if std::env::var_os("BLOXSTUDIO_NO_SESSION").is_some() {
                     0
                 } else {
                     crate::plugin_store::current_user_id()
@@ -921,7 +921,7 @@ impl Editor {
         // Plugin.GridSize / GetJoinMode read the editor's toolbar settings
         // (Play keeps them current while it runs).
         if self.game.play.is_none() {
-            studbench_engine::runtime::domains::testing::set_editor_state(studbench_engine::runtime::domains::testing::EditorState {
+            bloxstudio_engine::runtime::domains::testing::set_editor_state(bloxstudio_engine::runtime::domains::testing::EditorState {
                 snap_move: self.game.snap_move,
                 move_inc: self.game.move_inc,
                 snap_rotate: self.game.snap_rotate,
@@ -952,15 +952,15 @@ impl Editor {
                 .any(|(_, a)| matches!(a, crate::app::HarnessAction::UiAction(n) if n.starts_with("plugin-prompt:")));
         super::permissions::set_auto_deny(self.harness.run.no_ui && !answers);
         let rendering = self.game.play.is_none();
-        let realtime = self.game.fixed_dt.is_none() && !studbench_core::sim_clock::on();
+        let realtime = self.game.fixed_dt.is_none() && !bloxstudio_core::sim_clock::on();
         let mut cam_sent = ui_flush.cam_sent;
-        let pre = |rt: &studbench_engine::runtime::Runtime| {
+        let pre = |rt: &bloxstudio_engine::runtime::Runtime| {
             super::widgets_ui::apply_plugin_ui_flush(rt, ui_flush, &mut cam_sent);
         };
         match self.game.play_saved_doc_mut() {
             Some(doc) => {
                 // (Play holds the edit document meanwhile.)
-                let doc: *mut studbench_core::doc::Document = doc;
+                let doc: *mut bloxstudio_core::doc::Document = doc;
                 // SAFETY: `doc` lives in self.game.play, which plugin_tick
                 // doesn't touch while the host runs.
                 self.plugins.tick_with_pre(unsafe { &mut *doc }, dt, rendering, realtime, pre);
@@ -990,7 +990,7 @@ impl Editor {
             return;
         }
         let (mut cmds, seeks, listener) = self.plugins.take_edit_audio_requests();
-        cmds.extend(sounds.into_iter().map(|r| (r, studbench_engine::runtime::ext::SoundCmd::PlayLocal)));
+        cmds.extend(sounds.into_iter().map(|r| (r, bloxstudio_engine::runtime::ext::SoundCmd::PlayLocal)));
         let events = self.game.edit_audio_tick(cmds, seeks, listener);
         self.plugins.sync_edit_audio_to_vm(&self.game.edit_audio.lengths);
         self.plugins.deliver_edit_audio_events(&mut self.game.doc, &events);
@@ -1039,7 +1039,7 @@ impl Editor {
 
     /// The profiler's Scripts tab asked to open a script at a line.
     fn profiler_open_requests(&mut self) {
-        let Some(req) = studbench_profiler_ui::scripts::take_open_request() else { return };
+        let Some(req) = bloxstudio_profiler_ui::scripts::take_open_request() else { return };
         let doc = &self.game.doc;
         let Some(script) = profiler_script_ref(doc, &req.script) else {
             self.push_log(Level::Warn, format!("Profiler: can't find {} in this place to open it", req.script));
@@ -1088,7 +1088,7 @@ impl Editor {
                 }
                 // The ribbon's tool changes (Studio's Group / Ungroup act
                 // on the selection; the color / material pickers have no
-                // studbench tool and only report back).
+                // bloxstudio tool and only report back).
                 super::EditorRequest::SelectRibbonTool { tool } => {
                     use crate::app::Tool;
                     let native_draggers = self.native_tool_loaded(super::builtin_suite::DRAGGERS_ID);
@@ -1138,55 +1138,55 @@ fn pretty_bundled_name(stem: &str) -> String {
 
 fn bundled_suite_description(id: &str, path: &std::path::Path) -> String {
     match id {
-        "studbench_9SliceEditor" => {
+        "bloxstudio_9SliceEditor" => {
             "Visually edit SliceCenter 9-slice margins on ImageLabel and ImageButton UI (reactive Luau / Vide)".to_string()
         }
-        "studbench_PathEditor" => {
+        "bloxstudio_PathEditor" => {
             "Visually edit Path2D Bézier control points, tangents, and presets (reactive Luau / Vide)".to_string()
         }
-        "studbench_TextureViewer" => {
+        "bloxstudio_TextureViewer" => {
             "Audit, preview, select, and bulk-replace textures across the place (reactive Luau / Vide)".to_string()
         }
-        "studbench_PlayerEmulator" => {
+        "bloxstudio_PlayerEmulator" => {
             "Emulate player country/region, locale, pseudolocalization, and PolicyService flags (reactive Luau / Vide)".to_string()
         }
-        "studbench_EventEmulator" => {
+        "bloxstudio_EventEmulator" => {
             "Emulate MemStorageService and VirtualInputManager / RBX events with live log (reactive Luau / Vide)".to_string()
         }
-        "studbench_ForceVisualizationControl" => {
+        "bloxstudio_ForceVisualizationControl" => {
             "Toggle physics force, torque, contact, constraint, and fluid draw overlays & scales (reactive Luau / Vide)".to_string()
         }
-        "studbench_TagEditor" => {
+        "bloxstudio_TagEditor" => {
             "Inspect, create, and assign CollectionService tags (reactive Luau / Vide)".to_string()
         }
-        "studbench_AlignmentTool" => {
+        "bloxstudio_AlignmentTool" => {
             "Align selected parts and models along X, Y, or Z axes (reactive Luau / Vide)".to_string()
         }
-        "studbench_WindControl" => {
+        "bloxstudio_WindControl" => {
             "Configure Workspace.GlobalWind speed, compass heading, and vector (reactive Luau / Vide)".to_string()
         }
-        "studbench_CollisionGroups" => {
+        "bloxstudio_CollisionGroups" => {
             "Manage PhysicsService collision groups, matrix, and part assignments (reactive Luau / Vide)".to_string()
         }
-        "studbench_AudioDiscovery" => {
+        "bloxstudio_AudioDiscovery" => {
             "Inspect, search, select, and preview all Sound & AudioPlayer objects (reactive Luau / Vide)".to_string()
         }
-        "studbench_MaterialManager" => {
+        "bloxstudio_MaterialManager" => {
             "Browse built-in materials, toggle 2022 materials, and manage MaterialVariants (reactive Luau / Vide)".to_string()
         }
-        "studbench_PivotEditor" => {
+        "bloxstudio_PivotEditor" => {
             "Edit, snap, and reset PivotOffset / WorldPivot on parts and models (reactive Luau / Vide)".to_string()
         }
-        "studbench_StyleEditor" => {
+        "bloxstudio_StyleEditor" => {
             "Create and edit UI StyleSheets, StyleRules, and StyleLinks (reactive Luau / Vide)".to_string()
         }
-        "studbench_LocalizationTools" => {
+        "bloxstudio_LocalizationTools" => {
             "Inspect, edit, and auto-capture LocalizationTable entries (reactive Luau / Vide)".to_string()
         }
-        "studbench_FindInPlace" => {
+        "bloxstudio_FindInPlace" => {
             "Search & replace across all Script, LocalScript, and ModuleScript objects (reactive Luau / Vide)".to_string()
         }
-        "studbench_ObjectBrowser" => {
+        "bloxstudio_ObjectBrowser" => {
             "Browse live Studio Enums and insertable classes (reactive Luau / Vide)".to_string()
         }
         _ => format!(
@@ -1200,9 +1200,9 @@ fn bundled_suite_description(id: &str, path: &std::path::Path) -> String {
 /// `choices` routes that tool to Roblox's `.rbxm` plugin.
 fn roblox_capability_target(
     cap: &str,
-    choices: studbench_core::studbench_settings::BuiltinToolChoices,
+    choices: bloxstudio_core::bloxstudio_settings::BuiltinToolChoices,
 ) -> Option<(&'static str, Option<&'static str>, Option<&'static str>)> {
-    use studbench_core::studbench_settings::BuiltinTool;
+    use bloxstudio_core::bloxstudio_settings::BuiltinTool;
     match cap {
         "clip_editor" if choices.use_roblox(BuiltinTool::AnimationEditor) => {
             Some(("AnimationClipEditor", Some("Animations"), Some("Animation Editor")))
@@ -1241,7 +1241,7 @@ fn roblox_capability_target(
 /// A profiled script's full name in `doc`: the path itself, else where Play
 /// copied it from (PlayerScripts, PlayerGui, Backpack and character scripts
 /// come from the Starter containers).
-fn profiler_script_ref(doc: &studbench_core::doc::Document, full: &str) -> Option<rbx_dom_weak::types::Ref> {
+fn profiler_script_ref(doc: &bloxstudio_core::doc::Document, full: &str) -> Option<rbx_dom_weak::types::Ref> {
     let walk = |path: &[&str]| -> Option<rbx_dom_weak::types::Ref> {
         let mut cur = doc.dom.root_ref();
         for name in path {
@@ -1272,7 +1272,7 @@ mod profiler_open_tests {
 
     #[test]
     fn play_copies_map_back_to_their_starter_scripts() {
-        let mut d = studbench_core::doc::Document::new_place();
+        let mut d = bloxstudio_core::doc::Document::new_place();
         let root = d.dom.root_ref();
         let sss = d.find_child(root, "ServerScriptService").unwrap();
         let npc = d.dom.insert(sss, InstanceBuilder::new("Script").with_name("NPC"));

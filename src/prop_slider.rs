@@ -75,7 +75,7 @@ pub fn ranges() -> &'static HashMap<(String, String), SliderSpec> {
     if let Some(m) = M.get() {
         return m;
     }
-    let Some(text) = studbench_core::assets::read_studio_text("ReflectionMetadata.xml") else {
+    let Some(text) = bloxstudio_core::assets::read_studio_text("ReflectionMetadata.xml") else {
         return &EMPTY;
     };
     let mut out = HashMap::new();
@@ -123,7 +123,7 @@ fn parse(text: &str, out: &mut HashMap<(String, String), SliderSpec>) {
 /// lists BasePart.Transparency under BasePart).
 pub fn spec_for(class: &str, prop: &str) -> Option<SliderSpec> {
     let map = ranges();
-    let db = studbench_core::doc::db();
+    let db = bloxstudio_core::doc::db();
     let desc = db.classes.get(class)?;
     db.superclasses_iter(desc).find_map(|c| map.get(&(c.name.to_string(), prop.to_string())).copied())
 }

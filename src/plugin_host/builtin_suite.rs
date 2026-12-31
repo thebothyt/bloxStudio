@@ -1,4 +1,4 @@
-//! Modular Built-in Suite registrations for Studbench's native Rust Studio tools.
+//! Modular Built-in Suite registrations for BloxStudio's native Rust Studio tools.
 //!
 //! Each native Rust tool registers as a first-class [`NativePlugin`] entry in
 //! [`super::native::NativePluginHost`] so it appears in **Plugins → Manage
@@ -8,18 +8,18 @@
 
 use std::any::Any;
 
-use studbench_core::studbench_settings::BuiltinTool;
+use bloxstudio_core::bloxstudio_settings::BuiltinTool;
 
 use super::native::{NativePlugin, NativePluginEntry, NativePluginHost, NativePluginMeta};
 
-pub const TOOLBOX_ID: &str = "studbench_Toolbox";
-pub const TERRAIN_EDITOR_ID: &str = "studbench_TerrainEditor";
-pub const ASSET_MANAGER_ID: &str = "studbench_AssetManager";
-pub const RIG_BUILDER_ID: &str = "studbench_RigBuilder";
-pub const VIEW_SELECTOR_ID: &str = "studbench_ViewSelector";
-pub const MATERIAL_PICKER_ID: &str = "studbench_MaterialPicker";
-pub const DRAGGERS_ID: &str = "studbench_Draggers";
-pub const UI_EDITOR_ID: &str = "studbench_UiEditor";
+pub const TOOLBOX_ID: &str = "bloxstudio_Toolbox";
+pub const TERRAIN_EDITOR_ID: &str = "bloxstudio_TerrainEditor";
+pub const ASSET_MANAGER_ID: &str = "bloxstudio_AssetManager";
+pub const RIG_BUILDER_ID: &str = "bloxstudio_RigBuilder";
+pub const VIEW_SELECTOR_ID: &str = "bloxstudio_ViewSelector";
+pub const MATERIAL_PICKER_ID: &str = "bloxstudio_MaterialPicker";
+pub const DRAGGERS_ID: &str = "bloxstudio_Draggers";
+pub const UI_EDITOR_ID: &str = "bloxstudio_UiEditor";
 
 /// All 8 native Rust built-in tools registered by this module.
 pub const ALL_IDS: &[&str] = &[

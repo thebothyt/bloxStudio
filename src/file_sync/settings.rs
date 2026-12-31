@@ -1,7 +1,7 @@
 //! File Sync's settings (Argon's plugin settings, minus the server ones:
-//! studbench reads the disk itself) and the projects remembered per place.
-//! Kept in `$XDG_CONFIG_HOME/studbench/file-sync.json` for runs a person
-//! drives; `STUDBENCH_FILE_SYNC_SETTINGS=<file>` picks the file for any run.
+//! bloxstudio reads the disk itself) and the projects remembered per place.
+//! Kept in `$XDG_CONFIG_HOME/bloxstudio/file-sync.json` for runs a person
+//! drives; `BLOXSTUDIO_FILE_SYNC_SETTINGS=<file>` picks the file for any run.
 //! Test and harness runs start from the defaults.
 
 use std::path::PathBuf;
@@ -141,7 +141,7 @@ pub struct FileSyncSettings {
     /// Keep Unknowns in local places / in live Team Create places.
     pub keep_unknowns: bool,
     pub keep_unknowns_live: bool,
-    /// Two-Way Sync: edits made in studbench are written to the files.
+    /// Two-Way Sync: edits made in bloxstudio are written to the files.
     pub two_way: bool,
     /// Under Two-Way Sync: properties other than script Source too.
     pub syncback_props: bool,
@@ -187,10 +187,10 @@ impl Default for FileSyncSettings {
 
 /// The settings file, when this run keeps settings.
 pub fn path() -> Option<PathBuf> {
-    if let Some(p) = std::env::var_os("STUDBENCH_FILE_SYNC_SETTINGS") {
+    if let Some(p) = std::env::var_os("BLOXSTUDIO_FILE_SYNC_SETTINGS") {
         return Some(PathBuf::from(p));
     }
-    Some(dirs::config_dir()?.join("studbench").join("file-sync.json"))
+    Some(dirs::config_dir()?.join("bloxstudio").join("file-sync.json"))
 }
 
 impl FileSyncSettings {
@@ -199,7 +199,7 @@ impl FileSyncSettings {
             .and_then(|t| match serde_json::from_str::<FileSyncSettings>(&t) {
                 Ok(s) => Some(s),
                 Err(e) => {
-                    eprintln!("studbench: ignoring the File Sync settings ({e})");
+                    eprintln!("bloxstudio: ignoring the File Sync settings ({e})");
                     None
                 }
             })
@@ -256,7 +256,7 @@ mod tests {
         assert_eq!(s.initial, Initial::Preview);
         assert!(s.auto_attach && s.hydrate && !s.two_way && !s.keep_unknowns && s.keep_unknowns_live);
         assert_eq!((s.prompts, s.threshold, s.ask_deletes, s.live_batch), (Prompts::Threshold, 5, AskDeletes::Live, 40));
-        let dir = std::env::temp_dir().join(format!("studbench-filesync-settings-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bloxstudio-filesync-settings-{}", std::process::id()));
         let file = dir.join("file-sync.json");
         let mut s = s;
         s.two_way = true;

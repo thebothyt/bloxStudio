@@ -1,9 +1,9 @@
-//! Studbench's built-in MCP server (round 19): an AI agent drives a window
+//! BloxStudio's built-in MCP server (round 19): an AI agent drives a window
 //! that is already open — edit mode, Play, a live Team Create session —
 //! without restarting it.
 //!
 //! - **Transport** (server.rs): Streamable HTTP on 127.0.0.1, a bearer
-//!   token, one port per window (44755 and up). `studbench mcp` (bridge.rs)
+//!   token, one port per window (44755 and up). `bloxstudio mcp` (bridge.rs)
 //!   is a stdio server that finds the open windows (sessions.rs) and
 //!   forwards to one, for clients that start their servers themselves.
 //! - **Tools** (tools.rs, exec.rs): the place tree, properties, scripts,
@@ -61,8 +61,8 @@ use std::sync::mpsc::Receiver;
 #[cfg(not(target_arch = "wasm32"))]
 use std::sync::{Arc, Mutex};
 
-use studbench_core::log::{Level, LogLine};
-use studbench_core::time::{Duration, Instant};
+use bloxstudio_core::log::{Level, LogLine};
+use bloxstudio_core::time::{Duration, Instant};
 use serde_json::{json, Value as J};
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -188,7 +188,7 @@ pub(crate) struct BatchUploadEntry {
     pub kind: crate::asset_manager::AssetKind,
     pub updated: bool,
     pub ms: u128,
-    pub result: Result<studbench_account::cloud::UploadedAsset, String>,
+    pub result: Result<bloxstudio_account::cloud::UploadedAsset, String>,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -205,7 +205,7 @@ pub(crate) struct BatchUploadOutcome {
 /// capture finishes, times out, or is cancelled.
 pub(crate) struct ProfileGuard {
     active: bool,
-    prev_cfg: studbench_core::profiler::Config,
+    prev_cfg: bloxstudio_core::profiler::Config,
     was_paused: bool,
     scripts_changed: bool,
     prev_script_live: bool,
@@ -216,7 +216,7 @@ pub(crate) struct ProfileGuard {
 
 impl ProfileGuard {
     pub(crate) fn new(
-        prev_cfg: studbench_core::profiler::Config,
+        prev_cfg: bloxstudio_core::profiler::Config,
         was_paused: bool,
         scripts_changed: bool,
         prev_script_live: bool,
@@ -243,19 +243,19 @@ impl ProfileGuard {
         self.active = false;
         if self.scripts_changed {
             if !self.prev_script_recording {
-                studbench_engine::script_profiler::stop_recording();
+                bloxstudio_engine::script_profiler::stop_recording();
             }
-            studbench_engine::script_profiler::set_exact(self.prev_script_exact);
-            studbench_engine::script_profiler::set_live(self.prev_script_live);
-            studbench_engine::script_profiler::set_sample_hz(self.prev_sample_hz);
+            bloxstudio_engine::script_profiler::set_exact(self.prev_script_exact);
+            bloxstudio_engine::script_profiler::set_live(self.prev_script_live);
+            bloxstudio_engine::script_profiler::set_sample_hz(self.prev_sample_hz);
         }
-        studbench_core::profiler::set_config(self.prev_cfg.clone());
+        bloxstudio_core::profiler::set_config(self.prev_cfg.clone());
         if self.was_paused {
-            studbench_core::profiler::pause();
+            bloxstudio_core::profiler::pause();
         } else {
-            studbench_core::profiler::resume();
+            bloxstudio_core::profiler::resume();
         }
-        studbench_core::profiler::disable();
+        bloxstudio_core::profiler::disable();
     }
 }
 
@@ -268,7 +268,7 @@ impl Drop for ProfileGuard {
 pub(crate) enum Op {
     /// Luau running; `side` None = the edit DataModel.
     /// `done`: the outcome and frames since (prints arrive a frame or two later).
-    Eval { side: Option<studbench_engine::runtime::Side>, id: u64, out_from: u64, done: Option<(J, u32)> },
+    Eval { side: Option<bloxstudio_engine::runtime::Side>, id: u64, out_from: u64, done: Option<(J, u32)> },
     Shot {
         save: Option<PathBuf>,
         requested: bool,
@@ -300,7 +300,7 @@ pub(crate) enum Op {
     TcWait { quiet: f32, out_from: u64, failed_before: bool },
     /// Asset upload running on a background thread.
     #[cfg(not(target_arch = "wasm32"))]
-    Upload { rx: Receiver<Result<studbench_account::cloud::UploadedAsset, String>>, meta: UploadMeta },
+    Upload { rx: Receiver<Result<bloxstudio_account::cloud::UploadedAsset, String>>, meta: UploadMeta },
     /// Batch asset upload running in a worker pool on background threads.
     #[cfg(not(target_arch = "wasm32"))]
     UploadBatch { rx: Receiver<BatchUploadOutcome> },
@@ -360,7 +360,7 @@ pub struct Mcp {
     /// The person allowed every call until the window closes.
     pub allow_all: bool,
     started: bool,
-    /// `STUDBENCH_MCP=<port>`: on for this run whatever the settings say.
+    /// `BLOXSTUDIO_MCP=<port>`: on for this run whatever the settings say.
     pub(crate) env_port: Option<u16>,
     #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
     session_file: Option<PathBuf>,
@@ -449,16 +449,16 @@ impl Mcp {
         self.started = true;
         #[cfg(not(target_arch = "wasm32"))]
         {
-            let file = if keep || std::env::var_os("STUDBENCH_MCP_SETTINGS").is_some() { settings::path() } else { None };
+            let file = if keep || std::env::var_os("BLOXSTUDIO_MCP_SETTINGS").is_some() { settings::path() } else { None };
             self.load_settings(file);
-            self.env_port = std::env::var("STUDBENCH_MCP").ok().and_then(|v| match v.trim() {
+            self.env_port = std::env::var("BLOXSTUDIO_MCP").ok().and_then(|v| match v.trim() {
                 "" | "0" => None,
                 "1" => Some(self.settings.port),
                 p => p.parse().ok(),
             });
-            // STUDBENCH_MCP_PANEL=1 | settings | connect | activity: the panel
+            // BLOXSTUDIO_MCP_PANEL=1 | settings | connect | activity: the panel
             // open from the start, on that page (screenshots).
-            if let Ok(v) = std::env::var("STUDBENCH_MCP_PANEL") {
+            if let Ok(v) = std::env::var("BLOXSTUDIO_MCP_PANEL") {
                 self.panel_open = !v.is_empty() && v != "0";
                 self.tab = match v.as_str() {
                     "permissions" => ui::Tab::Permissions,
@@ -467,7 +467,7 @@ impl Mcp {
                     _ => ui::Tab::Settings,
                 };
             }
-            if let Ok(t) = std::env::var("STUDBENCH_MCP_TOKEN") {
+            if let Ok(t) = std::env::var("BLOXSTUDIO_MCP_TOKEN") {
                 if !t.is_empty() {
                     self.settings.token = t;
                 }
@@ -657,7 +657,7 @@ impl Mcp {
                 }
                 Err(e) => {
                     #[cfg(any(target_os = "ios", target_os = "android"))]
-                    log::warn!(target: "studbench::mcp", "local 127.0.0.1 MCP bind failed: {e}");
+                    log::warn!(target: "bloxstudio::mcp", "local 127.0.0.1 MCP bind failed: {e}");
                     #[cfg(not(any(target_os = "ios", target_os = "android")))]
                     {
                         self.error = Some(e);
@@ -721,11 +721,11 @@ impl Mcp {
         // Calls still queued or running get an answer.
         let pending = std::mem::take(&mut self.pending);
         for p in pending {
-            self.deliver_reply(p.reply, ToolResult::error("studbench's MCP server was turned off"));
+            self.deliver_reply(p.reply, ToolResult::error("bloxstudio's MCP server was turned off"));
         }
         let confirm = std::mem::take(&mut self.confirm);
         for (job, _, _) in confirm {
-            self.deliver_reply(job.reply, ToolResult::error("studbench's MCP server was turned off"));
+            self.deliver_reply(job.reply, ToolResult::error("bloxstudio's MCP server was turned off"));
         }
         #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
         {
@@ -880,7 +880,7 @@ impl crate::app::Editor {
         // Calls the person didn't answer in time.
         while self.mcp.confirm.front().is_some_and(|(_, _, at)| at.elapsed() > CONFIRM_TIMEOUT) {
             let (job, act, _) = self.mcp.confirm.pop_front().unwrap();
-            self.mcp_finish(job.reply, act, ToolResult::error("Nobody allowed this call in studbench within 2 minutes (the MCP panel asks the person to allow writes)."));
+            self.mcp_finish(job.reply, act, ToolResult::error("Nobody allowed this call in bloxstudio within 2 minutes (the MCP panel asks the person to allow writes)."));
         }
         let pending = std::mem::take(&mut self.mcp.pending);
         for mut p in pending {
@@ -914,7 +914,7 @@ impl crate::app::Editor {
         // From here on the program's code, not the person, may be behind what
         // the place does.
         if matches!(tool, "run_luau" | "load_plugin" | "reload_plugin" | "ui_action" | "play" | "send_input") {
-            studbench_core::speech::agent_ran();
+            bloxstudio_core::speech::agent_ran();
         }
         self.mcp_call(ctx, tool, args)
     }
@@ -935,7 +935,7 @@ impl crate::app::Editor {
         if allow {
             self.mcp_run(ctx, job, act);
         } else {
-            self.mcp_finish(job.reply, act, ToolResult::error("The person in studbench declined this call."));
+            self.mcp_finish(job.reply, act, ToolResult::error("The person in bloxstudio declined this call."));
         }
     }
 
@@ -947,7 +947,7 @@ impl crate::app::Editor {
     fn mcp_gate(&self, job: &Job) -> Result<bool, String> {
         let def = tools::find(&job.tool).ok_or_else(|| format!("Unknown tool {}", job.tool))?;
         let s = &self.mcp.settings;
-        let off = |g: Group| format!("The \"{}\" tool group is off in this studbench window (top bar > MCP > Allowed tools).", g.label());
+        let off = |g: Group| format!("The \"{}\" tool group is off in this bloxstudio window (top bar > MCP > Allowed tools).", g.label());
         if !s.groups.allows(def.group) {
             return Err(off(def.group));
         }
@@ -1002,7 +1002,7 @@ impl crate::app::Editor {
     }
 
     pub(crate) fn mcp_mode(&self) -> &'static str {
-        use studbench_engine::runtime::RunMode;
+        use bloxstudio_engine::runtime::RunMode;
         match self.game.play.as_ref().map(|p| p.mode) {
             None => "edit",
             Some(RunMode::Run) => "run",
@@ -1098,7 +1098,7 @@ mod tests {
     #[test]
     fn ui_action_dispatches_menu_and_publish_actions() {
         let ctx = egui::Context::default();
-        let mut app = crate::app::StudbenchApp::new_in(
+        let mut app = crate::app::BloxStudioApp::new_in(
             &ctx, None, None, None, crate::app::Harness::test_empty(), false,
         );
         let ed = &mut app.ed;
@@ -1115,7 +1115,7 @@ mod tests {
             panic!("expected synchronous ui_action");
         };
         assert!(!res.is_error, "{res:?}");
-        assert_eq!(ed.cloud_upload_mode(), Some(studbench_account::VersionType::Published));
+        assert_eq!(ed.cloud_upload_mode(), Some(bloxstudio_account::VersionType::Published));
 
         let Step::Done(res) = ed.mcp_call(&ctx, "ui_action", &serde_json::json!({ "action": "not_a_real_action" })) else {
             panic!("expected synchronous ui_action");
@@ -1126,9 +1126,9 @@ mod tests {
     #[test]
     fn stop_ends_a_play_that_is_still_starting() {
         let ctx = egui::Context::default();
-        let mut app = crate::app::StudbenchApp::new_in(&ctx, None, None, None, crate::app::Harness::test_empty(), false);
+        let mut app = crate::app::BloxStudioApp::new_in(&ctx, None, None, None, crate::app::Harness::test_empty(), false);
         let ed = &mut app.ed;
-        ed.game.start_play_threaded_async(studbench_engine::runtime::RunMode::Run, &mut (), false, None);
+        ed.game.start_play_threaded_async(bloxstudio_engine::runtime::RunMode::Run, &mut (), false, None);
         assert!(ed.game.is_play_starting() && !ed.game.is_playing());
         let (tx, rx) = std::sync::mpsc::channel();
         ed.mcp.pending.push(Pending {
@@ -1149,14 +1149,14 @@ mod tests {
     #[test]
     fn stop_ends_play_when_nothing_steps_the_session() {
         let ctx = egui::Context::default();
-        let mut app = crate::app::StudbenchApp::new_in(&ctx, None, None, None, crate::app::Harness::test_empty(), false);
+        let mut app = crate::app::BloxStudioApp::new_in(&ctx, None, None, None, crate::app::Harness::test_empty(), false);
         let ed = &mut app.ed;
         let sss = ed.game.doc.find_child(ed.game.doc.dom.root_ref(), "ServerScriptService").unwrap();
         ed.game.doc.insert(
             sss,
             rbx_dom_weak::InstanceBuilder::new("Script").with_property("Source", "game:BindToClose(function() task.wait(1000) end)".to_string()),
         );
-        ed.start_play(studbench_engine::runtime::RunMode::Run);
+        ed.start_play(bloxstudio_engine::runtime::RunMode::Run);
         assert!(ed.game.is_playing());
         for _ in 0..30 {
             ed.play_tick(&ctx, 1.0 / 60.0);

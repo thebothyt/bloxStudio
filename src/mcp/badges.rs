@@ -4,10 +4,10 @@
 
 use std::path::{Path, PathBuf};
 
-use studbench_account::badges::{
+use bloxstudio_account::badges::{
     BadgeIconUpload, BadgesApi, CreateBadgeRequest, OrderingBin, PaymentSourceType,
 };
-use studbench_core::time::Duration;
+use bloxstudio_core::time::Duration;
 use serde_json::{json, Value as J};
 
 use super::{Op, Step};
@@ -200,7 +200,7 @@ where
 {
     let (tx, rx) = std::sync::mpsc::channel();
     std::thread::Builder::new()
-        .name(format!("studbench-mcp-{label}"))
+        .name(format!("bloxstudio-mcp-{label}"))
         .spawn(move || {
             let _ = tx.send(f());
         })
@@ -212,8 +212,8 @@ where
 }
 
 impl Editor {
-    pub(crate) fn mcp_roblox_session(&self) -> R<(studbench_account::session::Session, u64)> {
-        if std::env::var_os("STUDBENCH_NO_SESSION").is_some() {
+    pub(crate) fn mcp_roblox_session(&self) -> R<(bloxstudio_account::session::Session, u64)> {
+        if std::env::var_os("BLOXSTUDIO_NO_SESSION").is_some() {
             return Err(
                 "Not signed in to a Roblox account (sign in via the account button in the top-right corner)."
                     .into(),
@@ -771,7 +771,7 @@ mod tests {
 
     #[test]
     fn read_badge_icon_file_validates_extension_and_non_empty() {
-        let dir = std::env::temp_dir().join(format!("studbench-mcp-badge-icon-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bloxstudio-mcp-badge-icon-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
 

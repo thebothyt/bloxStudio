@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 use std::sync::Arc;
-use studbench_core::time::{Duration, Instant};
+use bloxstudio_core::time::{Duration, Instant};
 
 use egui::text::{LayoutJob, TextFormat};
 use egui::{Color32, FontId, RichText, Stroke};
@@ -25,11 +25,11 @@ mod pairs;
 pub mod snippets;
 mod vim_command;
 pub mod web_dom;
-use studbench_engine::runtime;
-use studbench_engine::theme;
+use bloxstudio_engine::runtime;
+use bloxstudio_engine::theme;
 use vim_command::{Command as VimCommand, Prompt as VimPrompt};
 
-/// Frame-keyed temp flag in `egui::Context::data` set whenever Studbench renders
+/// Frame-keyed temp flag in `egui::Context::data` set whenever BloxStudio renders
 /// its own script-editor bottom toolbar above the soft keyboard (so iOS/iPadOS
 /// hides its native `inputAccessoryView` / `inputAssistantItem`).
 pub(crate) const SCRIPT_CUSTOM_ACCESSORY_FRAME_KEY: &str = "script_custom_accessory_frame";
@@ -1216,7 +1216,7 @@ struct ResolvedTokenStyle {
 }
 
 impl ResolvedTokenStyle {
-    fn from_addon(s: studbench_addons::TokenStyle) -> Self {
+    fn from_addon(s: bloxstudio_addons::TokenStyle) -> Self {
         Self {
             color: crate::addons::rgba_to_color32(s.color),
             italic: s.italic,
@@ -1341,7 +1341,7 @@ impl ResolvedScriptTheme {
         if let Some(c) = get("Ruler Color") { self.decor.ruler = c; }
     }
 
-    pub fn from_addon(st: &studbench_addons::ScriptTheme) -> Self {
+    pub fn from_addon(st: &bloxstudio_addons::ScriptTheme) -> Self {
         let c = crate::addons::rgba_to_color32;
         let t = &st.tokens;
         let ch = &st.chrome;
@@ -1962,7 +1962,7 @@ pub struct ScriptBuf {
     /// autocomplete items (label, text) for the text they were made for.
     plugin_diags: Vec<(i64, String)>,
     plugin_checked: Option<String>,
-    /// Phase 2B programmable addon diagnostics & line decorations (`studbench.editor.on_change`).
+    /// Phase 2B programmable addon diagnostics & line decorations (`bloxstudio.editor.on_change`).
     addon_diags: Vec<crate::addons::host::AddonScriptDiag>,
     addon_decorations: Vec<crate::addons::host::AddonLineDecoration>,
     addon_checked: Option<(String, u64)>,
@@ -2177,7 +2177,7 @@ impl LocalAnalysisWorker {
             let (tx, rx) = std::sync::mpsc::channel::<LocalAnalysisJob>();
             std::thread::Builder::new()
                 .name("Script local analysis".into())
-                .stack_size(studbench_core::mech::SCRIPT_ANALYSIS_STACK)
+                .stack_size(bloxstudio_core::mech::SCRIPT_ANALYSIS_STACK)
                 .spawn(move || {
                     for job in rx {
                         let Some(source) = job.source.upgrade() else {
@@ -2212,7 +2212,7 @@ impl LocalAnalysisWorker {
                             ctx.request_repaint();
                         }
                     }
-                    studbench_core::heap::trim();
+                    bloxstudio_core::heap::trim();
                 })
                 .ok()?;
             self.sender = Some(tx);
@@ -2487,8 +2487,8 @@ impl Editor {
         ctx: &egui::Context,
         ime_h: f32,
     ) -> Option<Ref> {
-        let touch_dev = studbench_core::studbench_settings::touch_device()
-            && !studbench_core::studbench_settings::mobile_ui();
+        let touch_dev = bloxstudio_core::bloxstudio_settings::touch_device()
+            && !bloxstudio_core::bloxstudio_settings::mobile_ui();
         let ime_open = touch_dev && ime_h > 40.0;
         if !ime_open {
             self.scripts.ime_focus_script = None;
@@ -2539,8 +2539,8 @@ impl Editor {
     /// Executes a clipboard / selection / local-undo action on script `r`.
     /// Returns `true` if handled on the script editor.
     pub fn exec_script_edit_action(&mut self, ctx: &egui::Context, r: Ref, action: &str) -> bool {
-        let touch = studbench_core::studbench_settings::touch_device()
-            || studbench_core::studbench_settings::mobile_ui();
+        let touch = bloxstudio_core::bloxstudio_settings::touch_device()
+            || bloxstudio_core::bloxstudio_settings::mobile_ui();
         match action {
             "copy" => {
                 if let Some(txt) = self.script_mobile_action(ctx, r, ScriptMobileAction::Copy) {
@@ -3106,7 +3106,7 @@ impl Editor {
         ctx: &egui::Context,
         script_ref: Ref,
         new_text: &str,
-        cursor_atoms: &[studbench_net::jupiter::Atom],
+        cursor_atoms: &[bloxstudio_net::jupiter::Atom],
     ) {
         let mut text_changed = false;
         if let Some(buf) = self.scripts.bufs.get_mut(&script_ref) {
@@ -3127,12 +3127,12 @@ impl Editor {
         if let Some(mut st) = egui::TextEdit::load_state(ctx, ed_id) {
             if let Some(cr) = st.cursor.char_range() {
                 let max_ch = new_text.chars().count();
-                let p = studbench_net::jupiter::transform_char_offset(
+                let p = bloxstudio_net::jupiter::transform_char_offset(
                     cr.primary.index.0,
                     cursor_atoms,
                 )
                 .min(max_ch);
-                let s = studbench_net::jupiter::transform_char_offset(
+                let s = bloxstudio_net::jupiter::transform_char_offset(
                     cr.secondary.index.0,
                     cursor_atoms,
                 )
@@ -3263,7 +3263,7 @@ impl Editor {
         // the caret/selection across the diff so remote updates never scramble typing.
         let doc_src = doc_source_str(&self.game.doc.dom, r);
         if ((!focused && !dom_focused) || follow_live_source) && buf.text != doc_src {
-            let atoms = studbench_net::jupiter::diff_to_char_atoms(&buf.text, doc_src);
+            let atoms = bloxstudio_net::jupiter::diff_to_char_atoms(&buf.text, doc_src);
             buf.text = doc_src.to_owned();
             buf.checked = None;
             buf.autocomplete.dismiss();
@@ -3273,9 +3273,9 @@ impl Editor {
             if let Some(mut st) = egui::TextEdit::load_state(ui.ctx(), editor_id) {
                 if let Some(cr) = st.cursor.char_range() {
                     let max_ch = buf.text.chars().count();
-                    let p = studbench_net::jupiter::transform_char_offset(cr.primary.index.0, &atoms)
+                    let p = bloxstudio_net::jupiter::transform_char_offset(cr.primary.index.0, &atoms)
                         .min(max_ch);
-                    let s = studbench_net::jupiter::transform_char_offset(cr.secondary.index.0, &atoms)
+                    let s = bloxstudio_net::jupiter::transform_char_offset(cr.secondary.index.0, &atoms)
                         .min(max_ch);
                     st.cursor.set_char_range(Some(egui::text::CCursorRange::two(
                         egui::text::CCursor::new(s),
@@ -3356,7 +3356,7 @@ impl Editor {
         // Full Luau + live DataModel static analysis once typing pauses (or when DOM changes).
         let need_analyze = buf.checked.as_deref() != Some(buf.text.as_str())
             || buf.checked_dom_rev != dom_rev;
-        if need_analyze && buf.edited.elapsed() > Duration::from_millis(studbench_core::mech::SCRIPT_ANALYSIS_MS) {
+        if need_analyze && buf.edited.elapsed() > Duration::from_millis(bloxstudio_core::mech::SCRIPT_ANALYSIS_MS) {
             #[cfg(not(target_arch = "wasm32"))]
             {
                 let dom_snap = Some(snapshot_dom_for_analysis(&self.game.doc.dom, r));
@@ -3435,7 +3435,7 @@ impl Editor {
                 b.plugin_diags = diags;
             }
         }
-        // Programmable Studbench addons' `studbench.editor.on_change` diagnostics & decorations.
+        // Programmable BloxStudio addons' `bloxstudio.editor.on_change` diagnostics & decorations.
         let script_id = format!("{r:?}");
         let (script_name, script_class) = self
             .game
@@ -3999,11 +3999,11 @@ impl Editor {
         };
 
         // ----------------------------------------- Code Canvas + Overview Ruler + Bottom Problems Drawer + Status Footer
-        let mobile = cfg!(target_os = "android") || studbench_core::studbench_settings::mobile_ui();
-        let touch_editor = mobile || studbench_core::studbench_settings::touch_device();
+        let mobile = cfg!(target_os = "android") || bloxstudio_core::bloxstudio_settings::mobile_ui();
+        let touch_editor = mobile || bloxstudio_core::bloxstudio_settings::touch_device();
         let mouse_on_touch_device = touch_editor && crate::virtual_mouse::is_physical_mouse_active();
         let touch_scroll_mode = touch_editor && !mouse_on_touch_device && !self.mobile_ui.script_touch_select;
-        let desktop_touch_chrome = touch_editor && !studbench_core::studbench_settings::mobile_ui();
+        let desktop_touch_chrome = touch_editor && !bloxstudio_core::bloxstudio_settings::mobile_ui();
         let zoom = ui.ctx().zoom_factor().max(0.5);
         let ime_h_raw = crate::android_bridge::ime_height_dp(ui.ctx().pixels_per_point());
         let ime_h = crate::android_bridge::scale_ime_height_for_zoom(ime_h_raw, zoom);
@@ -4026,7 +4026,7 @@ impl Editor {
         // showing the script's left-aligned path on the left and useful quick
         // buttons (Diagnostics, Select Mode, Find, Format, Copy/Cut/Paste,
         // Undo/Redo, Focus, Hide Keyboard) on the right.
-        let show_script_header = !studbench_core::studbench_settings::mobile_ui()
+        let show_script_header = !bloxstudio_core::bloxstudio_settings::mobile_ui()
             && !web_dom_mode
             && (desktop_touch_chrome || self.scripts.focus_mode);
         if show_script_header {
@@ -4121,7 +4121,7 @@ impl Editor {
                     ui.painter().rect_stroke(br, 4.0, egui::Stroke::new(1.0, theme::accent()), egui::StrokeKind::Inside);
                 }
                 let col = if active { theme::accent() } else { theme::text() };
-                studbench_engine::ti::paint(ui.painter(), br.shrink(4.0), glyph, col);
+                bloxstudio_engine::ti::paint(ui.painter(), br.shrink(4.0), glyph, col);
                 bresp.on_hover_text(tip).clicked()
             };
             h_ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -4172,7 +4172,7 @@ impl Editor {
                     if buf.show_diags || dresp.hovered() {
                         ui.painter().rect_filled(dr, 4.0, diag_col.gamma_multiply(0.20));
                     }
-                    studbench_engine::ti::paint(
+                    bloxstudio_engine::ti::paint(
                         ui.painter(),
                         egui::Rect::from_center_size(egui::pos2(dr.min.x + 10.0, dr.center().y), egui::vec2(12.0, 12.0)),
                         if err_cnt > 0 { "alert-circle" } else { "alert-triangle" },
@@ -4251,7 +4251,7 @@ impl Editor {
             web_dom_mode,
             ime_h,
             script_owns_keyboard,
-            studbench_core::studbench_settings::script_bottom_toolbar(),
+            bloxstudio_core::bloxstudio_settings::script_bottom_toolbar(),
         );
         let desktop_touch_bar_rect = if show_desktop_touch_bar {
             let (ed_rect, bar_rect) = script_bottom_toolbar_split(full_avail);
@@ -4541,7 +4541,7 @@ impl Editor {
                         &buf.diff_lines,
                         &script_theme.decor,
                     );
-                    // Paint addon gutter markers (`studbench.editor.on_change` decorations).
+                    // Paint addon gutter markers (`bloxstudio.editor.on_change` decorations).
                     for dec in &buf.addon_decorations {
                         if let Some(col) = dec.gutter_color {
                             if dec.line >= 1 && dec.line <= lines {
@@ -4810,11 +4810,11 @@ impl Editor {
                         });
                         let sel_handles = ui.ctx().data(|d| {
                             let f = d
-                                .get_temp::<u64>(egui::Id::new("studbench_touch_sel_handles_frame"))
+                                .get_temp::<u64>(egui::Id::new("bloxstudio_touch_sel_handles_frame"))
                                 .unwrap_or(0);
                             if frame_nr.saturating_sub(f) <= 2 {
                                 d.get_temp::<Vec<egui::Rect>>(egui::Id::new(
-                                    "studbench_touch_sel_handles",
+                                    "bloxstudio_touch_sel_handles",
                                 ))
                             } else {
                                 None
@@ -4914,9 +4914,9 @@ impl Editor {
                             d.insert_temp(egui::Id::new(SCRIPT_IME_SUPPRESSED_FRAME_KEY), frame_nr);
                             if touch_editor && self.mobile_ui.script_touch_select {
                                 let snap_key = egui::Id::new(
-                                    egui::widgets::text_edit::STUDBENCH_FOCUSED_TEXT_SNAPSHOT_KEY,
+                                    egui::widgets::text_edit::BLOXSTUDIO_FOCUSED_TEXT_SNAPSHOT_KEY,
                                 );
-                                if let Some(mut snap) = d.get_temp::<egui::widgets::text_edit::StudbenchFocusedTextSnapshot>(snap_key) {
+                                if let Some(mut snap) = d.get_temp::<egui::widgets::text_edit::BloxStudioFocusedTextSnapshot>(snap_key) {
                                     if snap.frame == frame_nr && snap.widget_id == editor_id {
                                         snap.keep_selection_responder = true;
                                         d.insert_temp(snap_key, snap);
@@ -5187,7 +5187,7 @@ impl Editor {
                         clicked_color_swatch = swatch_hit.clicked;
                     }
 
-                    // Paint addon inline end-of-line ghost decorations (`studbench.editor.on_change`).
+                    // Paint addon inline end-of-line ghost decorations (`bloxstudio.editor.on_change`).
                     if !buf.addon_decorations.is_empty() {
                         let painter = ui.painter();
                         let ghost_font = FontId::monospace((font.size - 1.0).max(9.5));
@@ -5475,7 +5475,7 @@ impl Editor {
                             ui.spacing_mut().item_spacing.x = 3.0;
                             if error_count == 0 && warning_count == 0 {
                                 let ok_color = Color32::from_rgb(110, 200, 130);
-                                ui.label(studbench_engine::ti::text("check", 12.0).color(ok_color));
+                                ui.label(bloxstudio_engine::ti::text("check", 12.0).color(ok_color));
                                 ui.label(RichText::new("0").size(11.5).color(ok_color));
                             } else {
                                 if error_count > 0 {
@@ -5721,8 +5721,8 @@ impl Editor {
             }
             if !ios_overlays.is_empty() {
                 ui.ctx().data_mut(|d| {
-                    let f_key = egui::Id::new("studbench_ios_text_overlay_rects_frame");
-                    let r_key = egui::Id::new("studbench_ios_text_overlay_rects");
+                    let f_key = egui::Id::new("bloxstudio_ios_text_overlay_rects_frame");
+                    let r_key = egui::Id::new("bloxstudio_ios_text_overlay_rects");
                     let mut list = if d.get_temp::<u64>(f_key) == Some(frame_nr) {
                         d.get_temp::<Vec<egui::Rect>>(r_key).unwrap_or_default()
                     } else {
@@ -6283,7 +6283,7 @@ impl Editor {
             }
         }
 
-        // Paint addon-provided hover card (`studbench.editor.on_hover`) when no built-in hover matched.
+        // Paint addon-provided hover card (`bloxstudio.editor.on_hover`) when no built-in hover matched.
         if hover_card_data.is_none() {
             if let Some((pos, byte_idx, ln, col, word)) = addon_hover_query {
                 if let Some(txt) = self.scripts.bufs.get(&r).map(|b| b.text.clone()) {
@@ -6435,7 +6435,7 @@ impl Editor {
             }
         }
 
-        // Collect addon-contributed completions (`studbench.editor.on_complete`) when refreshing.
+        // Collect addon-contributed completions (`bloxstudio.editor.on_complete`) when refreshing.
         let mut addon_completions = Vec::new();
         if has_addon_completion_handlers && (manual_trigger || changed) {
             if let (Some(at), Some(txt)) =
@@ -7369,7 +7369,7 @@ mod tests {
 
     #[test]
     fn theme_override_preserves_styles_and_highlights_identifiers_only() {
-        let mut addon = studbench_addons::ScriptTheme::base_light();
+        let mut addon = bloxstudio_addons::ScriptTheme::base_light();
         addon.tokens.bracket.bold = true;
         let mut theme = ResolvedScriptTheme::from_addon(&addon);
         let keyword = theme.keyword.color;
@@ -7481,7 +7481,7 @@ mod tests {
 
     #[test]
     fn script_theme_applies_token_bold_italic_underline_and_colors() {
-        let mut st = studbench_addons::ScriptTheme::base_light();
+        let mut st = bloxstudio_addons::ScriptTheme::base_light();
         st.tokens.keyword.bold = true;
         st.tokens.comment.italic = true;
         st.tokens.comment.underline = true;
@@ -7519,7 +7519,7 @@ mod tests {
         assert_eq!(swatches.len(), 2);
         let starts: Vec<usize> = swatches.iter().map(|s| s.range.start).collect();
         let slot_w = color_swatches::swatch_slot_width(11.0);
-        let resolved = ResolvedScriptTheme::from_addon(&studbench_addons::ScriptTheme::base_dark());
+        let resolved = ResolvedScriptTheme::from_addon(&bloxstudio_addons::ScriptTheme::base_dark());
 
         let job = highlight_with_theme_and_swatches(
             src,
@@ -7678,7 +7678,7 @@ mod tests {
 
     #[test]
     fn large_script_retains_viewport_highlighting_and_multiline_comment_state() {
-        let st = ResolvedScriptTheme::from_addon(&studbench_addons::ScriptTheme::base_dark());
+        let st = ResolvedScriptTheme::from_addon(&bloxstudio_addons::ScriptTheme::base_dark());
         let kw_color = st.style_for(Tok::Keyword).color;
         let cmt_color = st.style_for(Tok::Comment).color;
 
@@ -7754,7 +7754,7 @@ mod tests {
 
     #[test]
     fn long_data_line_stays_plain_without_killing_surrounding_highlighting() {
-        let st = ResolvedScriptTheme::from_addon(&studbench_addons::ScriptTheme::base_dark());
+        let st = ResolvedScriptTheme::from_addon(&bloxstudio_addons::ScriptTheme::base_dark());
         let kw_color = st.style_for(Tok::Keyword).color;
         let plain_color = st.style_for(Tok::Plain).color;
 
@@ -7821,13 +7821,13 @@ mod tests {
     #[test]
     fn vim_mode_consumes_insert_command_before_text_edit() {
         let ctx = egui::Context::default();
-        let mut app = crate::app::StudbenchApp::new_in(
+        let mut app = crate::app::BloxStudioApp::new_in(
             &ctx, None, None, None, crate::app::Harness::test_empty(), false,
         );
-        let registry = studbench_addons::AddonRegistry::discover(
-            &studbench_addons::DiscoveryConfig::builtins_only(),
+        let registry = bloxstudio_addons::AddonRegistry::discover(
+            &bloxstudio_addons::DiscoveryConfig::builtins_only(),
         );
-        let vim = registry.find_addon(studbench_addons::VIM_MODE_ADDON_ID).unwrap();
+        let vim = registry.find_addon(bloxstudio_addons::VIM_MODE_ADDON_ID).unwrap();
         let (caps, _) = vim.manifest.permissions.parse_capabilities();
         app.ed.ui.addon_host.activate_addon_direct(vim, caps).unwrap();
         let doc = &mut app.ed.game.doc;
@@ -7836,7 +7836,7 @@ mod tests {
             ws,
             rbx_dom_weak::InstanceBuilder::new("Script").with_property("Source", ""),
         );
-        let frame = |app: &mut crate::app::StudbenchApp, events| {
+        let frame = |app: &mut crate::app::BloxStudioApp, events| {
             let input = egui::RawInput {
                 time: Some(ctx.cumulative_frame_nr() as f64),
                 events,
@@ -7912,7 +7912,7 @@ mod tests {
         let shift = |key| egui::Event::Key {
             key, physical_key: Some(key), pressed: true, repeat: false, modifiers: egui::Modifiers::SHIFT,
         };
-        let selection = |app: &crate::app::StudbenchApp| {
+        let selection = |app: &crate::app::BloxStudioApp| {
             load_cursor_bytes(&ctx, egui::Id::new(("script_text", script)), &app.ed.scripts.bufs[&script].text)
         };
         frame(&mut app, vec![text("0")]);
@@ -8052,7 +8052,7 @@ mod tests {
         assert_eq!(app.ed.scripts.bufs[&script].text, "fox fox longer lastpriname!z");
 
         // A command is a separate text field, even when all its keys land in one frame.
-        let command = |app: &mut crate::app::StudbenchApp, cmd: &str| {
+        let command = |app: &mut crate::app::BloxStudioApp, cmd: &str| {
             frame(app, vec![text(":"), text(cmd), press(egui::Key::Enter)]);
         };
         let original = app.ed.scripts.bufs[&script].text.clone();
@@ -8085,7 +8085,7 @@ mod tests {
         command(&mut app, "$");
         let third = second + "second\n".len();
         assert_eq!(selection(&app), (third, third));
-        let place = std::env::temp_dir().join(format!("studbench-vim-write-{}.rbxl", std::process::id()));
+        let place = std::env::temp_dir().join(format!("bloxstudio-vim-write-{}.rbxl", std::process::id()));
         std::fs::write(&place, b"unchanged place").unwrap();
         app.ed.game.doc.path = Some(place.clone());
         frame(&mut app, vec![text("A")]);
@@ -8124,7 +8124,7 @@ mod tests {
         let mut harness = crate::app::Harness::test_empty();
         harness.no_plugins = true;
         harness.no_addons = true;
-        let mut app = crate::app::StudbenchApp::new_in(&ctx, None, None, None, harness, false);
+        let mut app = crate::app::BloxStudioApp::new_in(&ctx, None, None, None, harness, false);
         assert!(!app.ed.ui.addon_host.vim_active());
         let doc = &mut app.ed.game.doc;
         let ws = doc.find_child(doc.dom.root_ref(), "Workspace").unwrap();
@@ -8135,7 +8135,7 @@ mod tests {
         );
         let editor_id = egui::Id::new(("script_text", script));
         let mut time = 0.0;
-        let mut frame = |app: &mut crate::app::StudbenchApp, events| {
+        let mut frame = |app: &mut crate::app::BloxStudioApp, events| {
             time += 0.1;
             let input = egui::RawInput {
                 time: Some(time),
@@ -8148,7 +8148,7 @@ mod tests {
             });
             output.textures_delta.clear();
         };
-        let selection = |app: &crate::app::StudbenchApp| {
+        let selection = |app: &crate::app::BloxStudioApp| {
             load_cursor_bytes(&ctx, editor_id, &app.ed.scripts.bufs[&script].text)
         };
         let key_ev = |key, modifiers| egui::Event::Key {
@@ -8231,7 +8231,7 @@ mod tests {
         let mut harness = crate::app::Harness::test_empty();
         harness.no_plugins = true;
         harness.no_addons = true;
-        let mut app = crate::app::StudbenchApp::new_in(&ctx, None, None, None, harness, false);
+        let mut app = crate::app::BloxStudioApp::new_in(&ctx, None, None, None, harness, false);
         let doc = &mut app.ed.game.doc;
         let mut add = || doc.insert(doc.workspace().unwrap(),
             rbx_dom_weak::InstanceBuilder::new("Script").with_property("Source", "print(1)"));
@@ -8259,20 +8259,20 @@ mod tests {
 
     #[test]
     fn ios_backspace_joins_lines_without_selecting_the_next_token() {
-        use egui::widgets::text_edit::{StudbenchNativeTextCommand, STUDBENCH_NATIVE_TEXT_CMDS_KEY};
+        use egui::widgets::text_edit::{BloxStudioNativeTextCommand, BLOXSTUDIO_NATIVE_TEXT_CMDS_KEY};
 
         let ctx = egui::Context::default();
         let mut harness = crate::app::Harness::test_empty();
         harness.no_plugins = true;
         harness.no_addons = true;
-        let mut app = crate::app::StudbenchApp::new_in(&ctx, None, None, None, harness, false);
+        let mut app = crate::app::BloxStudioApp::new_in(&ctx, None, None, None, harness, false);
         let doc = &mut app.ed.game.doc;
         let script = doc.insert(doc.workspace().unwrap(),
             rbx_dom_weak::InstanceBuilder::new("Script").with_property("Source", "yo hi\nreturn module"));
         let id = egui::Id::new(("script_text", script));
         let mut frame = |start_char, end_char, events| {
-            ctx.data_mut(|d| d.insert_temp(egui::Id::new(STUDBENCH_NATIVE_TEXT_CMDS_KEY), vec![
-                StudbenchNativeTextCommand::SetSelection { widget_id_raw: id.value(), start_char, end_char },
+            ctx.data_mut(|d| d.insert_temp(egui::Id::new(BLOXSTUDIO_NATIVE_TEXT_CMDS_KEY), vec![
+                BloxStudioNativeTextCommand::SetSelection { widget_id_raw: id.value(), start_char, end_char },
             ]));
             let mut output = ctx.run_ui(egui::RawInput { events, ..Default::default() }, |ui| {
                 egui::CentralPanel::default().show(ui, |ui| app.ed.script_tab_ui(ui, script));
@@ -8299,7 +8299,7 @@ mod tests {
         let mut harness = crate::app::Harness::test_empty();
         harness.no_plugins = true;
         harness.no_addons = true;
-        let mut app = crate::app::StudbenchApp::new_in(&ctx, None, None, None, harness, false);
+        let mut app = crate::app::BloxStudioApp::new_in(&ctx, None, None, None, harness, false);
         let doc = &mut app.ed.game.doc;
         let script = doc.insert(doc.workspace().unwrap(),
             rbx_dom_weak::InstanceBuilder::new("Script").with_property("Source", ""));
@@ -8335,7 +8335,7 @@ mod tests {
     #[test]
     fn font_atlas_rebuild_invalidates_cached_script_galleys() {
         let ctx = egui::Context::default();
-        let mut app = crate::app::StudbenchApp::new_in(
+        let mut app = crate::app::BloxStudioApp::new_in(
             &ctx,
             None,
             None,
@@ -8356,7 +8356,7 @@ mod tests {
                 .with_property("Source", "local x = 1\nprint(x)\n"),
         );
 
-        let draw_frame = |app: &mut crate::app::StudbenchApp| {
+        let draw_frame = |app: &mut crate::app::BloxStudioApp| {
             let mut full = ctx.run_ui(egui::RawInput::default(), |ui| {
                 egui::CentralPanel::default().show(ui, |ui| {
                     app.ed.script_tab_ui(ui, script);
@@ -8402,7 +8402,7 @@ mod tests {
             .expect("cached_gutter populated");
 
         // Installing fonts in another context must not invalidate this atlas.
-        studbench_engine::ti::install(&egui::Context::default());
+        bloxstudio_engine::ti::install(&egui::Context::default());
         draw_frame(&mut app);
         let (galley_k2, galley_2) = app
             .ed
@@ -8590,7 +8590,7 @@ mod tests {
     #[test]
     fn disabling_script_touch_select_preserves_selection_and_focus() {
         let ctx = egui::Context::default();
-        let mut app = crate::app::StudbenchApp::new_in(
+        let mut app = crate::app::BloxStudioApp::new_in(
             &ctx,
             None,
             None,
@@ -8679,7 +8679,7 @@ mod tests {
     #[test]
     fn apply_live_script_text_shifts_caret_without_scrambling_subsequent_typing() {
         let ctx = egui::Context::default();
-        let mut app = crate::app::StudbenchApp::new_in(
+        let mut app = crate::app::BloxStudioApp::new_in(
             &ctx,
             None,
             None,
@@ -8722,7 +8722,7 @@ mod tests {
         // Remote collaborator inserts a header line at offset 0.
         let header = "-- remote peer edit\n";
         let merged = format!("{header}{initial}");
-        let atoms = vec![studbench_net::jupiter::Atom::insert(0, header)];
+        let atoms = vec![bloxstudio_net::jupiter::Atom::insert(0, header)];
         app.ed.apply_live_script_text(&ctx, script, &merged, &atoms);
 
         assert_eq!(app.ed.scripts.bufs.get(&script).unwrap().text, merged);
@@ -8740,12 +8740,12 @@ mod tests {
     #[test]
     fn touch_ime_script_focus_latches_and_skips_global_keyboard_lift() {
         let _pc_on_touch =
-            studbench_core::studbench_settings::override_ui_mode_for_thread(Some(false), Some(true));
+            bloxstudio_core::bloxstudio_settings::override_ui_mode_for_thread(Some(false), Some(true));
         let ctx = egui::Context::default();
         let mut harness = crate::app::Harness::test_empty();
         harness.no_plugins = true;
         harness.no_addons = true;
-        let mut app = crate::app::StudbenchApp::new_in(&ctx, None, None, None, harness, false);
+        let mut app = crate::app::BloxStudioApp::new_in(&ctx, None, None, None, harness, false);
         let ws = app
             .ed
             .game
@@ -8763,7 +8763,7 @@ mod tests {
         let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(844.0, 390.0));
         let keyboard = 190.0;
         let mut time = 0.0;
-        let mut run = |app: &mut crate::app::StudbenchApp, ime_h: f32, focus_editor: bool| -> f32 {
+        let mut run = |app: &mut crate::app::BloxStudioApp, ime_h: f32, focus_editor: bool| -> f32 {
             time += 0.05;
             let raw = egui::RawInput {
                 screen_rect: Some(screen),

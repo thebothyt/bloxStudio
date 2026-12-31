@@ -14,18 +14,18 @@ use std::collections::BTreeSet;
 use std::sync::mpsc::{self, Receiver};
 
 #[cfg(any(target_os = "ios", target_os = "android"))]
-use studbench_core::ios_dialog as rfd;
+use bloxstudio_core::ios_dialog as rfd;
 
 use egui::{
     Align, Align2, Color32, CornerRadius, FontFamily, FontId, Layout, Margin, Pos2, Rect,
     RichText, Sense, Stroke, StrokeKind, Vec2,
 };
-use studbench_addons::{
+use bloxstudio_addons::{
     AddonSource, Capability, DEFAULT_UI_THEME_ID, DiagnosticLevel, LoadedAddon,
     UiTheme,
 };
-use studbench_core::studbench_settings as rs;
-use studbench_engine::{theme, ti};
+use bloxstudio_core::bloxstudio_settings as rs;
+use bloxstudio_engine::{theme, ti};
 
 use super::host::{AddonHost, AddonRuntimeStatus};
 use super::permissions::{
@@ -244,7 +244,7 @@ impl ManageAddonsDialog {
                 ui.painter().rect_filled(bar, 1.5, theme::select());
             }
             let fg = if selected {
-                if theme::appearance() == studbench_engine::theme::Appearance::Dark {
+                if theme::appearance() == bloxstudio_engine::theme::Appearance::Dark {
                     theme::selection_text()
                 } else {
                     theme::text()
@@ -905,7 +905,7 @@ impl ManageAddonsDialog {
                         ui.label(RichText::new("UI Theme").strong().size(14.0));
                         ui.label(
                             RichText::new(
-                                "Choose the color palette for Studbench's panels, menus, and toolbars. Applies immediately.",
+                                "Choose the color palette for BloxStudio's panels, menus, and toolbars. Applies immediately.",
                             )
                             .small()
                             .color(theme::text_dim()),
@@ -1182,7 +1182,7 @@ impl ManageAddonsDialog {
                         if snap.active_keymap_id == rs::DEFAULT_KEYMAP {
                             ui.label(
                                 RichText::new(
-                                    "Using Studbench's built-in defaults (workspace, menus, and Script Editor). Fine-tune individual keys in File > Customize Shortcuts.",
+                                    "Using BloxStudio's built-in defaults (workspace, menus, and Script Editor). Fine-tune individual keys in File > Customize Shortcuts.",
                                 )
                                 .small()
                                 .color(theme::text_dim()),
@@ -1495,8 +1495,8 @@ impl ManageAddonsDialog {
             .name("addon-import-archive".into())
             .spawn(move || {
                 let dlg = rfd::AsyncFileDialog::new()
-                    .set_title("Import Studbench Addon (.rsaddon)")
-                    .add_filter("Studbench Addon", &["rsaddon", "zip"]);
+                    .set_title("Import BloxStudio Addon (.rsaddon)")
+                    .add_filter("BloxStudio Addon", &["rsaddon", "zip"]);
                 let res = pollster::block_on(dlg.pick_file())
                     .map(|h| super::import_addon_from_path(h.path()));
                 let _ = tx.send(res);
@@ -1514,8 +1514,8 @@ impl ManageAddonsDialog {
         let ctx_c = ctx.clone();
         wasm_bindgen_futures::spawn_local(async move {
             let dlg = rfd::AsyncFileDialog::new()
-                .set_title("Import Studbench Addon (.rsaddon)")
-                .add_filter("Studbench Addon", &["rsaddon", "zip"]);
+                .set_title("Import BloxStudio Addon (.rsaddon)")
+                .add_filter("BloxStudio Addon", &["rsaddon", "zip"]);
             let res = match dlg.pick_file().await {
                 Some(h) => {
                     let name = h.file_name();

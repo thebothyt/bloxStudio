@@ -1,13 +1,13 @@
-//! Studbench draws the controls. Only the page rectangle is a native view.
+//! BloxStudio draws the controls. Only the page rectangle is a native view.
 //! No JavaScript bridge, editor credentials or automatic clipboard transfers.
 use super::{icon_pill, theme};
 use egui::{Context, Id, LayerId, Rect, Ui};
-use studbench_core::time::{Duration, Instant};
+use bloxstudio_core::time::{Duration, Instant};
 
 #[cfg(target_os = "android")]
-use studbench_core::android_ffi as native;
+use bloxstudio_core::android_ffi as native;
 #[cfg(target_os = "ios")]
-use studbench_core::ios_ffi as native;
+use bloxstudio_core::ios_ffi as native;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 mod native {
     pub fn browser_status() -> Option<String> {
@@ -212,7 +212,7 @@ pub(super) fn show(ui: &mut Ui) {
 fn page_frame(ctx: &Context, (layer, rect): (LayerId, Rect)) -> Option<[i32; 4]> {
     if egui::Popup::is_any_open(ctx)
         || ctx.memory(|m| m.top_modal_layer().is_some() || !m.areas().is_interactable(layer))
-        || ctx.data(|d| d.get_temp::<bool>(Id::new("studbench_modal_open")).unwrap_or(false))
+        || ctx.data(|d| d.get_temp::<bool>(Id::new("bloxstudio_modal_open")).unwrap_or(false))
     {
         return None;
     }
@@ -226,7 +226,7 @@ fn page_frame(ctx: &Context, (layer, rect): (LayerId, Rect)) -> Option<[i32; 4]>
     // Ignore the transient touch text-editing action bar tooltip so focusing the
     // URL bar does not hide the WebView behind it.
     let touch_text_action_bar =
-        LayerId::new(egui::Order::Tooltip, Id::new("studbench_touch_text_action_bar"));
+        LayerId::new(egui::Order::Tooltip, Id::new("bloxstudio_touch_text_action_bar"));
     let covered = ctx.memory(|m| {
         m.layer_ids().skip_while(|l| *l != layer).skip(1).any(|l| {
             l != touch_text_action_bar
@@ -271,14 +271,14 @@ mod tests {
     fn opens_google_once_and_keeps_page_across_panel_switch_and_rotation() {
         native::NAVIGATIONS.with(|log| log.borrow_mut().clear());
         use super::super::MobileDrawer;
-        use crate::app::{Harness, StudbenchApp};
+        use crate::app::{Harness, BloxStudioApp};
         let _mode =
-            studbench_core::studbench_settings::override_ui_mode_for_thread(Some(true), Some(true));
+            bloxstudio_core::bloxstudio_settings::override_ui_mode_for_thread(Some(true), Some(true));
         let ctx = Context::default();
         let mut harness = Harness::test_empty();
         harness.no_plugins = true;
         harness.no_addons = true;
-        let mut app = StudbenchApp::new_in(&ctx, None, None, None, harness, false);
+        let mut app = BloxStudioApp::new_in(&ctx, None, None, None, harness, false);
 
         let mut render = |drawer, size, full| {
             app.ed.mobile_ui.open_drawer = Some(drawer);
@@ -323,7 +323,7 @@ mod tests {
         use egui::{Event, PointerButton, Pos2, RawInput};
         native::NAVIGATIONS.with(|log| log.borrow_mut().clear());
         let ctx = Context::default();
-        studbench_engine::ti::install(&ctx);
+        bloxstudio_engine::ti::install(&ctx);
         let frame = |events| {
             let raw = RawInput {
                 screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(320., 320.))),
@@ -406,14 +406,14 @@ mod tests {
     fn non_fullscreen_browser_stays_visible_when_ime_expands_over_dock() {
         native::NAVIGATIONS.with(|log| log.borrow_mut().clear());
         use super::super::MobileDrawer;
-        use crate::app::{Harness, StudbenchApp};
+        use crate::app::{Harness, BloxStudioApp};
         let _mode =
-            studbench_core::studbench_settings::override_ui_mode_for_thread(Some(true), Some(true));
+            bloxstudio_core::bloxstudio_settings::override_ui_mode_for_thread(Some(true), Some(true));
         let ctx = Context::default();
         let mut harness = Harness::test_empty();
         harness.no_plugins = true;
         harness.no_addons = true;
-        let mut app = StudbenchApp::new_in(&ctx, None, None, None, harness, false);
+        let mut app = BloxStudioApp::new_in(&ctx, None, None, None, harness, false);
         let size = egui::vec2(844., 390.);
 
         // First render without Browser so Panels Dock is laid out in Order::Middle.
@@ -461,14 +461,14 @@ mod tests {
     fn browser_stays_visible_when_expanded_with_virtual_keyboard_enabled() {
         native::NAVIGATIONS.with(|log| log.borrow_mut().clear());
         use super::super::MobileDrawer;
-        use crate::app::{Harness, StudbenchApp};
+        use crate::app::{Harness, BloxStudioApp};
         let _mode =
-            studbench_core::studbench_settings::override_ui_mode_for_thread(Some(true), Some(true));
+            bloxstudio_core::bloxstudio_settings::override_ui_mode_for_thread(Some(true), Some(true));
         let ctx = Context::default();
         let mut harness = Harness::test_empty();
         harness.no_plugins = true;
         harness.no_addons = true;
-        let mut app = StudbenchApp::new_in(&ctx, None, None, None, harness, false);
+        let mut app = BloxStudioApp::new_in(&ctx, None, None, None, harness, false);
         app.ed.mobile_ui.virtual_keyboard.enabled = true;
         app.ed.mobile_ui.open_drawer = Some(MobileDrawer::Browser);
         app.ed.mobile_ui.browser_fullscreen = false;
@@ -521,7 +521,7 @@ mod tests {
     fn browser_stays_visible_when_touch_text_action_bar_overlaps_page() {
         native::NAVIGATIONS.with(|log| log.borrow_mut().clear());
         let ctx = Context::default();
-        studbench_engine::ti::install(&ctx);
+        bloxstudio_engine::ti::install(&ctx);
         let screen = Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(390., 600.));
 
         let run_with_overlay = |overlay: Option<Id>| {
@@ -550,10 +550,10 @@ mod tests {
         };
 
         // Transient touch text action bar overlapping the top of the page must not hide the WebView.
-        let tab_with_action_bar = run_with_overlay(Some(Id::new("studbench_touch_text_action_bar")));
+        let tab_with_action_bar = run_with_overlay(Some(Id::new("bloxstudio_touch_text_action_bar")));
         assert!(
             tab_with_action_bar.last_frame.is_some(),
-            "Browser must stay visible when studbench_touch_text_action_bar overlaps page rect"
+            "Browser must stay visible when bloxstudio_touch_text_action_bar overlaps page rect"
         );
 
         // Other interactable tooltip overlays intersecting the page must still hide the WebView.

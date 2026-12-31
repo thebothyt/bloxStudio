@@ -13,7 +13,7 @@ use crate::{
 };
 use glam::{Mat3, Quat};
 use rbx_dom_weak::types::{Ref, Variant};
-use studbench_core::{
+use bloxstudio_core::{
     doc::{self, Document},
     math::Xform,
 };

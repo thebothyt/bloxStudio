@@ -4,15 +4,15 @@
 
 use std::path::PathBuf;
 use std::sync::atomic::Ordering;
-use studbench_core::time::{Duration, Instant};
+use bloxstudio_core::time::{Duration, Instant};
 
 #[cfg(any(target_os = "ios", target_os = "android"))]
-use studbench_core::ios_dialog as rfd;
+use bloxstudio_core::ios_dialog as rfd;
 
 use crate::app::Editor;
 use crate::file_dialog::Purpose;
 use crate::toolbox::insert::Target;
-use studbench_account::VersionType;
+use bloxstudio_account::VersionType;
 
 use super::ui::DrawCtx;
 use super::{Action, ImportModal, Scope, EXPERIENCE_SCAN_SLICE};
@@ -40,7 +40,7 @@ impl Editor {
                     .map(|g| g.as_ref().map(|c| (c.session.downloader(), c.user_id())));
                 if let Some(s) = got {
                     #[cfg(not(target_arch = "wasm32"))]
-                    let no_session = std::env::var_os("STUDBENCH_NO_SESSION").is_some();
+                    let no_session = std::env::var_os("BLOXSTUDIO_NO_SESSION").is_some();
                     #[cfg(target_arch = "wasm32")]
                     let no_session = false;
                     self.asset_manager.set_session(s.filter(|_| !no_session));
@@ -328,7 +328,7 @@ impl Editor {
         Ok(refs)
     }
 
-    /// Opens a place of the experience in a new studbench window on desktop, or
+    /// Opens a place of the experience in a new bloxstudio window on desktop, or
     /// switches to it in the active session on mobile (`ios`/`android`) and
     /// `wasm32` where spawning a second app process is not permitted. The place
     /// already open here is not opened twice.
@@ -480,7 +480,7 @@ impl Editor {
                 .cloud
                 .as_ref()
                 .filter(|c| {
-                    c.creator_type == studbench_account::cloud::CreatorKind::Group
+                    c.creator_type == bloxstudio_account::cloud::CreatorKind::Group
                         && c.creator_id > 0
                 })
                 .map(|c| c.creator_id),

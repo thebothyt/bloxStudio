@@ -25,7 +25,7 @@ pub(super) fn prepare(doc: &Document, source: Ref) -> Result<WeakDom, String> {
                 .with_child(
                     InstanceBuilder::new("Humanoid")
                         .with_property("RigType", Enum::from_u32(1))
-                        .with_property("HipHeight", studbench_core::mech::R15_HIP_HEIGHT)
+                        .with_property("HipHeight", bloxstudio_core::mech::R15_HIP_HEIGHT)
                         .with_child(InstanceBuilder::new("Animator")),
                 ),
         )

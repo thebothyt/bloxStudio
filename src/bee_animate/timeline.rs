@@ -14,14 +14,14 @@ use crate::{
 };
 use egui::{Align2, Color32, FontId, Pos2, Rect, RichText, Sense, Stroke, Ui, Vec2};
 use glam::{EulerRot, Mat3};
-use studbench_core::studbench_settings::mobile_ui;
-use studbench_render::camera::Camera;
+use bloxstudio_core::bloxstudio_settings::mobile_ui;
+use bloxstudio_render::camera::Camera;
 
 use crate::anim_editor::{surfaces as form, theme::AceTheme};
 const RATE: f32 = TICK_FREQUENCY as f32;
 pub fn section(ui: &mut Ui, icon: &str, label: &str) {
     let accent = if mobile_ui() {
-        studbench_engine::theme::accent()
+        bloxstudio_engine::theme::accent()
     } else {
         AceTheme::from_egui(ui.visuals()).accent
     };
@@ -1077,7 +1077,7 @@ pub(super) fn camera_editor(
     let theme = AceTheme::from_egui(ui.visuals());
     let mobile = mobile_ui();
     let accent = if mobile {
-        studbench_engine::theme::accent()
+        bloxstudio_engine::theme::accent()
     } else {
         theme.accent
     };
@@ -1103,7 +1103,7 @@ pub(super) fn camera_editor(
                     RichText::new(hero_lbl)
                         .size(11.5)
                         .strong()
-                        .color(studbench_engine::theme::text_on(accent)),
+                        .color(bloxstudio_engine::theme::text_on(accent)),
                 )
                 .fill(accent)
                 .stroke(Stroke::NONE)
@@ -1188,9 +1188,9 @@ pub(super) fn camera_editor(
             ] {
                 let active = (handles[0] - p[0]).abs() < 0.02 && (handles[1] - p[1]).abs() < 0.02;
                 let btn = egui::Button::new(RichText::new(s).size(11.0).color(if active {
-                    studbench_engine::theme::text_on(accent)
+                    bloxstudio_engine::theme::text_on(accent)
                 } else {
-                    studbench_engine::theme::text()
+                    bloxstudio_engine::theme::text()
                 }))
                 .fill(if active {
                     accent

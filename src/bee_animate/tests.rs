@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use glam::{EulerRot, Mat3, Quat, Vec3};
 use rbx_dom_weak::types::Ref;
-use studbench_core::math::Xform;
+use bloxstudio_core::math::Xform;
 
 use crate::anim_editor::model::{AnimationData, EasingDirection, EasingStyle, TrackType};
 use crate::anim_editor::ops as ace_ops;
@@ -211,7 +211,7 @@ fn prop_parenting_and_camera_fx_work() {
 #[test]
 fn scene_overrides_interpolate_without_changing_place_data() {
     use super::project::{SceneTrack, Values};
-    let mut d = studbench_core::doc::Document::new_place();
+    let mut d = bloxstudio_core::doc::Document::new_place();
     let r = d.find_child(d.dom.root_ref(), "Lighting").unwrap();
     let original = d.prop(r, "Brightness");
     let revision = d.place_revision;
@@ -258,7 +258,7 @@ fn object_particle_and_post_effect_keys_round_trip_and_clear() {
         BeeAnimatePlugin,
     };
     use rbx_dom_weak::InstanceBuilder;
-    use studbench_core::doc::{self, Document};
+    use bloxstudio_core::doc::{self, Document};
     let mut doc = Document::new_place();
     let part = doc.insert(doc.workspace().unwrap(), InstanceBuilder::new("Part"));
     let emitter = doc.insert(part, InstanceBuilder::new("ParticleEmitter"));
@@ -342,7 +342,7 @@ rig:SetAttribute("Hits", rig:GetAttribute("Hits") .. parameter .. frame)
 fn live_module_sync_preserves_helpers_relinks_and_respects_undo() {
     use super::live::sync;
     use rbx_dom_weak::{types::Variant, ustr, InstanceBuilder};
-    let mut doc = studbench_core::doc::Document::new_place();
+    let mut doc = bloxstudio_core::doc::Document::new_place();
     let parent = doc
         .find_child(doc.dom.root_ref(), "ReplicatedStorage")
         .unwrap();
@@ -447,8 +447,8 @@ fn clip_module_escapes_strings_and_skips_unused_fragments() {
 #[test]
 fn clip_module_binds_real_animation_track_without_duplicate_listeners() {
     use rbx_dom_weak::InstanceBuilder;
-    use studbench_engine::runtime::{RunMode, World};
-    let mut doc = studbench_core::doc::Document::new_place();
+    use bloxstudio_engine::runtime::{RunMode, World};
+    let mut doc = bloxstudio_core::doc::Document::new_place();
     super::live::sync(&mut doc, &mut fragment_clip(), false).unwrap();
     let server = doc
         .find_child(doc.dom.root_ref(), "ServerScriptService")
@@ -500,7 +500,7 @@ print("bee-clip-bind-pass")
         server,
         InstanceBuilder::new("Script").with_property("Source", source.to_owned()),
     );
-    studbench_engine::globals_parity::show_internals(true);
+    bloxstudio_engine::globals_parity::show_internals(true);
     let rt = crate::studio_hooks::new_runtime().unwrap();
     rt.enter(World::new(doc, RunMode::Run));
     rt.bind_globals().unwrap();
@@ -517,7 +517,7 @@ print("bee-clip-bind-pass")
         rt.step(1. / 60.);
     }
     let output = rt.leave().output;
-    studbench_engine::globals_parity::show_internals(false);
+    bloxstudio_engine::globals_parity::show_internals(false);
     assert!(
         output.iter().any(|(_, s)| s.contains("bee-clip-bind-pass")),
         "{output:?}"
@@ -527,7 +527,7 @@ print("bee-clip-bind-pass")
 #[test]
 fn live_module_survives_place_round_trip() {
     use crate::anim_editor::serialization;
-    use studbench_core::doc::Document;
+    use bloxstudio_core::doc::Document;
     let mut doc = Document::new_place();
     let mut state = fragment_clip();
     let ws = doc.workspace().unwrap();
@@ -566,7 +566,7 @@ fn live_module_preview_uses_shared_locals_and_refreshes_source() {
     use crate::anim_editor::event_preview::Invocation;
     use rbx_dom_weak::InstanceBuilder;
     let context = egui::Context::default();
-    let mut app = crate::app::StudbenchApp::new_in(
+    let mut app = crate::app::BloxStudioApp::new_in(
         &context,
         None,
         None,
@@ -633,8 +633,8 @@ fn selected_inactive_keyframe_ghosts_respect_multi_tick_play_state_and_cap() {
         MAX_SELECTED_KEYFRAME_GHOSTS,
     };
     use rbx_dom_weak::{InstanceBuilder, WeakDom};
-    use studbench_core::doc::Document;
-    use studbench_core::math::Xform;
+    use bloxstudio_core::doc::Document;
+    use bloxstudio_core::math::Xform;
 
     let mut dom = WeakDom::new(InstanceBuilder::new("DataModel"));
     let ws = dom.insert(dom.root_ref(), InstanceBuilder::new("Workspace"));
@@ -790,8 +790,8 @@ fn exported_keyframe_sequence_matches_editor_preview_in_animator() {
         types::{Enum, Variant},
         InstanceBuilder,
     };
-    use studbench_core::doc::Document;
-    use studbench_engine::runtime::{RunMode, World};
+    use bloxstudio_core::doc::Document;
+    use bloxstudio_engine::runtime::{RunMode, World};
 
     let build_rig_doc = || {
         let mut doc = Document::new_place();
@@ -1051,7 +1051,7 @@ return table.concat(out, "|")
         .into_function()
         .unwrap();
     let th = rt.lua.create_thread(chunk).unwrap();
-    studbench_engine::runtime::security::set(&th, studbench_engine::runtime::security::PLUGIN_IDENT);
+    bloxstudio_engine::runtime::security::set(&th, bloxstudio_engine::runtime::security::PLUGIN_IDENT);
     let sampled_str: String = th.resume(()).expect("kfs_export_parity script failed");
     let _ = rt.leave();
 
@@ -1101,8 +1101,8 @@ fn clip_plus_curve_presets_and_retime_preserve_exported_curve_animation() {
         types::{Enum, Variant},
         InstanceBuilder,
     };
-    use studbench_core::doc::Document;
-    use studbench_engine::runtime::{RunMode, World};
+    use bloxstudio_core::doc::Document;
+    use bloxstudio_engine::runtime::{RunMode, World};
 
     let build_rig_doc = || {
         let mut doc = Document::new_place();
@@ -1247,7 +1247,7 @@ return table.concat(out, "|")
         .into_function()
         .unwrap();
     let th = rt.lua.create_thread(chunk).unwrap();
-    studbench_engine::runtime::security::set(&th, studbench_engine::runtime::security::PLUGIN_IDENT);
+    bloxstudio_engine::runtime::security::set(&th, bloxstudio_engine::runtime::security::PLUGIN_IDENT);
     let sampled_str: String = th.resume(()).expect("curve_export_parity script failed");
     let _ = rt.leave();
 
@@ -1307,8 +1307,8 @@ fn rig_model_all_modes_validate_and_undo_in_one_step() {
     };
     use rbx_dom_weak::types::{Variant, Vector3};
     use rbx_dom_weak::InstanceBuilder;
-    use studbench_core::doc::Document;
-    use studbench_core::math::{cf_inv, cf_mul};
+    use bloxstudio_core::doc::Document;
+    use bloxstudio_core::math::{cf_inv, cf_mul};
 
     let mut doc = Document::new_place();
     let ws = doc.workspace().unwrap();
@@ -1471,8 +1471,8 @@ fn animate_accessory_preserves_pose_handles_duplicates_and_reverts() {
     };
     use rbx_dom_weak::types::Variant;
     use rbx_dom_weak::InstanceBuilder;
-    use studbench_core::doc::Document;
-    use studbench_core::math::{cf_inv, cf_mul};
+    use bloxstudio_core::doc::Document;
+    use bloxstudio_core::math::{cf_inv, cf_mul};
 
     let mut doc = Document::new_place();
     let ws = doc.workspace().unwrap();
@@ -1595,8 +1595,8 @@ fn attach_external_model_custom_joint_cycles_and_real_animator_playback() {
     };
     use rbx_dom_weak::types::Variant;
     use rbx_dom_weak::InstanceBuilder;
-    use studbench_core::doc::Document;
-    use studbench_engine::runtime::{RunMode, World};
+    use bloxstudio_core::doc::Document;
+    use bloxstudio_engine::runtime::{RunMode, World};
 
     let mut doc = Document::new_place();
     let ws = doc.workspace().unwrap();
@@ -1716,7 +1716,7 @@ return string.format("%.4f,%.4f,%.4f", p.X, p.Y, p.Z)
         .into_function()
         .unwrap();
     let th = rt.lua.create_thread(chunk).unwrap();
-    studbench_engine::runtime::security::set(&th, studbench_engine::runtime::security::PLUGIN_IDENT);
+    bloxstudio_engine::runtime::security::set(&th, bloxstudio_engine::runtime::security::PLUGIN_IDENT);
     let pos_str: String = th.resume(()).expect("auto_rig_model_animator_playback failed");
     let _ = rt.leave();
     let coords: Vec<f32> = pos_str.split(',').map(|s| s.parse::<f32>().unwrap()).collect();
@@ -1729,8 +1729,8 @@ return string.format("%.4f,%.4f,%.4f", p.X, p.Y, p.Z)
 #[test]
 fn camera_path_uses_eased_time_and_survives_project_edits() {
     use super::BeeAnimatePlugin;
-    use studbench_core::doc::Document;
-    use studbench_render::camera::Camera;
+    use bloxstudio_core::doc::Document;
+    use bloxstudio_render::camera::Camera;
 
     let mut doc = Document::new_place();
     let mut bee = BeeAnimatePlugin::default();
@@ -1797,7 +1797,7 @@ fn camera_path_uses_eased_time_and_survives_project_edits() {
 fn camera_graph_midpoint_follows_drag_until_release() {
     use super::{camera_path::PathEditor, ui::BeeExtrasAction};
     use egui::{Event, PointerButton, Pos2, RawInput, Vec2};
-    use studbench_render::camera::Camera;
+    use bloxstudio_render::camera::Camera;
 
     let ctx = egui::Context::default();
     let mut fx = CameraFxState::default();
@@ -1870,8 +1870,8 @@ fn camera_monitor_stays_inside_the_visible_mobile_view() {
 fn mobile_rotation_handles_fit_in_the_exposed_scene() {
     use crate::anim_editor::{state::ToolMode, viewport_dragger::build_gizmo_handles};
     use egui::{pos2, vec2, Pos2, Rect};
-    use studbench_render::camera::Camera;
-    let _mode = studbench_core::studbench_settings::override_ui_mode_for_thread(Some(true), Some(true));
+    use bloxstudio_render::camera::Camera;
+    let _mode = bloxstudio_core::bloxstudio_settings::override_ui_mode_for_thread(Some(true), Some(true));
     let screen = Rect::from_min_size(Pos2::ZERO, vec2(320., 640.));
     let view = Rect::from_min_max(Pos2::ZERO, pos2(320., 260.));
     let mut cam = Camera::default();
@@ -1890,7 +1890,7 @@ fn mobile_rotation_handles_fit_in_the_exposed_scene() {
 #[test]
 fn camera_retime_past_last_key_and_decode_clean_trailing_curve_data() {
     use super::BeeAnimatePlugin;
-    use studbench_core::doc::Document;
+    use bloxstudio_core::doc::Document;
 
     let mut fx = CameraFxState::default();
     for tick in [0, 1200, 2400] {
@@ -1998,7 +1998,7 @@ fn mobile_monitor_rect_rejects_tiny_viewports_without_overflowing() {
     use egui::{vec2, Pos2, Rect};
 
     let _mode =
-        studbench_core::studbench_settings::override_ui_mode_for_thread(Some(true), Some(true));
+        bloxstudio_core::bloxstudio_settings::override_ui_mode_for_thread(Some(true), Some(true));
     for tiny in [
         vec2(90., 120.),
         vec2(100., 150.),
@@ -2030,13 +2030,13 @@ fn mobile_tool_pane_renders_tabs_and_scoped_poses() {
     };
     use crate::plugin_host::native::NativeHostCtx;
     use egui::RawInput;
-    use studbench_core::doc::Document;
-    use studbench_render::camera::Camera;
+    use bloxstudio_core::doc::Document;
+    use bloxstudio_render::camera::Camera;
 
     let _mode =
-        studbench_core::studbench_settings::override_ui_mode_for_thread(Some(true), Some(true));
+        bloxstudio_core::bloxstudio_settings::override_ui_mode_for_thread(Some(true), Some(true));
     let ctx = egui::Context::default();
-    studbench_engine::ti::install(&ctx);
+    bloxstudio_engine::ti::install(&ctx);
     let mut doc = Document::new_place();
     let mut cam = Camera::default();
     let mut requests = Vec::new();

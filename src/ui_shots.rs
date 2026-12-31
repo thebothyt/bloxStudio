@@ -1,4 +1,4 @@
-//! `--ui-shots DIR`: pictures of studbench's chrome for the side-by-side
+//! `--ui-shots DIR`: pictures of bloxstudio's chrome for the side-by-side
 //! comparison with Studio (checks/ui; tools/ui_compare.py makes the pairs):
 //! each ribbon tab, each menu opened by a click on its title, the Explorer,
 //! the test drop-down and the account menu. Each is DIR/<name>.png (the whole
@@ -27,29 +27,29 @@ enum Show {
     Editor(&'static str),
     /// The Terrain Editor panel with this tool picked.
     Terrain(crate::terrain_editor::Tool),
-    /// STUDBENCH_UI_SHOTS=plugins (src/plugin_host/ui_ribbon.rs): the
+    /// BLOXSTUDIO_UI_SHOTS=plugins (src/plugin_host/ui_ribbon.rs): the
     /// Plugins tab once its icons have loaded, a toolbar button's tooltip,
     /// an open PluginMenu:ShowAsync popup, Customize Shortcuts.
     PluginsTab,
     PluginTip,
     PluginPopup,
     Shortcuts,
-    /// STUDBENCH_UI_SHOTS=script_editor: upgraded script editor showcase.
+    /// BLOXSTUDIO_UI_SHOTS=script_editor: upgraded script editor showcase.
     ScriptDemo(&'static str),
-    /// STUDBENCH_UI_SHOTS=reupload_animations / reupload_animations_mobile.
+    /// BLOXSTUDIO_UI_SHOTS=reupload_animations / reupload_animations_mobile.
     ReuploadAnimations(bool),
-    /// STUDBENCH_UI_SHOTS=assistant_referral: AI Assistant tab with top popup (`false`)
+    /// BLOXSTUDIO_UI_SHOTS=assistant_referral: AI Assistant tab with top popup (`false`)
     /// and Providers & API keys area (`true`).
     AssistantReferral(bool),
-    /// STUDBENCH_UI_SHOTS=assistant_referral_mobile: Mobile UI AI Assistant drawer with
+    /// BLOXSTUDIO_UI_SHOTS=assistant_referral_mobile: Mobile UI AI Assistant drawer with
     /// top popup (`false`) and Providers & API keys area (`true`).
     AssistantReferralMobile(bool),
-    /// STUDBENCH_UI_SHOTS=assistant_referral_configured: Configured LowerInference card
+    /// BLOXSTUDIO_UI_SHOTS=assistant_referral_configured: Configured LowerInference card
     /// (top promo hidden) and clean overflow menu.
     AssistantReferralConfigured(bool),
-    /// STUDBENCH_UI_SHOTS=device_play / device_play_mobile: LAN Device Play states.
+    /// BLOXSTUDIO_UI_SHOTS=device_play / device_play_mobile: LAN Device Play states.
     DevicePlay(&'static str),
-    /// STUDBENCH_UI_SHOTS=bee_mobile: Clip Editor+ mobile contextual action strips.
+    /// BLOXSTUDIO_UI_SHOTS=bee_mobile: Clip Editor+ mobile contextual action strips.
     BeeMobile(bool, crate::bee_animate::ui::MobileStrip),
 }
 
@@ -61,13 +61,13 @@ pub struct UiShots {
     queue: Vec<Event>,
     asked: bool,
     rects: serde_json::Map<String, serde_json::Value>,
-    view_baseline: Option<(studbench_render::camera::Camera, Vec<rbx_dom_weak::types::Ref>)>,
+    view_baseline: Option<(bloxstudio_render::camera::Camera, Vec<rbx_dom_weak::types::Ref>)>,
     pub done: bool,
 }
 
 impl UiShots {
     pub fn new(dir: PathBuf) -> Self {
-        if std::env::var("STUDBENCH_UI_SHOTS").as_deref() == Ok("device_play") {
+        if std::env::var("BLOXSTUDIO_UI_SHOTS").as_deref() == Ok("device_play") {
             let _ = std::fs::create_dir_all(&dir);
             return UiShots {
                 dir,
@@ -92,7 +92,7 @@ impl UiShots {
                 done: false,
             };
         }
-        if std::env::var("STUDBENCH_UI_SHOTS").as_deref() == Ok("device_play_mobile") {
+        if std::env::var("BLOXSTUDIO_UI_SHOTS").as_deref() == Ok("device_play_mobile") {
             let _ = std::fs::create_dir_all(&dir);
             return UiShots {
                 dir,
@@ -113,7 +113,7 @@ impl UiShots {
                 done: false,
             };
         }
-        if std::env::var("STUDBENCH_UI_SHOTS").as_deref() == Ok("reupload_animations") {
+        if std::env::var("BLOXSTUDIO_UI_SHOTS").as_deref() == Ok("reupload_animations") {
             let _ = std::fs::create_dir_all(&dir);
             return UiShots {
                 dir,
@@ -127,7 +127,7 @@ impl UiShots {
                 done: false,
             };
         }
-        if std::env::var("STUDBENCH_UI_SHOTS").as_deref() == Ok("reupload_animations_mobile") {
+        if std::env::var("BLOXSTUDIO_UI_SHOTS").as_deref() == Ok("reupload_animations_mobile") {
             let _ = std::fs::create_dir_all(&dir);
             return UiShots {
                 dir,
@@ -141,7 +141,7 @@ impl UiShots {
                 done: false,
             };
         }
-        if std::env::var("STUDBENCH_UI_SHOTS").as_deref() == Ok("assistant_referral") {
+        if std::env::var("BLOXSTUDIO_UI_SHOTS").as_deref() == Ok("assistant_referral") {
             let _ = std::fs::create_dir_all(&dir);
             return UiShots {
                 dir,
@@ -158,7 +158,7 @@ impl UiShots {
                 done: false,
             };
         }
-        if std::env::var("STUDBENCH_UI_SHOTS").as_deref() == Ok("assistant_referral_mobile") {
+        if std::env::var("BLOXSTUDIO_UI_SHOTS").as_deref() == Ok("assistant_referral_mobile") {
             let _ = std::fs::create_dir_all(&dir);
             return UiShots {
                 dir,
@@ -175,7 +175,7 @@ impl UiShots {
                 done: false,
             };
         }
-        if std::env::var("STUDBENCH_UI_SHOTS").as_deref() == Ok("bee_mobile") {
+        if std::env::var("BLOXSTUDIO_UI_SHOTS").as_deref() == Ok("bee_mobile") {
             use crate::bee_animate::ui::MobileStrip;
             let _ = std::fs::create_dir_all(&dir);
             return UiShots {
@@ -198,7 +198,7 @@ impl UiShots {
                 done: false,
             };
         }
-        if std::env::var("STUDBENCH_UI_SHOTS").as_deref() == Ok("assistant_referral_configured") {
+        if std::env::var("BLOXSTUDIO_UI_SHOTS").as_deref() == Ok("assistant_referral_configured") {
             let _ = std::fs::create_dir_all(&dir);
             return UiShots {
                 dir,
@@ -215,11 +215,11 @@ impl UiShots {
                 done: false,
             };
         }
-        if std::env::var("STUDBENCH_UI_SHOTS").as_deref()==Ok("live") {
+        if std::env::var("BLOXSTUDIO_UI_SHOTS").as_deref()==Ok("live") {
             let _=std::fs::create_dir_all(&dir);
             return UiShots {dir,shots:vec![("live-collaborators".into(),Show::LiveCollaborators),("live-script-draft".into(),Show::LiveDraft)],i:0,t:0,queue:Vec::new(),asked:false,rects:Default::default(),view_baseline: None, done:false};
         }
-        if std::env::var("STUDBENCH_UI_SHOTS").as_deref() == Ok("views") {
+        if std::env::var("BLOXSTUDIO_UI_SHOTS").as_deref() == Ok("views") {
             let _ = std::fs::create_dir_all(&dir);
             let shots = [("top", glam::Vec3::Y), ("front", -glam::Vec3::Z),
                 ("right", glam::Vec3::X), ("bottom", -glam::Vec3::Y),
@@ -228,9 +228,9 @@ impl UiShots {
             return UiShots { dir, shots, i:0, t:0, queue:Vec::new(), asked:false,
                 rects:Default::default(), view_baseline:None, done:false };
         }
-        // STUDBENCH_UI_SHOTS=props: the Properties panel for the objects
+        // BLOXSTUDIO_UI_SHOTS=props: the Properties panel for the objects
         // Studio's were captured with (run with a tall --window).
-        if std::env::var("STUDBENCH_UI_SHOTS").as_deref() == Ok("props") {
+        if std::env::var("BLOXSTUDIO_UI_SHOTS").as_deref() == Ok("props") {
             let shots = ["Part", "Model", "Script", "ScreenGui", "Lighting"]
                 .into_iter()
                 .map(|n| (format!("props-{n}"), Show::Props(n)))
@@ -238,14 +238,14 @@ impl UiShots {
             let _ = std::fs::create_dir_all(&dir);
             return UiShots { dir, shots, i: 0, t: 0, queue: Vec::new(), asked: false, rects: Default::default(), view_baseline: None, done: false };
         }
-        // STUDBENCH_UI_SHOTS=editors: the Properties editors (round 18).
-        if std::env::var("STUDBENCH_UI_SHOTS").as_deref() == Ok("editors") {
+        // BLOXSTUDIO_UI_SHOTS=editors: the Properties editors (round 18).
+        if std::env::var("BLOXSTUDIO_UI_SHOTS").as_deref() == Ok("editors") {
             let _ = std::fs::create_dir_all(&dir);
             let shots = ["brickcolor", "color", "slider", "material-enum", "ribbon-material", "ribbon-color"].into_iter().map(|n| (format!("edit-{n}"), Show::Editor(n))).collect();
             return UiShots { dir, shots, i: 0, t: 0, queue: Vec::new(), asked: false, rects: Default::default(), view_baseline: None, done: false };
         }
-        // STUDBENCH_UI_SHOTS=terrain: the Terrain Editor with Draw, then Generate.
-        if std::env::var("STUDBENCH_UI_SHOTS").as_deref() == Ok("terrain") {
+        // BLOXSTUDIO_UI_SHOTS=terrain: the Terrain Editor with Draw, then Generate.
+        if std::env::var("BLOXSTUDIO_UI_SHOTS").as_deref() == Ok("terrain") {
             let _ = std::fs::create_dir_all(&dir);
             use crate::terrain_editor::Tool;
             let shots = [
@@ -268,8 +268,8 @@ impl UiShots {
                 .collect();
             return UiShots { dir, shots, i: 0, t: 0, queue: Vec::new(), asked: false, rects: Default::default(), view_baseline: None, done: false };
         }
-        // STUDBENCH_UI_SHOTS=plugins: plugin toolbars, menus, shortcuts.
-        if std::env::var("STUDBENCH_UI_SHOTS").as_deref() == Ok("plugins") {
+        // BLOXSTUDIO_UI_SHOTS=plugins: plugin toolbars, menus, shortcuts.
+        if std::env::var("BLOXSTUDIO_UI_SHOTS").as_deref() == Ok("plugins") {
             let _ = std::fs::create_dir_all(&dir);
             let shots = vec![
                 ("plugins-tab".to_string(), Show::PluginsTab),
@@ -280,14 +280,14 @@ impl UiShots {
             ];
             return UiShots { dir, shots, i: 0, t: 0, queue: Vec::new(), asked: false, rects: Default::default(), view_baseline: None, done: false };
         }
-        // STUDBENCH_UI_SHOTS=output: the Output after Studio's test script.
-        if std::env::var("STUDBENCH_UI_SHOTS").as_deref() == Ok("output") {
+        // BLOXSTUDIO_UI_SHOTS=output: the Output after Studio's test script.
+        if std::env::var("BLOXSTUDIO_UI_SHOTS").as_deref() == Ok("output") {
             let _ = std::fs::create_dir_all(&dir);
             let shots = vec![("output-run-ts".to_string(), Show::OutputRun)];
             return UiShots { dir, shots, i: 0, t: 0, queue: Vec::new(), asked: false, rects: Default::default(), view_baseline: None, done: false };
         }
-        // STUDBENCH_UI_SHOTS=script_editor: upgraded script editor showcase.
-        if std::env::var("STUDBENCH_UI_SHOTS").as_deref() == Ok("script_editor") {
+        // BLOXSTUDIO_UI_SHOTS=script_editor: upgraded script editor showcase.
+        if std::env::var("BLOXSTUDIO_UI_SHOTS").as_deref() == Ok("script_editor") {
             let _ = std::fs::create_dir_all(&dir);
             let shots = vec![
                 ("script-analysis".to_string(), Show::ScriptDemo("analysis")),
@@ -456,10 +456,10 @@ impl Editor {
             (0,Show::LiveCollaborators)=>self.cloud.live_collaborators_open=true,
             (0,Show::LiveDraft)=>{
                 self.cloud.live_collaborators_open=false;
-                let reference=self.game.doc.dom.descendants().find(|i|i.class.as_str()=="ModuleScript" && i.name=="studbench_script_probe" && self.game.doc.dom.get_by_ref(i.parent()).is_some_and(|p|p.name=="studbench_tc_test")).map(|i|i.referent());
+                let reference=self.game.doc.dom.descendants().find(|i|i.class.as_str()=="ModuleScript" && i.name=="bloxstudio_script_probe" && self.game.doc.dom.get_by_ref(i.parent()).is_some_and(|p|p.name=="bloxstudio_tc_test")).map(|i|i.referent());
                 if let Some(reference)=reference {
                     self.open_script.push(reference);
-                    self.game.doc.set_props("Test local script draft",vec![(reference,"Source".into(),rbx_dom_weak::types::Variant::String("-- studbench private draft UI probe\nreturn 6\n".into()))],None);
+                    self.game.doc.set_props("Test local script draft",vec![(reference,"Source".into(),rbx_dom_weak::types::Variant::String("-- bloxstudio private draft UI probe\nreturn 6\n".into()))],None);
                 } else {self.error("The marked live script UI probe is unavailable");}
             }
 
@@ -532,7 +532,7 @@ impl Editor {
             (0, Show::Shortcuts) => self.plugin_bar.shortcuts.open = true,
             (0, Show::PluginTip) => {
                 self.ui.tab = RibbonTab::Plugins;
-                std::env::set_var("STUDBENCH_PLUGIN_TIPS", "1");
+                std::env::set_var("BLOXSTUDIO_PLUGIN_TIPS", "1");
             }
             (2..=7, Show::PluginTip) => {
                 if let Some((_, r)) = self.plugin_bar.rects.first() {
@@ -550,7 +550,7 @@ impl Editor {
                     self.terrain_action("generate");
                     self.poll_terrain_job(true);
                     self.terrain_ed.selection = Some(crate::terrain_editor::RegionBox::from_studs([0.0, 16.0, 0.0], [40.0, 32.0, 32.0]));
-                    self.game.cam.mode = studbench_render::camera::CameraMode::Fly;
+                    self.game.cam.mode = bloxstudio_render::camera::CameraMode::Fly;
                     self.game.cam.basis = None;
                     self.game.cam.pos = glam::Vec3::new(50.0, 75.0, 90.0);
                     self.game.cam.focus = glam::Vec3::ZERO;
@@ -712,13 +712,13 @@ impl Editor {
                 self.assistant.settings_open = *settings_open;
             }
             (0, Show::AssistantReferralMobile(settings_open)) => {
-                studbench_core::studbench_settings::set_mobile_ui_session(true);
+                bloxstudio_core::bloxstudio_settings::set_mobile_ui_session(true);
                 self.mobile_ui.open_drawer = Some(crate::mobile_ui::MobileDrawer::Assistant);
                 self.assistant.lower_inference_promo_dismissed = false;
                 self.assistant.settings_open = *settings_open;
             }
             (3, Show::AssistantReferralMobile(settings_open)) => {
-                studbench_core::studbench_settings::set_mobile_ui_session(true);
+                bloxstudio_core::bloxstudio_settings::set_mobile_ui_session(true);
                 self.mobile_ui.open_drawer = Some(crate::mobile_ui::MobileDrawer::Assistant);
                 self.assistant.lower_inference_promo_dismissed = false;
                 self.assistant.settings_open = *settings_open;
@@ -742,7 +742,7 @@ impl Editor {
             }
             (0, Show::DevicePlay(which)) => {
                 let mobile = which.starts_with("mobile_");
-                studbench_core::studbench_settings::set_mobile_ui_session(mobile);
+                bloxstudio_core::bloxstudio_settings::set_mobile_ui_session(mobile);
                 let kind = which.strip_prefix("mobile_").unwrap_or(which);
                 let on_start = matches!(
                     kind,
@@ -790,7 +790,7 @@ impl Editor {
                 let _ = (ctx, kind);
             }
             (0, Show::BeeMobile(split, strip)) => {
-                studbench_core::studbench_settings::set_mobile_ui_session(true);
+                bloxstudio_core::bloxstudio_settings::set_mobile_ui_session(true);
                 self.start.visible = false;
                 if self.game.doc.selection.is_empty() {
                     self.character_action("block_rig");
@@ -844,7 +844,7 @@ impl Editor {
                 }
             }
             (3, Show::BeeMobile(split, strip)) => {
-                studbench_core::studbench_settings::set_mobile_ui_session(true);
+                bloxstudio_core::bloxstudio_settings::set_mobile_ui_session(true);
                 self.mobile_ui.open_drawer = Some(crate::mobile_ui::MobileDrawer::BeeAnimate);
                 self.mobile_ui.anim_split_view = *split;
                 if let Some(hosted) = self.plugins.native_mut().find_mut(crate::bee_animate::host::PLUGIN_ID) {
@@ -903,7 +903,7 @@ impl Editor {
             s.queue.push(Event::Key { key: egui::Key::Escape, physical_key: None, pressed: true, repeat: false, modifiers: Modifiers::NONE });
             s.queue.push(Event::Key { key: egui::Key::Escape, physical_key: None, pressed: false, repeat: false, modifiers: Modifiers::NONE });
             if matches!(show,Show::LiveDraft) {
-                let reference=self.game.doc.dom.descendants().find(|i|i.class.as_str()=="ModuleScript" && i.name=="studbench_script_probe" && self.game.doc.dom.get_by_ref(i.parent()).is_some_and(|p|p.name=="studbench_tc_test")).map(|i|i.referent());
+                let reference=self.game.doc.dom.descendants().find(|i|i.class.as_str()=="ModuleScript" && i.name=="bloxstudio_script_probe" && self.game.doc.dom.get_by_ref(i.parent()).is_some_and(|p|p.name=="bloxstudio_tc_test")).map(|i|i.referent());
                 if let Some(reference)=reference {self.discard_live_draft(reference);self.game.doc.mark_saved_at(self.game.doc.place_revision);}
             }
             s.i += 1;

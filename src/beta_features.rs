@@ -4,8 +4,8 @@ use egui::{
     pos2, vec2, Align2, Color32, FontId, Rect, RichText, Sense, Stroke, StrokeKind, Ui, UiBuilder,
     WidgetInfo, WidgetType,
 };
-use studbench_core::beta::{self, BetaFeatures, Feature, REGISTRY};
-use studbench_engine::theme;
+use bloxstudio_core::beta::{self, BetaFeatures, Feature, REGISTRY};
+use bloxstudio_engine::theme;
 use std::collections::HashSet;
 
 #[derive(Default)]
@@ -359,7 +359,7 @@ impl Dialog {
             )
             .on_hover_text(message);
         } else if restart {
-            label(ui, notice, "Restart Studbench to apply these changes.");
+            label(ui, notice, "Restart BloxStudio to apply these changes.");
         }
         let mut button = |x, title, fill, color| {
             let rect = Rect::from_min_size(pos2(x, bottom), vec2(98., 30.));

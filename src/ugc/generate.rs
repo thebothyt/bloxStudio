@@ -1,7 +1,7 @@
 //! Generate from the public Roblox creator template. All fitting is local.
 //! Only the template is downloaded. Nothing from the document is transmitted.
 use super::*;
-use studbench_core::{asset_import, assets, fbx, mech, mesh};
+use bloxstudio_core::{asset_import, assets, fbx, mech, mesh};
 use sha2::{Digest, Sha256};
 use std::{
     collections::HashMap,
@@ -39,13 +39,13 @@ fn templates() -> Result<&'static Templates, String> {
             .read_to_vec()
             .map_err(|e| e.to_string())?;
         if !verified(&b) {
-            return Err("Roblox changed the cage template. Check for a Studbench update.".into());
+            return Err("Roblox changed the cage template. Check for a BloxStudio update.".into());
         }
         let _ = crate::autosave::atomic_write_file(&path, &b);
         b
     };
     let file = "Body_Cage_Templates/Body_Cage_Template.fbx";
-    let fbx = studbench_core::studio_vfs::read_zip_entry(&bytes, file)?;
+    let fbx = bloxstudio_core::studio_vfs::read_zip_entry(&bytes, file)?;
     let t = fbx::import(&fbx)?
         .into_iter()
         .filter_map(|n| Some((n.name, n.mesh?)))

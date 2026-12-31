@@ -20,9 +20,9 @@ pub use wgpu;
 
 /// Low-level painting of [`egui`](https://github.com/emilk/egui) on [`wgpu`].
 mod renderer;
-/// studbench: textures made ahead of need (see the module).
+/// bloxstudio: textures made ahead of need (see the module).
 pub mod prewarm;
-/// studbench: shared GPU mipmap generator (render-pass polyphase box filter).
+/// bloxstudio: shared GPU mipmap generator (render-pass polyphase box filter).
 pub mod mipgen;
 
 mod setup;
@@ -254,7 +254,7 @@ impl RenderState {
                     }
                 }?;
 
-                // studbench: never fail to start because the preferred
+                // bloxstudio: never fail to start because the preferred
                 // adapter refused the device (a missing limit or feature on
                 // that backend): try the next one the selector picks from
                 // those not tried yet.
@@ -273,7 +273,7 @@ impl RenderState {
                     #[cfg(not(target_arch = "wasm32"))]
                     {
                         log::warn!(
-                            target: "studbench::gpu",
+                            target: "bloxstudio::gpu",
                             "{} refused the device ({err}); trying the next adapter",
                             adapter_info_summary(&adapter.get_info())
                         );

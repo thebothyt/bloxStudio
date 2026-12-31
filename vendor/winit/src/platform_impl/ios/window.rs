@@ -73,7 +73,7 @@ declare_class!(
     }
 );
 
-/// studbench: Under UIScene lifecycle (mandatory on iOS/iPadOS 27+ when linked
+/// bloxstudio: Under UIScene lifecycle (mandatory on iOS/iPadOS 27+ when linked
 /// against SDK 27+), UIWindows created with `initWithFrame:` without a
 /// `windowScene` are invisible. Find the connected foreground `UIWindowScene`
 /// when available.
@@ -234,11 +234,11 @@ impl Inner {
     }
 
     pub fn inner_size(&self) -> PhysicalSize<u32> {
-        // studbench: Return the full UIView / CAMetalLayer bounds rather than
+        // bloxstudio: Return the full UIView / CAMetalLayer bounds rather than
         // `safe_area_screen_space()`. Subtracting `safeAreaInsets` shrinks the
         // Metal swapchain relative to the full-bleed UIView, stretching squares
         // (e.g. Start Page thumbnails) and desyncing full-window touch points
-        // from egui coordinates; Studbench handles safe-area insets explicitly.
+        // from egui coordinates; BloxStudio handles safe-area insets explicitly.
         self.outer_size()
     }
 

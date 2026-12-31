@@ -3,7 +3,7 @@
 use std::{collections::HashMap, sync::LazyLock};
 
 use rbx_dom_weak::{types::Variant, Instance};
-use studbench_core::{
+use bloxstudio_core::{
     doc::{db, is_a, Document},
     math::Xform,
     project_values,

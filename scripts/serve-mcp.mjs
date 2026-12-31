@@ -18,7 +18,7 @@ server.on("upgrade", (req, socket, head) => {
 });
 const backlog = Math.max(511, Number(process.env.MCP_LISTEN_BACKLOG || 4096) || 4096);
 server.listen(Number(process.env.PORT || 8090), "127.0.0.1", backlog, () => {
-  console.log(`[studbench-mcp] listening on 127.0.0.1:${server.address().port} (backlog=${backlog})`);
+  console.log(`[bloxstudio-mcp] listening on 127.0.0.1:${server.address().port} (backlog=${backlog})`);
 });
 
 function shutdown() {

@@ -1,4 +1,4 @@
-//! `studbench --playtest-only place.rbxl`: one window straight into Play, with
+//! `bloxstudio --playtest-only place.rbxl`: one window straight into Play, with
 //! nothing of the editor. What it refuses, and (with no window) that Studio's
 //! shortcuts belong to the game and Leave ends the run.
 
@@ -31,7 +31,7 @@ struct Run {
 
 impl Run {
     fn new(name: &str) -> Self {
-        let dir = std::env::temp_dir().join(format!("studbench-playtest-only-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bloxstudio-playtest-only-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("place.rbxlx"), PLACE).unwrap();
@@ -42,9 +42,9 @@ impl Run {
         self.dir.join(name)
     }
 
-    /// Exit code and stderr of `studbench --playtest-only <args>`.
-    fn studbench(&self, args: &[&str]) -> (Option<i32>, String) {
-        let out = std::process::Command::new(env!("CARGO_BIN_EXE_studbench"))
+    /// Exit code and stderr of `bloxstudio --playtest-only <args>`.
+    fn bloxstudio(&self, args: &[&str]) -> (Option<i32>, String) {
+        let out = std::process::Command::new(env!("CARGO_BIN_EXE_bloxstudio"))
             .arg("--playtest-only")
             .args(args)
             .current_dir(&self.dir)
@@ -54,13 +54,13 @@ impl Run {
             .env("XDG_CACHE_HOME", self.file("cache"))
             .env("XDG_STATE_HOME", self.file("state"))
             // (the built-in menu's keys, whether or not Studio's scripts are here)
-            .env("STUDBENCH_CORE_SCRIPTS", "0")
-            .env("STUDBENCH_NO_SESSION", "1")
-            .env("STUDBENCH_NO_STUDIO_FETCH", "1")
+            .env("BLOXSTUDIO_CORE_SCRIPTS", "0")
+            .env("BLOXSTUDIO_NO_SESSION", "1")
+            .env("BLOXSTUDIO_NO_STUDIO_FETCH", "1")
             // (never a compositor of its own, --self-test included)
-            .env("STUDBENCH_HEADLESS_CHILD", "1")
+            .env("BLOXSTUDIO_HEADLESS_CHILD", "1")
             .output()
-            .expect("run studbench");
+            .expect("run bloxstudio");
         (out.status.code(), String::from_utf8_lossy(&out.stderr).into_owned())
     }
 
@@ -68,7 +68,7 @@ impl Run {
     fn play(&self, args: &[&str]) -> (serde_json::Value, Vec<String>) {
         let mut all = vec!["place.rbxlx", "--no-render", "--from-play", "--result", "result.json"];
         all.extend_from_slice(args);
-        let (code, err) = self.studbench(&all);
+        let (code, err) = self.bloxstudio(&all);
         assert_eq!(code, Some(0), "stderr: {err}");
         let text = std::fs::read_to_string(self.file("result.json")).expect("the run's result");
         let result: serde_json::Value = serde_json::from_str(&text).unwrap();
@@ -102,7 +102,7 @@ fn a_place_it_cannot_play_is_an_error() {
         (&["broken.rbxl", "--no-render"], "could not open broken.rbxl"),
     ];
     for (args, message) in cases {
-        let (code, err) = run.studbench(args);
+        let (code, err) = run.bloxstudio(args);
         assert_eq!(code, Some(2), "{args:?}: {err}");
         assert!(err.contains(message), "{args:?}: {err}");
     }
@@ -128,7 +128,7 @@ fn flags_for_another_mode_or_the_editor_are_an_error() {
         &["--play-connect", "localhost:1"],
     ];
     for flags in cases {
-        let (code, err) = run.studbench(&[&["place.rbxlx"], flags].concat());
+        let (code, err) = run.bloxstudio(&[&["place.rbxlx"], flags].concat());
         assert_eq!(code, Some(2), "{flags:?}: {err}");
         assert!(err.contains(&format!("not with {}", flags[0])), "{flags:?}: {err}");
     }
@@ -188,7 +188,7 @@ fn playtest_output_must_not_overwrite_the_input() {
     ];
     for flags in cases {
         let args = [&["place.rbxlx", "--no-render", "--from-play", "--seconds", "0.5"][..], flags].concat();
-        let (code, err) = run.studbench(&args);
+        let (code, err) = run.bloxstudio(&args);
         assert_eq!(std::fs::read_to_string(run.file("place.rbxlx")).unwrap(), PLACE);
         assert_eq!(code, Some(2), "{flags:?}: {err}");
         assert!(err.contains("would overwrite"), "{flags:?}: {err}");

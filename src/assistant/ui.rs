@@ -9,8 +9,8 @@ use egui::{
     Align, Color32, CornerRadius, FontFamily, FontId, Frame, Layout, Margin, Pos2, Rect, RichText,
     Sense, Stroke, StrokeKind, Vec2,
 };
-use studbench_account::assistant::AssistantMode;
-use studbench_engine::{theme, ti};
+use bloxstudio_account::assistant::AssistantMode;
+use bloxstudio_engine::{theme, ti};
 
 use crate::app::{Editor, Tab};
 use crate::mcp::tree;
@@ -2358,7 +2358,7 @@ impl Editor {
                         let storage_note = if cfg!(target_arch = "wasm32") {
                             "Stored locally in your browser (localStorage). Requests go directly to the provider API."
                         } else {
-                            "Stored locally in ~/.config/studbench/assistant_byok.json (0600 permissions)."
+                            "Stored locally in ~/.config/bloxstudio/assistant_byok.json (0600 permissions)."
                         };
                         ui.label(RichText::new(storage_note).size(10.5).color(text_faint()));
                     });
@@ -7329,11 +7329,11 @@ mod model_picker_tests {
     #[test]
     fn composer_controls_fit_narrow_and_wide_docks() {
         let ctx = egui::Context::default();
-        studbench_engine::theme::apply(&ctx);
+        bloxstudio_engine::theme::apply(&ctx);
         let mut harness = crate::app::Harness::test_empty();
         harness.no_plugins = true;
         harness.no_addons = true;
-        let mut app = crate::app::StudbenchApp::new_in(&ctx, None, None, None, harness, false);
+        let mut app = crate::app::BloxStudioApp::new_in(&ctx, None, None, None, harness, false);
         app.ed.assistant.byok.provider = AssistantProvider::OpenAI;
         app.ed.assistant.byok.openai_model = "a-very-long-model-name-for-testing".into();
         app.ed.assistant.auto_approve = true;
@@ -7396,13 +7396,13 @@ mod model_picker_tests {
 
     #[test]
     fn model_picker_stays_open_when_filter_focused_and_viewport_resizes_for_ime() {
-        let _mobile = studbench_core::studbench_settings::override_ui_mode_for_thread(Some(true), Some(true));
+        let _mobile = bloxstudio_core::bloxstudio_settings::override_ui_mode_for_thread(Some(true), Some(true));
         let ctx = egui::Context::default();
-        studbench_engine::theme::apply(&ctx);
+        bloxstudio_engine::theme::apply(&ctx);
         let mut harness = crate::app::Harness::test_empty();
         harness.no_plugins = true;
         harness.no_addons = true;
-        let mut app = crate::app::StudbenchApp::new_in(&ctx, None, None, None, harness, false);
+        let mut app = crate::app::BloxStudioApp::new_in(&ctx, None, None, None, harness, false);
         let ed = &mut app.ed;
 
         // Configure a BYOK provider so assistant_ui renders the composer and model picker.

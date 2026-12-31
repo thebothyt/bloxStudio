@@ -11,7 +11,7 @@ pub fn install() {
         // The plugin API domain (src/plugin_host/api.rs).
         crate::plugin_host::api::install_domain();
         crate::studio_settings::install_hooks();
-        studbench_core::telemetry::install_engine_tables(
+        bloxstudio_core::telemetry::install_engine_tables(
             crate::engine_tables::ENGINE_READS,
             crate::engine_tables::ENGINE_FIRES,
         );
@@ -28,8 +28,8 @@ pub fn new_runtime() -> Result<Runtime, String> {
 use std::collections::{HashMap, HashSet};
 
 use rbx_dom_weak::types::Ref;
-use studbench_core::{doc::Document, log::LogLine};
-use studbench_engine::{gui::GuiBox, runtime::{RunMode, Runtime, Side}};
+use bloxstudio_core::{doc::Document, log::LogLine};
+use bloxstudio_engine::{gui::GuiBox, runtime::{RunMode, Runtime, Side}};
 
 use crate::{
     app::{Editor, Harness},
@@ -59,9 +59,9 @@ impl GameHost for StudioGameHost<'_> {
 
     fn load_plugins(&mut self, runtime: &Runtime) {
         if let Some((args, _)) = &self.plugins.playtest {
-            if let Err(err) = studbench_engine::runtime::domains::testing::set_test_args(&runtime.lua, args) {
+            if let Err(err) = bloxstudio_engine::runtime::domains::testing::set_test_args(&runtime.lua, args) {
                 if let Some(mut world) = runtime.world_mut() {
-                    world.output.push((studbench_core::log::Level::Error, err.to_string()));
+                    world.output.push((bloxstudio_core::log::Level::Error, err.to_string()));
                 }
             }
         }
@@ -76,7 +76,7 @@ impl GameHost for StudioGameHost<'_> {
         crate::plugin_host::vm::pinned(lua)
     }
 
-    fn keep_play_layout(&self, old: &studbench_engine::gui::GuiLayoutMap, new: &mut studbench_engine::gui::GuiLayoutMap) {
+    fn keep_play_layout(&self, old: &bloxstudio_engine::gui::GuiLayoutMap, new: &mut bloxstudio_engine::gui::GuiLayoutMap) {
         crate::plugin_host::widgets_ui::keep_play_layout(old, new);
     }
 
@@ -88,7 +88,7 @@ impl GameHost for StudioGameHost<'_> {
         if self.harness.run.ends_on_end_test() {
             self.harness.run.end_value = Some(value);
         } else {
-            studbench_engine::runtime::domains::testing::report_test_run(&value, log);
+            bloxstudio_engine::runtime::domains::testing::report_test_run(&value, log);
         }
     }
 }
@@ -129,10 +129,10 @@ impl Editor {
         let teleport = self.game.teleport_to.as_ref().map(|t| t.place_id);
         let clear_output = teleport.is_none()
             && self.harness.plain()
-            && studbench_core::studbench_settings::studio_flag("Studio", "Clear Output On Start", true);
+            && bloxstudio_core::bloxstudio_settings::studio_flag("Studio", "Clear Output On Start", true);
         if let Some(place) = teleport {
             // Asset delivery answers for the place being played.
-            studbench_account::session::set_place_context(place);
+            bloxstudio_account::session::set_place_context(place);
         }
         let live_ids = self.live_team_create_ids().filter(|&(_, place)| teleport.is_none_or(|to| to == place));
         self.game.keep_game_settings = self.harness.keeps_game_settings();
@@ -142,7 +142,7 @@ impl Editor {
         // `scene.sync`, and `render_thread::wait()` viewport swaps.
         self.game.allow_multi_window = allow_multi_window_for(
             self.harness.run.no_ui,
-            studbench_core::studbench_settings::mobile_ui(),
+            bloxstudio_core::bloxstudio_settings::mobile_ui(),
         );
         // Deterministic editor self-tests inspect intermediate VM state.
         let threaded = self.game.use_gameplay_worker() && self.harness.selftest.is_none();
@@ -159,8 +159,8 @@ impl Editor {
                 .account
                 .refresh_avatar_if_stale(std::time::Duration::from_secs(15));
             #[cfg(not(target_arch = "wasm32"))]
-            if studbench_core::default_scripts::studio_dir().is_none() {
-                studbench_core::studio_content::spawn_background_install_if_missing();
+            if bloxstudio_core::default_scripts::studio_dir().is_none() {
+                bloxstudio_core::studio_content::spawn_background_install_if_missing();
             }
         }
         self.weld_place = None;
@@ -189,7 +189,7 @@ impl Editor {
             return;
         }
         let clear_output = self.harness.plain()
-            && studbench_core::studbench_settings::studio_flag("Studio", "Clear Output On Start", true);
+            && bloxstudio_core::bloxstudio_settings::studio_flag("Studio", "Clear Output On Start", true);
         let live_ids = self.live_team_create_ids();
         self.game.keep_game_settings = self.harness.keeps_game_settings();
         // Mobile UI only ever renders a single full-bleed viewport (`mobile_ui.rs`),
@@ -198,7 +198,7 @@ impl Editor {
         // `scene.sync`, and `render_thread::wait()` viewport swaps.
         self.game.allow_multi_window = allow_multi_window_for(
             self.harness.run.no_ui,
-            studbench_core::studbench_settings::mobile_ui(),
+            bloxstudio_core::bloxstudio_settings::mobile_ui(),
         );
         let threaded = self.game.use_gameplay_worker() && self.harness.selftest.is_none();
         let async_start = threaded && self.harness.plain() && self.game.fixed_dt.is_none();
@@ -329,12 +329,12 @@ impl Editor {
             .map(|o| o.place_id)
             .or_else(|| self.live_team_create_place())
         {
-            studbench_account::session::set_place_context(place);
+            bloxstudio_account::session::set_place_context(place);
         }
     }
 
     /// A play-testing teleport whose destination is ready: this session
-    /// ends and Play starts on the destination (studbench-player play_teleport.rs).
+    /// ends and Play starts on the destination (bloxstudio-player play_teleport.rs).
     fn teleport_tick(&mut self) {
         if !self.game.poll_teleport() {
             return;

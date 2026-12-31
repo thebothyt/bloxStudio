@@ -5,8 +5,8 @@ use std::path::{Path, PathBuf};
 
 use rbx_dom_weak::types::{Ref, Variant};
 use rbx_dom_weak::{ustr, InstanceBuilder};
-use studbench_core::time::{Duration, Instant};
-use studbench_engine::runtime::Side;
+use bloxstudio_core::time::{Duration, Instant};
+use bloxstudio_engine::runtime::Side;
 use serde_json::{json, Value as J};
 
 use super::server::ToolResult;
@@ -38,7 +38,7 @@ fn flag(a: &J, k: &str, d: bool) -> bool {
 pub(super) fn path_arg(a: &J, k: &str) -> R<PathBuf> {
     let p = PathBuf::from(req(a, k)?);
     if !p.is_absolute() {
-        return Err(format!("\"{k}\" must be an absolute path (studbench's working folder isn't the agent's)"));
+        return Err(format!("\"{k}\" must be an absolute path (bloxstudio's working folder isn't the agent's)"));
     }
     Ok(p)
 }
@@ -58,7 +58,7 @@ pub fn base64(bytes: &[u8]) -> String {
 }
 
 fn class_exists(class: &str) -> bool {
-    studbench_core::doc::db().classes.contains_key(class)
+    bloxstudio_core::doc::db().classes.contains_key(class)
 }
 
 /// How long a shot waits for the view to be drawn, then to load.
@@ -469,7 +469,7 @@ impl Editor {
     }
 
     fn mcp_get_bytecode(&self, a: &J) -> R<ToolResult> {
-        use studbench_engine::bytecode_dump::{self, BytecodeDumpOptions, NativeTarget};
+        use bloxstudio_engine::bytecode_dump::{self, BytecodeDumpOptions, NativeTarget};
 
         let (script_label, chunk_name, src) = if let Some(inline) = s(a, "source") {
             let label = s(a, "path").unwrap_or("<inline>").to_string();
@@ -673,7 +673,7 @@ impl Editor {
         let mut hits = Vec::new();
         let mut total = 0;
         for inst in doc.dom.descendants() {
-            if !studbench_core::doc::is_a(inst.class.as_str(), "LuaSourceContainer") {
+            if !bloxstudio_core::doc::is_a(inst.class.as_str(), "LuaSourceContainer") {
                 continue;
             }
             let Some(Variant::String(src)) = inst.properties.get(&ustr("Source")) else { continue };
@@ -742,7 +742,7 @@ impl Editor {
             None => {
                 #[cfg(target_arch = "wasm32")]
                 {
-                    return Err("Edit-mode Luau eval isn't available in Studbench Web yet. Use set_properties / set_source / create_instance in edit mode, or start play and pass target \"server\" or \"client\".".into());
+                    return Err("Edit-mode Luau eval isn't available in BloxStudio Web yet. Use set_properties / set_source / create_instance in edit mode, or start play and pass target \"server\" or \"client\".".into());
                 }
                 #[cfg(not(target_arch = "wasm32"))]
                 {
@@ -752,18 +752,18 @@ impl Editor {
                     if self.place_loading() {
                         return Err("A place is still loading; try again when it has opened.".into());
                     }
-                    let identity = studbench_engine::runtime::security::COMMAND;
+                    let identity = bloxstudio_engine::runtime::security::COMMAND;
                     self.edit_audio_tick();
                     let ea_len = self.game.edit_audio.lengths.clone();
                     let sync_done = self.plugins.with_edit_vm(&mut self.game.doc, |rt| -> R<Option<J>> {
-                        if let Ok(mut w) = studbench_engine::runtime::world(&rt.lua) {
+                        if let Ok(mut w) = bloxstudio_engine::runtime::world(&rt.lua) {
                             for (&r, &len) in &ea_len {
                                 w.input.sound_len.insert(r, len);
                             }
                         }
-                        studbench_player::luau_eval::start(&rt.lua, &code, id, identity)?;
+                        bloxstudio_player::luau_eval::start(&rt.lua, &code, id, identity)?;
                         rt.dispatch();
-                        Ok(studbench_player::luau_eval::poll(&rt.lua, id))
+                        Ok(bloxstudio_player::luau_eval::poll(&rt.lua, id))
                     })??;
                     self.edit_audio_tick();
                     if sync_done.is_some() {
@@ -791,7 +791,7 @@ impl Editor {
             None => {
                 #[cfg(not(target_arch = "wasm32"))]
                 {
-                    match self.plugins.with_edit_vm(&mut self.game.doc, |rt| studbench_player::luau_eval::poll(&rt.lua, id)) {
+                    match self.plugins.with_edit_vm(&mut self.game.doc, |rt| bloxstudio_player::luau_eval::poll(&rt.lua, id)) {
                         Ok(r) => r,
                         Err(e) => Some(json!({ "ok": false, "error": e })),
                     }
@@ -821,7 +821,7 @@ impl Editor {
                 },
                 "Parent" => errors.push("Parent: use move_instance".into()),
                 "ClassName" => errors.push("ClassName can't change".into()),
-                _ => match studbench_core::project_values::resolve(class, k, v) {
+                _ => match bloxstudio_core::project_values::resolve(class, k, v) {
                     Ok(x) => out.push(x),
                     Err(e) => errors.push(format!("{k}: {e}")),
                 },
@@ -850,7 +850,7 @@ impl Editor {
                     cur.remove(k.as_str());
                     continue;
                 }
-                match studbench_core::project_values::resolve(&class, "Attributes", &json!({ "Attributes": { k.clone(): v } })) {
+                match bloxstudio_core::project_values::resolve(&class, "Attributes", &json!({ "Attributes": { k.clone(): v } })) {
                     Ok((_, Variant::Attributes(one))) => {
                         if let Some(x) = one.get(k.as_str()) {
                             cur.insert(k.clone(), x.clone());
@@ -901,7 +901,7 @@ impl Editor {
         let r = self.mcp_resolve(req(a, "path")?)?;
         let src = req(a, "source")?.to_string();
         let class = self.game.doc.class_of(r).ok_or("gone")?;
-        if !studbench_core::doc::is_a(class.as_str(), "LuaSourceContainer") {
+        if !bloxstudio_core::doc::is_a(class.as_str(), "LuaSourceContainer") {
             return Err(format!("{} is a {class}, not a script", tree::path(&self.game.doc, r)));
         }
         let lines = src.lines().count();
@@ -988,7 +988,7 @@ impl Editor {
                 return Err("Nothing was moved: services and the DataModel stay where they are".into());
             }
             if self.game.doc.dom.get_by_ref(r).map(|i| i.parent()) != Some(p) && self.game.doc.reparent(&[r], p) == 0 {
-                return Err("Nothing was moved: studbench refused that parent".into());
+                return Err("Nothing was moved: bloxstudio refused that parent".into());
             }
         }
         if let Some(n) = name {
@@ -1005,7 +1005,7 @@ impl Editor {
             None => self.game.doc.workspace().ok_or("no Workspace")?,
         };
         let bytes = std::fs::read(&file).map_err(|e| format!("{}: {e}", file.display()))?;
-        studbench_core::doc::Document::decode(&bytes).map_err(|e| format!("{}: {e}", file.display()))?;
+        bloxstudio_core::doc::Document::decode(&bytes).map_err(|e| format!("{}: {e}", file.display()))?;
         let refs = self.game.doc.paste(&bytes, parent, "Insert model (MCP)");
         Ok(ToolResult::json(&json!({ "inserted": refs.iter().map(|r| tree::path(&self.game.doc, *r)).collect::<Vec<_>>() })))
     }
@@ -1025,7 +1025,7 @@ impl Editor {
         report["dry_run"] = json!(dry);
         if !dry {
             let (made, set, gone) = project_apply::apply(&mut self.game.doc, plan)?;
-            for r in self.game.doc.dom.descendants().filter(|i| studbench_core::doc::is_a(i.class.as_str(), "LuaSourceContainer")).map(|i| i.referent()).collect::<Vec<_>>() {
+            for r in self.game.doc.dom.descendants().filter(|i| bloxstudio_core::doc::is_a(i.class.as_str(), "LuaSourceContainer")).map(|i| i.referent()).collect::<Vec<_>>() {
                 if let (Some(buf), Some(Variant::String(src))) = (self.scripts.bufs.get_mut(&r), self.game.doc.prop(r, "Source")) {
                     buf.text = src;
                 }
@@ -1191,7 +1191,7 @@ impl Editor {
         // As the Stop button: BindToClose callbacks get up to the shutdown
         // deadline (30 s) before the session ends; past it, mcp_timeout ends it.
         self.request_stop();
-        Ok(Step::Wait(Op::Play { want: false }, studbench_player::game::Game::CLOSE_DEADLINE + Duration::from_secs(5)))
+        Ok(Step::Wait(Op::Play { want: false }, bloxstudio_player::game::Game::CLOSE_DEADLINE + Duration::from_secs(5)))
     }
 
     /// Stops a Play that hasn't begun: still starting, or held until the
@@ -1230,7 +1230,7 @@ impl Editor {
         /// Session seconds; an estimate, the join itself takes under 0.2.
         const JOIN_LIMIT_S: f64 = 10.0;
         self.game.play.as_ref().is_some_and(|p| {
-            p.mode != studbench_engine::runtime::RunMode::Play
+            p.mode != bloxstudio_engine::runtime::RunMode::Play
                 || p.multi_client
                 || !self.game.play_shows_client
                 || self.game.focused_play_client().is_some()
@@ -1258,7 +1258,7 @@ impl Editor {
             let at = now + num(st, "at").unwrap_or(0.0).max(0.0) as f32;
             let bad = |what: &str| format!("Nothing was sent. step {}: {what}", i + 1);
             if let Some(k) = s(st, "key") {
-                let (key, mods) = studbench_player::run_harness::parse_harness_key(k).ok_or_else(|| bad(&format!("{k:?} isn't a key name (egui names: A, Space, Enter, ArrowUp, F1, ctrl+a…)")))?;
+                let (key, mods) = bloxstudio_player::run_harness::parse_harness_key(k).ok_or_else(|| bad(&format!("{k:?} isn't a key name (egui names: A, Space, Enter, ArrowUp, F1, ctrl+a…)")))?;
                 match num(st, "hold") {
                     Some(h) if h > 0.0 => {
                         out.push((at, H::KeyState(key, mods, true)));
@@ -1357,7 +1357,7 @@ impl Editor {
                 return false;
             }
             let dir = d / len;
-            let ray = studbench_core::math::Ray { origin: from, dir };
+            let ray = bloxstudio_core::math::Ray { origin: from, dir };
             let mut blocked = false;
             self.game.scene.raycast_candidates(from, dir, len - 0.5, |_i, sp, max_t| {
                 if blocked || own.contains(&sp.r) || sp.draw.alpha <= 0.02 {
@@ -1380,9 +1380,9 @@ impl Editor {
             let mut t = start;
             while t < len - 1.0 {
                 let p = from + dir * t;
-                let c = (p / studbench_core::terrain::VOXEL).floor();
+                let c = (p / bloxstudio_core::terrain::VOXEL).floor();
                 let (m, occ) = v.get(c.x as i32, c.y as i32, c.z as i32);
-                if m != 0 && !studbench_core::terrain::is_water(m) && occ > 0.5 {
+                if m != 0 && !bloxstudio_core::terrain::is_water(m) && occ > 0.5 {
                     return true;
                 }
                 t += 2.0;
@@ -1542,7 +1542,7 @@ impl Editor {
             self.stop_play();
         }
         self.cloud.open_error = None;
-        studbench_account::session::set_place_context(place);
+        bloxstudio_account::session::set_place_context(place);
         self.perform_open_cloud(place, a.get("version").and_then(|v| v.as_u64()), flag(a, "local_copy", false));
         Ok(Step::Wait(Op::Load { live: false, frames: 0 }, Duration::from_secs(300)))
     }
@@ -1553,7 +1553,7 @@ impl Editor {
         let read_only = a
             .get("read_only")
             .and_then(|v| v.as_bool())
-            .unwrap_or_else(studbench_core::studbench_settings::team_create_read_only);
+            .unwrap_or_else(bloxstudio_core::bloxstudio_settings::team_create_read_only);
         if self.live_team_create_ids() == Some((universe, place)) && self.live_team_create_read_only() == read_only {
             return Ok(Step::Done(ToolResult::text("Already in that Team Create session")));
         }
@@ -1626,7 +1626,7 @@ impl Editor {
             Some(v) => Some(v.as_u64().ok_or("expected_price must be a non-negative integer")?),
         };
         let resolve_image_id = flag(a, "resolve_image_id", true);
-        let (session, user_id) = if std::env::var_os("STUDBENCH_NO_SESSION").is_some() {
+        let (session, user_id) = if std::env::var_os("BLOXSTUDIO_NO_SESSION").is_some() {
             None
         } else {
             self.game
@@ -1646,7 +1646,7 @@ impl Editor {
         };
         let (tx, rx) = std::sync::mpsc::channel();
         std::thread::Builder::new()
-            .name("studbench-mcp-upload".into())
+            .name("bloxstudio-mcp-upload".into())
             .spawn(move || {
                 let res = super::upload_source::upload(
                     &session,
@@ -1685,7 +1685,7 @@ impl Editor {
             None | Some(J::Null) => None,
             Some(_) => Some(path_arg(a, "manifest_path")?),
         };
-        let (session, user_id) = if std::env::var_os("STUDBENCH_NO_SESSION").is_some() {
+        let (session, user_id) = if std::env::var_os("BLOXSTUDIO_NO_SESSION").is_some() {
             None
         } else {
             self.game
@@ -1699,7 +1699,7 @@ impl Editor {
         let timeout_secs = (total as u64 * 15).clamp(180, 1140);
         let (tx, rx) = std::sync::mpsc::channel();
         std::thread::Builder::new()
-            .name("studbench-mcp-upload-batch".into())
+            .name("bloxstudio-mcp-upload-batch".into())
             .spawn(move || {
                 use std::sync::atomic::{AtomicUsize, Ordering};
                 use std::sync::{Arc, Mutex};
@@ -1709,7 +1709,7 @@ impl Editor {
                     Arc::new(Mutex::new((0..total).map(|_| None).collect()));
                 let jobs = Arc::new(jobs);
 
-                let run_one = |sess: &studbench_account::session::Session, idx: usize| -> BatchUploadEntry {
+                let run_one = |sess: &bloxstudio_account::session::Session, idx: usize| -> BatchUploadEntry {
                     let (item, asset_id) = &jobs[idx];
                     let t0 = Instant::now();
                     let result = super::upload_source::upload(
@@ -1751,7 +1751,7 @@ impl Editor {
                     let jobs = jobs.clone();
                     let slots = slots.clone();
                     let next = next.clone();
-                    let builder = std::thread::Builder::new().name(format!("studbench-mcp-up-{w}"));
+                    let builder = std::thread::Builder::new().name(format!("bloxstudio-mcp-up-{w}"));
                     if let Ok(h) = builder.spawn(move || loop {
                         let idx = next.fetch_add(1, Ordering::Relaxed);
                         if idx >= jobs.len() {
@@ -1824,33 +1824,33 @@ impl Editor {
             Some(_) => Some(path_arg(a, "save_path")?),
         };
 
-        let prev_cfg = studbench_core::profiler::config();
-        let was_paused = studbench_core::profiler::status().paused;
-        let prev_script_live = studbench_engine::script_profiler::live();
-        let prev_script_recording = studbench_engine::script_profiler::recording();
-        let prev_script_exact = studbench_engine::script_profiler::exact();
-        let prev_sample_hz = studbench_engine::script_profiler::sample_hz();
+        let prev_cfg = bloxstudio_core::profiler::config();
+        let was_paused = bloxstudio_core::profiler::status().paused;
+        let prev_script_live = bloxstudio_engine::script_profiler::live();
+        let prev_script_recording = bloxstudio_engine::script_profiler::recording();
+        let prev_script_exact = bloxstudio_engine::script_profiler::exact();
+        let prev_sample_hz = bloxstudio_engine::script_profiler::sample_hz();
 
         let mut cfg = prev_cfg.clone();
         cfg.history_secs = cfg.history_secs.max(seconds as f32 + 2.0);
         cfg.instr_mode = instr;
         cfg.gpu_timing = gpu;
-        studbench_core::profiler::set_context(&format!("{} · {}", self.mcp_mode(), self.game.doc.title));
-        studbench_core::profiler::set_config(cfg);
-        studbench_core::profiler::enable();
-        studbench_core::profiler::resume();
-        studbench_core::profiler::clear();
+        bloxstudio_core::profiler::set_context(&format!("{} · {}", self.mcp_mode(), self.game.doc.title));
+        bloxstudio_core::profiler::set_config(cfg);
+        bloxstudio_core::profiler::enable();
+        bloxstudio_core::profiler::resume();
+        bloxstudio_core::profiler::clear();
 
         if capture_scripts {
             if let Some(hz) = sample_hz {
-                studbench_engine::script_profiler::set_sample_hz(hz);
+                bloxstudio_engine::script_profiler::set_sample_hz(hz);
             }
             if exact {
-                studbench_engine::script_profiler::set_exact(true);
-                studbench_engine::script_profiler::clear_recording();
+                bloxstudio_engine::script_profiler::set_exact(true);
+                bloxstudio_engine::script_profiler::clear_recording();
             } else {
-                studbench_engine::script_profiler::set_exact(false);
-                studbench_engine::script_profiler::start_recording(true);
+                bloxstudio_engine::script_profiler::set_exact(false);
+                bloxstudio_engine::script_profiler::start_recording(true);
             }
         }
 
@@ -2209,10 +2209,10 @@ impl Editor {
                 if started.elapsed() < *duration {
                     return None;
                 }
-                studbench_core::profiler::pause();
-                let mut cap = studbench_core::profiler::snapshot();
+                bloxstudio_core::profiler::pause();
+                let mut cap = bloxstudio_core::profiler::snapshot();
                 if *capture_scripts && !cap.extensions.contains_key("scripts") {
-                    let snap = studbench_engine::script_profiler::snapshot();
+                    let snap = bloxstudio_engine::script_profiler::snapshot();
                     if !snap.scripts.is_empty() || snap.samples > 0 {
                         cap.extensions.insert("scripts".into(), snap.to_json());
                     }
@@ -2225,11 +2225,11 @@ impl Editor {
                             return Some(ToolResult::error(format!("{}: {e}", dir.display())));
                         }
                     }
-                    if let Err(e) = studbench_core::profiler::export::save(&cap, p) {
+                    if let Err(e) = bloxstudio_core::profiler::export::save(&cap, p) {
                         return Some(ToolResult::error(format!("{}: {e}", p.display())));
                     }
                 }
-                let mut report = studbench_core::profiler::report::report_json(&cap, *top, *spikes);
+                let mut report = bloxstudio_core::profiler::report::report_json(&cap, *top, *spikes);
                 #[cfg(not(target_arch = "wasm32"))]
                 if let Some(p) = save_path.as_deref() {
                     report["saved_to"] = json!(p.display().to_string());
@@ -2241,13 +2241,13 @@ impl Editor {
             Op::PixelInspect { uv, include_shader_probe, requested, start_seq } => {
                 if self.app_suspended {
                     return Some(ToolResult::error(
-                        "inspect_pixel is unavailable while Studbench is in the background",
+                        "inspect_pixel is unavailable while BloxStudio is in the background",
                     ));
                 }
                 if !*requested {
                     *requested = true;
-                    studbench_core::profiler::pixel_inspect::request_pick(
-                        studbench_core::profiler::pixel_inspect::PixelPickRequest {
+                    bloxstudio_core::profiler::pixel_inspect::request_pick(
+                        bloxstudio_core::profiler::pixel_inspect::PixelPickRequest {
                             uv: *uv,
                             include_shader_probe: *include_shader_probe,
                         },
@@ -2255,7 +2255,7 @@ impl Editor {
                     ctx.request_repaint();
                     return None;
                 }
-                if let Some(res) = studbench_core::profiler::pixel_inspect::latest_result() {
+                if let Some(res) = bloxstudio_core::profiler::pixel_inspect::latest_result() {
                     if res.seq > *start_seq {
                         return Some(ToolResult::json(&json!(res)));
                     }
@@ -2273,7 +2273,7 @@ impl Editor {
                     None => {
                         #[cfg(not(target_arch = "wasm32"))]
                         {
-                            let _ = self.plugins.with_edit_vm(&mut self.game.doc, |rt| studbench_player::luau_eval::forget(&rt.lua, *id));
+                            let _ = self.plugins.with_edit_vm(&mut self.game.doc, |rt| bloxstudio_player::luau_eval::forget(&rt.lua, *id));
                             self.game.doc.commit_pending_script_changes("Run Luau (MCP)");
                         }
                     }
@@ -2281,19 +2281,19 @@ impl Editor {
                     Some(_) => {}
                 }
                 let output = self.mcp.output.text_since(*out_from, 200);
-                let mut r = ToolResult::json(&json!({ "error": "still running at the timeout; it keeps running in studbench, its return values are dropped", "output": output }));
+                let mut r = ToolResult::json(&json!({ "error": "still running at the timeout; it keeps running in bloxstudio, its return values are dropped", "output": output }));
                 r.is_error = true;
                 r
             }
             #[cfg(not(target_arch = "wasm32"))]
             Op::ShotPath { next, poses, dir, .. } => ToolResult::error(format!("shot_path ran out of time after {next} of {} frames (saved in {})", poses.len(), dir.display())),
             Op::Shot { .. } => ToolResult::error(if self.app_suspended {
-                "The screenshot didn't come back because Studbench is in the background; bring Studbench to the foreground and retry"
+                "The screenshot didn't come back because BloxStudio is in the background; bring BloxStudio to the foreground and retry"
             } else {
                 "The screenshot didn't come back"
             }),
             Op::Record(_) => ToolResult::error(if self.app_suspended {
-                "The recording stopped because Studbench is in the background; bring Studbench to the foreground and retry"
+                "The recording stopped because BloxStudio is in the background; bring BloxStudio to the foreground and retry"
             } else {
                 "The recording didn't finish in time"
             }),
@@ -2325,7 +2325,7 @@ impl Editor {
             Op::BgJson { label, .. } => ToolResult::error(format!("{label} timed out")),
             Op::Profile { .. } => ToolResult::error("Profile capture timed out"),
             Op::PixelInspect { .. } => ToolResult::error(if self.app_suspended {
-                "Pixel inspect timed out because Studbench is in the background"
+                "Pixel inspect timed out because BloxStudio is in the background"
             } else {
                 "Pixel inspect timed out waiting for the viewport frame"
             }),
@@ -2335,7 +2335,7 @@ impl Editor {
     /// The client in front in Play when each has a view of its own (a tab or
     /// a window): the focused one, or the one shown in place of the server
     /// while the window itself has no focus.
-    pub(super) fn mcp_front_client(&self) -> Option<&studbench_player::play::ClientWindowState> {
+    pub(super) fn mcp_front_client(&self) -> Option<&bloxstudio_player::play::ClientWindowState> {
         let play = self.game.play.as_ref().filter(|p| p.multi_window)?;
         let shown = || self.ui.play_client_main_drawn.first().copied().filter(|_| !self.ui.play_server_drawn);
         play.client_windows.get(self.game.focused_play_client().or_else(shown)?)
@@ -2372,7 +2372,7 @@ impl Editor {
     /// Reads the view in front, as last drawn, with `read`.
     pub(crate) fn mcp_read_view<T>(
         &mut self,
-        read: impl FnOnce(&studbench_render::render::Renderer, &egui_wgpu::RenderState) -> Option<T>,
+        read: impl FnOnce(&bloxstudio_render::render::Renderer, &egui_wgpu::RenderState) -> Option<T>,
     ) -> Option<T> {
         let slot = self.mcp_front_client().map(|c| c.client_id);
         let (r, rs) = self.game.renderer.as_mut().zip(self.game.render_state.as_ref())?;
@@ -2380,7 +2380,7 @@ impl Editor {
         // A client's picture is in its own slot, the main one being the server's.
         r.extra_viewport_size(slot)?;
         // (the frame's commands are submitted before its buffers are swapped)
-        studbench_render::render_thread::wait();
+        bloxstudio_render::render_thread::wait();
         r.begin_extra_viewport(&rs.device, slot);
         let out = read(r, rs);
         r.end_extra_viewport(slot);
@@ -2405,7 +2405,7 @@ impl Editor {
 
     fn mcp_inspect_pixel(&mut self, a: &J) -> R<Step> {
         if self.app_suspended {
-            return Err("Studbench is in the background; bring it to the foreground and retry".into());
+            return Err("BloxStudio is in the background; bring it to the foreground and retry".into());
         }
         let disp = self
             .game
@@ -2426,7 +2426,7 @@ impl Editor {
             .get("include_shader_probe")
             .and_then(|v| v.as_bool())
             .unwrap_or(true);
-        let start_seq = studbench_core::profiler::pixel_inspect::latest_result()
+        let start_seq = bloxstudio_core::profiler::pixel_inspect::latest_result()
             .map_or(0, |r| r.seq);
         Ok(Step::Wait(
             Op::PixelInspect {
@@ -2446,7 +2446,7 @@ impl Editor {
             && self.game.draw_cache.waiting.is_empty()
             && !self.game.draw_cache.has_deferred()
             && !self.mcp_client_loading()
-            && studbench_core::assets::content_queue_size() == 0
+            && bloxstudio_core::assets::content_queue_size() == 0
             && !self.game.assets.busy()
             && !self.game.textures.decoding()
             && !self.game.materials_busy()
@@ -2614,9 +2614,9 @@ fn profile_diff(a: &J) -> R<ToolResult> {
     let before = path_arg(a, "before")?;
     let after = path_arg(a, "after")?;
     let top = num(a, "top").unwrap_or(25.0).clamp(1.0, 200.0) as usize;
-    let ca = studbench_core::profiler::export::open(&before).map_err(|e| format!("{}: {e}", before.display()))?;
-    let cb = studbench_core::profiler::export::open(&after).map_err(|e| format!("{}: {e}", after.display()))?;
-    Ok(ToolResult::json(&studbench_core::profiler::report::diff_json(&ca, &cb, top)))
+    let ca = bloxstudio_core::profiler::export::open(&before).map_err(|e| format!("{}: {e}", before.display()))?;
+    let cb = bloxstudio_core::profiler::export::open(&after).map_err(|e| format!("{}: {e}", after.display()))?;
+    Ok(ToolResult::json(&bloxstudio_core::profiler::report::diff_json(&ca, &cb, top)))
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -2806,13 +2806,13 @@ mod tests {
 
     #[test]
     fn profile_diff_compares_saved_rsprof_captures() {
-        let dir = std::env::temp_dir().join(format!("studbench-mcp-prof-diff-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bloxstudio-mcp-prof-diff-{}", std::process::id()));
         let _ = std::fs::create_dir_all(&dir);
         let a_path = dir.join("a.rsprof");
         let b_path = dir.join("b.rsprof");
-        let cap = studbench_core::profiler::Capture::new();
-        studbench_core::profiler::export::save(&cap, &a_path).unwrap();
-        studbench_core::profiler::export::save(&cap, &b_path).unwrap();
+        let cap = bloxstudio_core::profiler::Capture::new();
+        bloxstudio_core::profiler::export::save(&cap, &a_path).unwrap();
+        bloxstudio_core::profiler::export::save(&cap, &b_path).unwrap();
 
         let res = super::profile_diff(&json!({
             "before": a_path.display().to_string(),
@@ -2823,23 +2823,23 @@ mod tests {
         assert!(!res.is_error);
         let text = res.summary();
         let v: serde_json::Value = serde_json::from_str(&text).unwrap();
-        assert_eq!(v["schema"].as_str(), Some("studbench-profile-diff/1"));
+        assert_eq!(v["schema"].as_str(), Some("bloxstudio-profile-diff/1"));
         let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
     fn profile_guard_restores_profiler_on_drop() {
-        let prev_cfg = studbench_core::profiler::config();
-        let was_enabled = studbench_core::profiler::is_enabled();
-        let was_paused = studbench_core::profiler::status().paused;
-        let prev_live = studbench_engine::script_profiler::live();
-        let prev_rec = studbench_engine::script_profiler::recording();
-        let prev_exact = studbench_engine::script_profiler::exact();
-        let prev_hz = studbench_engine::script_profiler::sample_hz();
+        let prev_cfg = bloxstudio_core::profiler::config();
+        let was_enabled = bloxstudio_core::profiler::is_enabled();
+        let was_paused = bloxstudio_core::profiler::status().paused;
+        let prev_live = bloxstudio_engine::script_profiler::live();
+        let prev_rec = bloxstudio_engine::script_profiler::recording();
+        let prev_exact = bloxstudio_engine::script_profiler::exact();
+        let prev_hz = bloxstudio_engine::script_profiler::sample_hz();
 
-        studbench_core::profiler::enable();
-        studbench_engine::script_profiler::set_sample_hz(500);
-        studbench_engine::script_profiler::start_recording(true);
+        bloxstudio_core::profiler::enable();
+        bloxstudio_engine::script_profiler::set_sample_hz(500);
+        bloxstudio_engine::script_profiler::start_recording(true);
         {
             let _guard = super::ProfileGuard::new(
                 prev_cfg.clone(),
@@ -2850,19 +2850,19 @@ mod tests {
                 prev_exact,
                 prev_hz,
             );
-            assert!(studbench_core::profiler::is_enabled());
-            assert!(studbench_engine::script_profiler::recording());
+            assert!(bloxstudio_core::profiler::is_enabled());
+            assert!(bloxstudio_engine::script_profiler::recording());
         }
-        assert_eq!(studbench_core::profiler::is_enabled(), was_enabled);
-        assert_eq!(studbench_engine::script_profiler::recording(), prev_rec);
-        assert_eq!(studbench_engine::script_profiler::live(), prev_live);
-        assert_eq!(studbench_engine::script_profiler::exact(), prev_exact);
-        assert_eq!(studbench_engine::script_profiler::sample_hz(), prev_hz);
+        assert_eq!(bloxstudio_core::profiler::is_enabled(), was_enabled);
+        assert_eq!(bloxstudio_engine::script_profiler::recording(), prev_rec);
+        assert_eq!(bloxstudio_engine::script_profiler::live(), prev_live);
+        assert_eq!(bloxstudio_engine::script_profiler::exact(), prev_exact);
+        assert_eq!(bloxstudio_engine::script_profiler::sample_hz(), prev_hz);
     }
 
     #[test]
     fn collect_batch_upload_items_scans_dir_and_parses_file_objects() {
-        let dir = std::env::temp_dir().join(format!("studbench-mcp-batch-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bloxstudio-mcp-batch-{}", std::process::id()));
         let sub = dir.join("nested");
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&sub).unwrap();
@@ -2920,14 +2920,14 @@ mod tests {
         assert_eq!((jobs[1].0.display_name.as_str(), jobs[1].0.asset_type), ("Bell", "Audio"));
         assert_eq!((jobs[2].0.display_name.as_str(), &jobs[2].0.bytes), ("Gem", &None));
         let ctx = egui::Context::default();
-        let mut app = crate::app::StudbenchApp::new_in(&ctx, None, None, None, crate::app::Harness::test_empty(), false);
+        let mut app = crate::app::BloxStudioApp::new_in(&ctx, None, None, None, crate::app::Harness::test_empty(), false);
         let mut error = |file: &str| match app.ed.mcp_call(&ctx, "upload_asset", &json!({ "file": file })) {
             super::Step::Done(r) if r.is_error => r.summary(),
             _ => panic!("{file}: expected a refusal"),
         };
-        let missing = std::env::temp_dir().join("studbench-nowhere-missing-gem.png");
+        let missing = std::env::temp_dir().join("bloxstudio-nowhere-missing-gem.png");
         let e = error(&missing.to_string_lossy());
-        assert!(e.contains("on the device studbench runs on"), "{e}");
+        assert!(e.contains("on the device bloxstudio runs on"), "{e}");
         // Read, and stopped only by the missing account.
         let e = error("data:image/png;base64,iVBORw0KGgo=");
         assert!(e.contains("Not signed in"), "{e}");
@@ -2938,7 +2938,7 @@ mod tests {
     #[test]
     fn play_answers_once_the_client_is_in_view() {
         let ctx = egui::Context::default();
-        let mut app = crate::app::StudbenchApp::new_in(&ctx, None, None, None, crate::app::Harness::test_empty(), false);
+        let mut app = crate::app::BloxStudioApp::new_in(&ctx, None, None, None, crate::app::Harness::test_empty(), false);
         app.ed.game.fixed_dt = Some(1.0 / 60.0);
         for (mode, view) in [("play", "client"), ("run", "server")] {
             let super::Step::Wait(mut op, _) = app.ed.mcp_call(&ctx, "play", &json!({ "mode": mode })) else { panic!("expected a wait") };
@@ -2961,7 +2961,7 @@ mod tests {
     #[test]
     fn mcp_get_bytecode_inline_filter_and_error() {
         let ctx = egui::Context::default();
-        let app = crate::app::StudbenchApp::new_in(
+        let app = crate::app::BloxStudioApp::new_in(
             &ctx,
             None,
             None,
@@ -3026,7 +3026,7 @@ mod tests {
     fn frame_shot_rejects_relative_path_and_frames_point() {
         use crate::mcp::{Op, Step};
         let ctx = egui::Context::default();
-        let mut app = crate::app::StudbenchApp::new_in(
+        let mut app = crate::app::BloxStudioApp::new_in(
             &ctx,
             None,
             None,
@@ -3057,7 +3057,7 @@ mod tests {
     fn shot_path_refuses_overwrite_by_default() {
         use crate::mcp::{Op, Step};
         let ctx = egui::Context::default();
-        let mut app = crate::app::StudbenchApp::new_in(
+        let mut app = crate::app::BloxStudioApp::new_in(
             &ctx,
             None,
             None,
@@ -3065,7 +3065,7 @@ mod tests {
             crate::app::Harness::test_empty(),
             false,
         );
-        let dir = std::env::temp_dir().join(format!("studbench-shot-path-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bloxstudio-shot-path-test-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("0000.png"), b"existing").unwrap();
@@ -3080,13 +3080,13 @@ mod tests {
     }
 
     /// A window with one Play client, whose tab covers the server's.
-    fn client_in_front(ctx: &egui::Context) -> crate::app::StudbenchApp {
-        let mut app = crate::app::StudbenchApp::new_in(ctx, None, None, None, crate::app::Harness::test_empty(), false);
+    fn client_in_front(ctx: &egui::Context) -> crate::app::BloxStudioApp {
+        let mut app = crate::app::BloxStudioApp::new_in(ctx, None, None, None, crate::app::Harness::test_empty(), false);
         app.ed.game.fixed_dt = Some(1.0 / 60.0);
         app.ed.start_play_multi(1);
         let s = app.ed.game.play.as_mut().expect("play session");
         s.multi_window = true;
-        s.client_windows = vec![studbench_player::play::ClientWindowState::new(7, "Player1".into())];
+        s.client_windows = vec![bloxstudio_player::play::ClientWindowState::new(7, "Player1".into())];
         s.focused_client = Some(0);
         app
     }
@@ -3139,9 +3139,9 @@ mod tests {
     fn a_hidden_window_gives_an_error_not_an_old_picture() {
         use crate::mcp::Step;
         let ctx = egui::Context::default();
-        let mut app = crate::app::StudbenchApp::new_in(&ctx, None, None, None, crate::app::Harness::test_empty(), false);
+        let mut app = crate::app::BloxStudioApp::new_in(&ctx, None, None, None, crate::app::Harness::test_empty(), false);
         let ed = &mut app.ed;
-        let dir = std::env::temp_dir().join(format!("studbench-hidden-shot-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bloxstudio-hidden-shot-test-{}", std::process::id()));
         let path = json!({ "poses": [{ "position": [0, 10, 20], "look_at": [0, 0, 0] }], "dir": dir.to_string_lossy() });
         for (tool, args) in [("screenshot", json!({})), ("frame_shot", json!({ "point": [0, 0, 0] })), ("shot_path", path)] {
             // As a drawn frame, then as `hidden_tick`, leave them.

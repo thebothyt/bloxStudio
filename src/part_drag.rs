@@ -31,16 +31,16 @@ use std::sync::{Arc, Mutex};
 
 use egui::{Pos2, Rect};
 use glam::{Mat3, Vec3};
-use studbench_core::mech;
+use bloxstudio_core::mech;
 use rbx_dom_weak::types::{Ref, Variant};
 use rbx_dom_weak::ustr;
 
 use crate::app::Editor;
-use studbench_core::math::{Ray, Xform};
-use studbench_physics::ik::IkDragger;
-use studbench_render::render::MeshKind;
+use bloxstudio_core::math::{Ray, Xform};
+use bloxstudio_physics::ik::IkDragger;
+use bloxstudio_render::render::MeshKind;
 
-/// Shared handle to an active Studio IK solver session (`studbench_physics::ik::IkDragger`),
+/// Shared handle to an active Studio IK solver session (`bloxstudio_physics::ik::IkDragger`),
 /// allowing `PartDrag` / `GizmoDrag` to stay `Clone + Debug`.
 #[derive(Clone)]
 pub struct IkSession(pub Arc<Mutex<IkDragger>>);
@@ -164,7 +164,7 @@ impl SoftSnapper {
         let snap = self.snaps[best_idx];
         let margin_factor = crate::studio_settings::studio(
             "DraggerSoftSnapMarginFactor",
-            studbench_core::mech::SOFT_SNAP_MARGIN as f64,
+            bloxstudio_core::mech::SOFT_SNAP_MARGIN as f64,
         ) as f32;
         if margin_factor <= 0.0 {
             self.active = None;
@@ -362,19 +362,19 @@ impl Solid {
     pub fn raycast(&self, ray: &Ray) -> Option<(f32, Vec3)> {
         match self.kind {
             MeshKind::Ball => {
-                return studbench_physics::query_shapes::ray_part(
+                return bloxstudio_physics::query_shapes::ray_part(
                     &self.xf,
                     self.size,
-                    studbench_physics::query_shapes::BALL,
+                    bloxstudio_physics::query_shapes::BALL,
                     ray.origin,
                     ray.dir,
                 );
             }
             MeshKind::Cylinder => {
-                return studbench_physics::query_shapes::ray_part(
+                return bloxstudio_physics::query_shapes::ray_part(
                     &self.xf,
                     self.size,
-                    studbench_physics::query_shapes::CYLINDER,
+                    bloxstudio_physics::query_shapes::CYLINDER,
                     ray.origin,
                     ray.dir,
                 );
@@ -807,7 +807,7 @@ impl FreeDrag {
         let mut target_hs = glam::Vec2::ZERO;
         if let (Some((cpos, cfwd, fov)), Some(ts)) = (opts.soft, tsize) {
             let centre = l + rt * (self.bbox.offset - self.dragged);
-            let thr = 0.02 * fov.to_radians().sin() * (hit - cpos).dot(cfwd) * crate::studio_settings::studio("DraggerSoftSnapMarginFactor", studbench_core::mech::SOFT_SNAP_MARGIN as f64) as f32;
+            let thr = 0.02 * fov.to_radians().sin() * (hit - cpos).dot(cfwd) * crate::studio_settings::studio("DraggerSoftSnapMarginFactor", bloxstudio_core::mech::SOFT_SNAP_MARGIN as f64) as f32;
             let sgn = |v: f32| if v > 0.0 { 1.0 } else if v < 0.0 { -1.0 } else { 0.0 };
             target_cx = sgn(l.x) * 0.5 * ts.x;
             target_cz = sgn(l.z) * 0.5 * ts.y;
@@ -995,9 +995,9 @@ impl XformMul for Xform {
 // ------------------------------------------------------------- editor
 
 /// Smooth trilinear solid-terrain density at world point `p`, matching the
-/// `0.5 + 0.5 * o` solid field that `studbench_core::terrain` meshes at ISO = 0.5.
-fn terrain_solid_density_with(sampler: &studbench_core::terrain::Sampler<'_>, p: Vec3) -> f32 {
-    let f = p / studbench_core::terrain::VOXEL - Vec3::splat(0.5);
+/// `0.5 + 0.5 * o` solid field that `bloxstudio_core::terrain` meshes at ISO = 0.5.
+fn terrain_solid_density_with(sampler: &bloxstudio_core::terrain::Sampler<'_>, p: Vec3) -> f32 {
+    let f = p / bloxstudio_core::terrain::VOXEL - Vec3::splat(0.5);
     let base = f.floor();
     let t = f - base;
     let (ix, iy, iz) = (base.x as i32, base.y as i32, base.z as i32);
@@ -1009,7 +1009,7 @@ fn terrain_solid_density_with(sampler: &studbench_core::terrain::Sampler<'_>, p:
             for dx in 0..=1 {
                 let wx = if dx == 0 { 1.0 - t.x } else { t.x };
                 let (m, o) = sampler.get(ix + dx, iy + dy, iz + dz);
-                let d = if m != 0 && m != studbench_core::terrain::WATER {
+                let d = if m != 0 && m != bloxstudio_core::terrain::WATER {
                     0.5 + 0.5 * o
                 } else {
                     0.0
@@ -1051,8 +1051,8 @@ fn ray_terrain_tri(o: Vec3, d: Vec3, t: &[Vec3; 3]) -> Option<(f32, Vec3)> {
 
 /// Chunk keys whose terrain mesh can overlap world AABB `[lo, hi]`.
 fn terrain_chunk_keys_for_aabb(lo: Vec3, hi: Vec3) -> impl Iterator<Item = [i32; 3]> {
-    let chunk = studbench_core::terrain::VOXEL * 32.0;
-    let pad = studbench_core::terrain::VOXEL * 2.0;
+    let chunk = bloxstudio_core::terrain::VOXEL * 32.0;
+    let pad = bloxstudio_core::terrain::VOXEL * 2.0;
     let c0 = ((lo - Vec3::splat(pad)) / chunk).floor().as_ivec3();
     let c1 = ((hi + Vec3::splat(pad)) / chunk).floor().as_ivec3();
     (c0.z..=c1.z).flat_map(move |z| {
@@ -1075,8 +1075,8 @@ struct TerrainChunkGrid {
 }
 
 impl TerrainChunkGrid {
-    fn build(v: &studbench_core::terrain::Voxels, key: [i32; 3]) -> Self {
-        let raw = studbench_core::terrain::chunk_query_triangles(v, key, &|_| false);
+    fn build(v: &bloxstudio_core::terrain::Voxels, key: [i32; 3]) -> Self {
+        let raw = bloxstudio_core::terrain::chunk_query_triangles(v, key, &|_| false);
         if raw.is_empty() {
             return Self {
                 tris: Vec::new(),
@@ -1241,7 +1241,7 @@ impl DragTerrainCache {
 
     fn get_or_build(
         &mut self,
-        v: &studbench_core::terrain::Voxels,
+        v: &bloxstudio_core::terrain::Voxels,
         key: [i32; 3],
     ) -> &TerrainChunkGrid {
         if !self.chunks.contains_key(&key) {
@@ -1257,7 +1257,7 @@ impl DragTerrainCache {
 /// Exact raycast against the rendered solid terrain triangles (skipping water),
 /// using a 3D chunk DDA + O(1) `has_solid_near` water skip + per-chunk 8×8×8 grid.
 fn ray_terrain_tris(
-    v: &studbench_core::terrain::Voxels,
+    v: &bloxstudio_core::terrain::Voxels,
     cache: &mut DragTerrainCache,
     ray: &Ray,
     max_t: f32,
@@ -1267,7 +1267,7 @@ fn ray_terrain_tris(
         return None;
     }
     let (bmin, bmax) = v.chunk_world_bounds()?;
-    let vox = studbench_core::terrain::VOXEL;
+    let vox = bloxstudio_core::terrain::VOXEL;
     let pad = vox * 2.0;
     let lo = Vec3::from(bmin) - Vec3::splat(pad);
     let hi = Vec3::from(bmax) + Vec3::splat(pad);
@@ -1350,7 +1350,7 @@ fn ray_terrain_tris(
 
 /// Raycast solid (non-water) terrain triangles up to `max_t`.
 pub(crate) fn ray_terrain_surface(
-    v: &studbench_core::terrain::Voxels,
+    v: &bloxstudio_core::terrain::Voxels,
     ray: &Ray,
     max_t: f32,
 ) -> Option<(f32, Vec3, Vec3)> {
@@ -1361,7 +1361,7 @@ pub(crate) fn ray_terrain_surface(
 /// Additional lift along outward terrain normal `n` so no bottom corner or edge
 /// midpoint of the dragged selection OBB sinks below curved/sloped terrain.
 fn terrain_surface_lift(
-    v: &studbench_core::terrain::Voxels,
+    v: &bloxstudio_core::terrain::Voxels,
     cache: &mut DragTerrainCache,
     moved_basis: &Xform,
     offset: Vec3,
@@ -1408,21 +1408,21 @@ fn terrain_surface_lift(
 
 /// Whether an OBB (`xf`, `size`) penetrates solid terrain (solid field >= 0.5)
 /// by more than `tol`.
-fn obb_overlaps_terrain(v: &studbench_core::terrain::Voxels, xf: &Xform, size: Vec3, tol: f32) -> bool {
+fn obb_overlaps_terrain(v: &bloxstudio_core::terrain::Voxels, xf: &Xform, size: Vec3, tol: f32) -> bool {
     let Some((bmin, bmax)) = v.chunk_world_bounds() else {
         return false;
     };
     let half = (size * 0.5 - Vec3::splat(tol)).max(Vec3::ZERO);
     let r = xf.rot;
     let world_half = r.col(0).abs() * half.x + r.col(1).abs() * half.y + r.col(2).abs() * half.z;
-    let pad_w = Vec3::splat(studbench_core::terrain::VOXEL * 2.0);
+    let pad_w = Vec3::splat(bloxstudio_core::terrain::VOXEL * 2.0);
     if (xf.pos + world_half).cmplt(Vec3::from(bmin) - pad_w).any()
         || (xf.pos - world_half).cmpgt(Vec3::from(bmax) + pad_w).any()
     {
         return false;
     }
-    let lo = ((xf.pos - world_half) / studbench_core::terrain::VOXEL).floor() - Vec3::ONE;
-    let hi = ((xf.pos + world_half) / studbench_core::terrain::VOXEL).ceil() + Vec3::ONE;
+    let lo = ((xf.pos - world_half) / bloxstudio_core::terrain::VOXEL).floor() - Vec3::ONE;
+    let hi = ((xf.pos + world_half) / bloxstudio_core::terrain::VOXEL).ceil() + Vec3::ONE;
     let (ix0, iy0, iz0) = (lo.x as i32, lo.y as i32, lo.z as i32);
     let (ix1, iy1, iz1) = (hi.x as i32, hi.y as i32, hi.z as i32);
     // O(1) chunk-level fast reject: if no touched chunk contains any solid voxel
@@ -1462,10 +1462,10 @@ fn obb_overlaps_terrain(v: &studbench_core::terrain::Voxels, xf: &Xform, size: V
         for iy in iy0..=iy1 {
             for ix in ix0..=ix1 {
                 let (m, o) = sampler.get(ix, iy, iz);
-                if m == 0 || m == studbench_core::terrain::WATER || o <= 0.0 {
+                if m == 0 || m == bloxstudio_core::terrain::WATER || o <= 0.0 {
                     continue;
                 }
-                let wp = Vec3::new(ix as f32 + 0.5, iy as f32 + 0.5, iz as f32 + 0.5) * studbench_core::terrain::VOXEL;
+                let wp = Vec3::new(ix as f32 + 0.5, iy as f32 + 0.5, iz as f32 + 0.5) * bloxstudio_core::terrain::VOXEL;
                 let local = inv * (wp - xf.pos);
                 let closest = local.clamp(-half, half);
                 let world_pt = xf.apply(closest);
@@ -1479,7 +1479,7 @@ fn obb_overlaps_terrain(v: &studbench_core::terrain::Voxels, xf: &Xform, size: V
 }
 
 impl Editor {
-    pub(crate) fn solid_of(&self, sp: &studbench_render::scene::ScenePart) -> Solid {
+    pub(crate) fn solid_of(&self, sp: &bloxstudio_render::scene::ScenePart) -> Solid {
         Solid { xf: sp.xf, size: sp.size, kind: sp.draw.mesh }
     }
 
@@ -1900,9 +1900,9 @@ impl Editor {
             let Some(inst) = self.game.doc.dom.get_by_ref(r) else { continue };
             let class = inst.class.as_str();
             let is_weld_constraint = class == "WeldConstraint";
-            let is_joint_inst = studbench_core::doc::is_a(class, "JointInstance");
-            if (is_weld_constraint || is_joint_inst) && studbench_core::body::joint_enabled(&self.game.doc, r) {
-                if let Some((p0, p1)) = studbench_core::body::joint_parts(&self.game.doc, r) {
+            let is_joint_inst = bloxstudio_core::doc::is_a(class, "JointInstance");
+            if (is_weld_constraint || is_joint_inst) && bloxstudio_core::body::joint_enabled(&self.game.doc, r) {
+                if let Some((p0, p1)) = bloxstudio_core::body::joint_parts(&self.game.doc, r) {
                     let in0 = dragged_set.contains(&p0);
                     let in1 = dragged_set.contains(&p1);
                     if in0 != in1 {
@@ -1999,10 +1999,10 @@ impl Editor {
             "BottomSurface",
             "FrontSurface",
         ];
-        let surface_of = |doc: &studbench_core::doc::Document, part: Ref, face_id: u8| -> u32 {
+        let surface_of = |doc: &bloxstudio_core::doc::Document, part: Ref, face_id: u8| -> u32 {
             FACE_PROPS
                 .get(face_id as usize)
-                .and_then(|prop| studbench_core::doc::enum_u32(doc.prop(part, prop)))
+                .and_then(|prop| bloxstudio_core::doc::enum_u32(doc.prop(part, prop)))
                 .unwrap_or(0)
         };
         let rotating_class = |s: u32| -> Option<&'static str> {
@@ -2162,7 +2162,7 @@ impl Editor {
         }
         let max_snaps = crate::studio_settings::studio(
             "DraggerMaxSoftSnaps",
-            studbench_core::mech::MAX_SOFT_SNAPS as f64,
+            bloxstudio_core::mech::MAX_SOFT_SNAPS as f64,
         )
         .max(0.0) as usize;
         if max_snaps == 0 {
@@ -2192,7 +2192,7 @@ impl Editor {
         // to <= MIN_PART_SIZE (e.g. snapping the +Y face down onto a flush
         // Baseplate at the -Y face), which would otherwise poison snap_origin
         // with MIN_PART_SIZE (0.001).
-        let min_valid_scale_dist = -(2.0 * sel_half_along - studbench_core::mech::MIN_PART_SIZE) + 1e-4;
+        let min_valid_scale_dist = -(2.0 * sel_half_along - bloxstudio_core::mech::MIN_PART_SIZE) + 1e-4;
 
         let mut raw_snaps: Vec<AxisSoftSnap> = Vec::new();
         let mut seen_dists: Vec<f32> = Vec::new();
@@ -2365,12 +2365,12 @@ impl Editor {
 
 /// Undirected adjacency map of all enabled rigid joints in `doc`.
 pub(crate) fn build_rigid_links(
-    doc: &studbench_core::doc::Document,
+    doc: &bloxstudio_core::doc::Document,
 ) -> rustc_hash::FxHashMap<Ref, Vec<Ref>> {
     let mut links: rustc_hash::FxHashMap<Ref, Vec<Ref>> = rustc_hash::FxHashMap::default();
     for i in doc.dom.descendants() {
         let r = i.referent();
-        if !studbench_core::body::is_rigid_joint(&i.class) {
+        if !bloxstudio_core::body::is_rigid_joint(&i.class) {
             continue;
         }
         if i.class == "AnimationConstraint"
@@ -2378,10 +2378,10 @@ pub(crate) fn build_rigid_links(
         {
             continue;
         }
-        if !studbench_core::body::joint_enabled(doc, r) {
+        if !bloxstudio_core::body::joint_enabled(doc, r) {
             continue;
         }
-        if let Some((a, b)) = studbench_core::body::joint_parts(doc, r) {
+        if let Some((a, b)) = bloxstudio_core::body::joint_parts(doc, r) {
             if a != b {
                 links.entry(a).or_default().push(b);
                 links.entry(b).or_default().push(a);
@@ -2419,7 +2419,7 @@ pub(crate) fn rigid_assembly_with_links(
 /// `Motor`, `Motor6D`, `WeldConstraint`, `RigidConstraint`, and kinematic
 /// `AnimationConstraint`) to any of `start`: the assembly Studio's IK dragger
 /// carries along and Properties uses for Edit-mode assembly facts.
-pub(crate) fn rigid_assembly(doc: &studbench_core::doc::Document, start: &[Ref]) -> Vec<Ref> {
+pub(crate) fn rigid_assembly(doc: &bloxstudio_core::doc::Document, start: &[Ref]) -> Vec<Ref> {
     let links = build_rigid_links(doc);
     rigid_assembly_with_links(&links, start)
 }
@@ -2464,8 +2464,8 @@ impl Editor {
             }
             let (delta, moved) = ik.move_to(
                 target_delta,
-                studbench_core::mech::IK_MOVE_TRANSLATE_STIFFNESS,
-                studbench_core::mech::IK_MOVE_ROTATE_STIFFNESS,
+                bloxstudio_core::mech::IK_MOVE_TRANSLATE_STIFFNESS,
+                bloxstudio_core::mech::IK_MOVE_ROTATE_STIFFNESS,
                 self.collisions,
             );
             let origs: Vec<(Ref, Xform)> = moved
@@ -2546,7 +2546,7 @@ pub(crate) fn safe_amount(last_good: f32, wanted: f32, eps: f32, overlaps: impl 
     }
     let start = if overlaps(last_good) && !overlaps(0.0) { 0.0 } else { last_good };
     let (mut a, mut b) = (start, wanted);
-    for _ in 0..studbench_core::mech::COLLISION_STEPS {
+    for _ in 0..bloxstudio_core::mech::COLLISION_STEPS {
         if (a - b).abs() < eps {
             break;
         }
@@ -2568,7 +2568,7 @@ impl Editor {
     /// Collisions: whether parts at these (CFrame, Size) would overlap any
     /// part that isn't among them by more than COLLISION_OVERLAP.
     pub(crate) fn overlaps_others(&self, moved: &[(Ref, Xform, Vec3)]) -> bool {
-        self.overlaps_others_tol(moved, studbench_core::mech::COLLISION_OVERLAP)
+        self.overlaps_others_tol(moved, bloxstudio_core::mech::COLLISION_OVERLAP)
     }
 
     pub(crate) fn overlaps_others_tol(&self, moved: &[(Ref, Xform, Vec3)], tol: f32) -> bool {
@@ -2620,7 +2620,7 @@ impl Editor {
     /// 32,34,39 behind, key chips rgb 106,111,129).
     pub(crate) fn draw_drag_hotkeys(&self, painter: &egui::Painter, rect: Rect) {
         if cfg!(target_os = "android")
-            || studbench_core::studbench_settings::mobile_ui()
+            || bloxstudio_core::bloxstudio_settings::mobile_ui()
             || HOTKEY_HELP_HIDDEN.load(std::sync::atomic::Ordering::Relaxed)
         {
             return;
@@ -2669,11 +2669,11 @@ impl Editor {
 }
 
 /// Whether an enabled joint or rigid constraint already connects `a` and `b`.
-fn joined(doc: &studbench_core::doc::Document, a: Ref, b: Ref) -> bool {
+fn joined(doc: &bloxstudio_core::doc::Document, a: Ref, b: Ref) -> bool {
     let matches_pair = |r: Ref, class: &str| {
-        (studbench_core::doc::is_a(class, "JointInstance") || studbench_core::body::is_rigid_joint(class))
-            && studbench_core::body::joint_enabled(doc, r)
-            && studbench_core::body::joint_parts(doc, r)
+        (bloxstudio_core::doc::is_a(class, "JointInstance") || bloxstudio_core::body::is_rigid_joint(class))
+            && bloxstudio_core::body::joint_enabled(doc, r)
+            && bloxstudio_core::body::joint_parts(doc, r)
                 .is_some_and(|(p0, p1)| (p0 == a && p1 == b) || (p0 == b && p1 == a))
     };
     [a, b].iter().any(|&p| {
@@ -2687,7 +2687,7 @@ fn joined(doc: &studbench_core::doc::Document, a: Ref, b: Ref) -> bool {
 
 /// JointPairs' `hasHumanoidAncestor`: recursively checks every ancestor for a
 /// child of class `Humanoid` (no surface joints inside a character or its accessories).
-fn in_humanoid_model(doc: &studbench_core::doc::Document, r: Ref) -> bool {
+fn in_humanoid_model(doc: &bloxstudio_core::doc::Document, r: Ref) -> bool {
     let mut cur = doc.dom.get_by_ref(r).map(|i| i.parent());
     while let Some(anc) = cur.filter(|p| p.is_some()) {
         if let Some(inst) = doc.dom.get_by_ref(anc) {
@@ -3013,17 +3013,17 @@ mod tests {
         // Repeated snapped Move steps of 0.1 and 0.25 stay exact.
         let mut x = 0.0f32;
         for i in 1..=40 {
-            x += studbench_core::math::snap(0.249, 0.25);
+            x += bloxstudio_core::math::snap(0.249, 0.25);
             assert_eq!(x, 0.25 * i as f32);
         }
-        assert_eq!(studbench_core::math::snap(0.375, 0.25), 0.5);
-        assert_eq!(studbench_core::math::snap(0.36, 0.1), 0.4);
+        assert_eq!(bloxstudio_core::math::snap(0.375, 0.25), 0.5);
+        assert_eq!(bloxstudio_core::math::snap(0.36, 0.1), 0.4);
     }
 }
 
 /// Editor pivot lookup mirrors Model:GetPivot: PrimaryPart (including its
 /// PivotOffset), authored WorldPivotData, then the world bounds of descendants.
-pub(crate) fn editor_model_pivot(doc: &studbench_core::doc::Document, r: Ref) -> Option<Xform> {
+pub(crate) fn editor_model_pivot(doc: &bloxstudio_core::doc::Document, r: Ref) -> Option<Xform> {
     if doc.class_of(r)? != "Model" { return None; }
     if let Some(Variant::Ref(pp)) = doc.prop(r, "PrimaryPart") {
         if let Some(Variant::CFrame(cf)) = doc.prop(pp, "CFrame") {
@@ -3040,11 +3040,11 @@ pub(crate) fn editor_model_pivot(doc: &studbench_core::doc::Document, r: Ref) ->
     }
     let (mut lo, mut hi) = (Vec3::splat(f32::INFINITY), Vec3::splat(f32::NEG_INFINITY));
     for part in doc.dom.descendants_of(r) {
-        if !studbench_core::doc::is_a(&part.class, "BasePart") { continue; }
+        if !bloxstudio_core::doc::is_a(&part.class, "BasePart") { continue; }
         let Some(Variant::CFrame(cf)) = doc.prop(part.referent(), "CFrame") else { continue };
         let xf = Xform::from_cframe(&cf);
         let size = match doc.prop(part.referent(), "Size") {
-            Some(Variant::Vector3(v)) => studbench_core::math::v3(v), _ => Vec3::ONE,
+            Some(Variant::Vector3(v)) => bloxstudio_core::math::v3(v), _ => Vec3::ONE,
         };
         let half = Vec3::new(half_extent(&xf,size,Vec3::X),half_extent(&xf,size,Vec3::Y),half_extent(&xf,size,Vec3::Z));
         lo = lo.min(xf.pos-half); hi = hi.max(xf.pos+half);
@@ -3055,7 +3055,7 @@ pub(crate) fn editor_model_pivot(doc: &studbench_core::doc::Document, r: Ref) ->
 #[derive(Clone, Debug)]
 pub(crate) struct PivotSnapshot { pub r: Ref, old: Option<Variant>, xf: Xform }
 
-pub(crate) fn selected_model_pivots(doc: &studbench_core::doc::Document) -> Vec<PivotSnapshot> {
+pub(crate) fn selected_model_pivots(doc: &bloxstudio_core::doc::Document) -> Vec<PivotSnapshot> {
     let mut seen = HashSet::new();
     let mut result = Vec::new();
     for root in &doc.selection {
@@ -3069,7 +3069,7 @@ pub(crate) fn selected_model_pivots(doc: &studbench_core::doc::Document) -> Vec<
     }
     result
 }
-pub(crate) fn apply_model_pivots(doc: &mut studbench_core::doc::Document, pivots: &[PivotSnapshot], delta: Xform) {
+pub(crate) fn apply_model_pivots(doc: &mut bloxstudio_core::doc::Document, pivots: &[PivotSnapshot], delta: Xform) {
     for p in pivots {
         let xf = Xform { pos: delta.apply(p.xf.pos), rot: delta.rot * p.xf.rot };
         doc.set_prop_live(p.r,ustr("WorldPivotData"),Variant::OptionalCFrame(Some(xf.to_cframe())));
@@ -3079,7 +3079,7 @@ pub(crate) fn apply_model_pivots(doc: &mut studbench_core::doc::Document, pivots
 /// Pivot-relative model pivot update (avoids `new.pos - rot * old.pos`
 /// cancellation far from the world origin).
 pub(crate) fn apply_model_pivots_about(
-    doc: &mut studbench_core::doc::Document,
+    doc: &mut bloxstudio_core::doc::Document,
     pivots: &[PivotSnapshot],
     pivot_old: Vec3,
     pivot_new: Vec3,
@@ -3160,15 +3160,15 @@ pub(crate) fn round_turned(xf: Xform) -> Xform {
 /// and moves the selected Models' WorldPivots with them, as one undo step.
 /// Studio takes the box's frame from the last part of its list, which is
 /// sorted by heap address (a std::set in Studio), so effectively any
-/// part; studbench uses the last selected part. Locked parts turn too, the
+/// part; bloxstudio uses the last selected part. Locked parts turn too, the
 /// grid is ignored, nothing is pushed out of overlaps.
-pub(crate) fn quarter_turn_selection(doc: &mut studbench_core::doc::Document, parts: &[Ref], m: Mat3, tilt: bool) {
+pub(crate) fn quarter_turn_selection(doc: &mut bloxstudio_core::doc::Document, parts: &[Ref], m: Mat3, tilt: bool) {
     let boxes: Vec<(Ref, Xform, Vec3)> = parts
         .iter()
         .filter_map(|&r| {
             let Some(Variant::CFrame(cf)) = doc.prop(r, "CFrame") else { return None };
             let size = match doc.prop(r, "Size") {
-                Some(Variant::Vector3(v)) => studbench_core::math::v3(v),
+                Some(Variant::Vector3(v)) => bloxstudio_core::math::v3(v),
                 _ => Vec3::ONE,
             };
             Some((r, Xform::from_cframe(&cf), size))
@@ -3190,7 +3190,7 @@ pub(crate) fn quarter_turn_selection(doc: &mut studbench_core::doc::Document, pa
     doc.record_props(if tilt { "SelectionTilt" } else { "SelectionRotate" }, changes);
 }
 
-pub(crate) fn pivot_changes(doc: &studbench_core::doc::Document, pivots: &[PivotSnapshot]) -> Vec<(Ref,rbx_dom_weak::Ustr,Option<Variant>,Variant)> {
+pub(crate) fn pivot_changes(doc: &bloxstudio_core::doc::Document, pivots: &[PivotSnapshot]) -> Vec<(Ref,rbx_dom_weak::Ustr,Option<Variant>,Variant)> {
     pivots.iter().filter_map(|p| Some((p.r,ustr("WorldPivotData"),p.old.clone(),doc.prop(p.r,"WorldPivotData")?))).collect()
 }
 
@@ -3222,7 +3222,7 @@ mod quarter_turn_tests {
     #[test]
     fn studio_quarter_turns() {
         for &(name, sel, model, cam_pos, tilt, want) in CASES {
-            let mut doc = studbench_core::doc::Document::empty();
+            let mut doc = bloxstudio_core::doc::Document::empty();
             let root = doc.dom.root_ref();
             let parent = if model {
                 doc.dom.insert(root, InstanceBuilder::new("Model").with_name("M").with_property("WorldPivotData", Variant::OptionalCFrame(Some(pivot().to_cframe()))))
@@ -3308,7 +3308,7 @@ mod quarter_turn_tests {
 /// afterwards ("M" = the Model's GetPivot()).
 #[cfg(test)]
 pub(crate) mod quarter_turn_cases {
-    use studbench_core::math::Xform;
+    use bloxstudio_core::math::Xform;
     use glam::{Mat3, Vec3};
 
     pub type Cf = [f32; 12];
@@ -3367,7 +3367,7 @@ mod model_pivot_tests {
     use rbx_dom_weak::InstanceBuilder;
     #[test]
     fn studio_world_pivot_translation_and_undo() {
-        let mut doc = studbench_core::doc::Document::empty();
+        let mut doc = bloxstudio_core::doc::Document::empty();
         let model = doc.dom.insert(doc.dom.root_ref(), InstanceBuilder::new("Model")
             .with_property("WorldPivotData", Variant::OptionalCFrame(Some(Xform { pos: Vec3::new(23.,5.,1.), rot: glam::Mat3::IDENTITY }.to_cframe()))));
         let part = doc.dom.insert(model, InstanceBuilder::new("Part")
@@ -3388,7 +3388,7 @@ mod model_pivot_tests {
 }
 
 /// Snapshot the copies at the duplication point without changing drag geometry.
-pub(crate) fn pivot_undo_baseline(doc: &studbench_core::doc::Document, pivots: &[PivotSnapshot]) -> Vec<PivotSnapshot> {
+pub(crate) fn pivot_undo_baseline(doc: &bloxstudio_core::doc::Document, pivots: &[PivotSnapshot]) -> Vec<PivotSnapshot> {
     pivots.iter().cloned().map(|mut p| { p.old = doc.prop(p.r, "WorldPivotData"); p }).collect()
 }
 
@@ -3500,7 +3500,7 @@ pub(crate) mod studio_cases {
 mod studio_parity_tests {
     use super::*;
     use super::studio_cases::*;
-    use studbench_render::camera::Camera;
+    use bloxstudio_render::camera::Camera;
     use egui::Vec2;
 
     const W: f32 = 862.0;
@@ -3634,19 +3634,19 @@ mod studio_parity_tests {
     fn studio_move_handle_collision() {
         let wall = block([8.0, 4.0, 0.0], [2.0, 8.0, 8.0]);
         let at = |x: f32| block([x, 2.0, 0.0], [4.0; 3]);
-        let hits = |x: f32| solids_overlap(&at(x), &wall, studbench_core::mech::COLLISION_OVERLAP);
+        let hits = |x: f32| solids_overlap(&at(x), &wall, bloxstudio_core::mech::COLLISION_OVERLAP);
         // The mouse passes through intermediate points as Studio's did.
         let mut good = 0.0;
         for i in 1..=16 {
-            good = safe_amount(good, 7.98286 * i as f32 / 16.0, studbench_core::mech::COLLISION_EPS, hits);
+            good = safe_amount(good, 7.98286 * i as f32 / 16.0, bloxstudio_core::mech::COLLISION_EPS, hits);
         }
         assert!((good - 5.00074).abs() < 0.001, "{good}");
         assert!(good <= 5.001);
         // Flush faces only touch; a jump past the wall is allowed.
         assert!(!hits(5.0) && hits(5.01));
-        assert_eq!(safe_amount(5.0, 12.0022, studbench_core::mech::COLLISION_EPS, hits), 12.0022);
+        assert_eq!(safe_amount(5.0, 12.0022, bloxstudio_core::mech::COLLISION_EPS, hits), 12.0022);
         // The baseplate under the cube is touching, not overlapping.
-        assert!(!solids_overlap(&at(0.0), &block([0.0, -2.0, 0.0], [512.0, 4.0, 512.0]), studbench_core::mech::COLLISION_OVERLAP));
+        assert!(!solids_overlap(&at(0.0), &block([0.0, -2.0, 0.0], [512.0, 4.0, 512.0]), bloxstudio_core::mech::COLLISION_OVERLAP));
     }
 
     /// The camera ray is Studio's ViewportPointToRay: the centre pixel looks
@@ -3712,7 +3712,7 @@ pub(crate) mod mode_cases {
     ];
 
     /// Camera:ViewportPointToRay(px).Direction in that Studio for the pixels
-    /// used (the measured drags are reproduced from these rays; studbench's
+    /// used (the measured drags are reproduced from these rays; bloxstudio's
     /// own Camera::ray at 1506x842 differs, so the self-test turns them
     /// back into its view pixels with Camera::project).
     pub fn studio_ray(px: f32, py: f32) -> Option<Vec3> {
@@ -3727,8 +3727,8 @@ pub(crate) mod mode_cases {
         t.iter().find(|(p, _)| *p == (px, py)).map(|(_, d)| Vec3::from(*d))
     }
 
-    pub fn camera() -> studbench_render::camera::Camera {
-        let mut c = studbench_render::camera::Camera::default();
+    pub fn camera() -> bloxstudio_render::camera::Camera {
+        let mut c = bloxstudio_render::camera::Camera::default();
         c.pos = Vec3::new(0.0, 20.0, 20.0);
         let f = (Vec3::new(0.0, 0.0, -5.0) - c.pos).normalize();
         let r = f.cross(Vec3::Y).normalize();
@@ -3796,11 +3796,11 @@ mod mode_tests {
 
     #[test]
     fn terrain_surface_drag_places_part_on_voxels() {
-        let mut vox = studbench_core::terrain::Voxels::empty();
+        let mut vox = bloxstudio_core::terrain::Voxels::empty();
         for x in -4..=4 {
             for z in -4..=4 {
                 vox.set([x, 0, z], 2, 1.0); // Full grass slab at y=0 -> rendered top surface at y ≈ 6.0
-                vox.set([x, 1, z], studbench_core::terrain::WATER, 1.0); // Water above is ignored
+                vox.set([x, 1, z], bloxstudio_core::terrain::WATER, 1.0); // Water above is ignored
             }
         }
         let ray = Ray { origin: Vec3::new(0.0, 20.0, 0.0), dir: -Vec3::Y };
@@ -3828,11 +3828,11 @@ mod mode_tests {
 
     #[test]
     fn terrain_drag_raycast_skips_water_chunks_and_matches_exact_tris() {
-        let mut vox = studbench_core::terrain::Voxels::empty();
+        let mut vox = bloxstudio_core::terrain::Voxels::empty();
         // 8 chunks of water along +X (1024 studs) with a small solid island only in chunk [6, 0, 0].
         for cx in 0..8 {
             let vx0 = cx * 32;
-            vox.set([vx0 + 16, 0, 16], studbench_core::terrain::WATER, 1.0);
+            vox.set([vx0 + 16, 0, 16], bloxstudio_core::terrain::WATER, 1.0);
         }
         for x in 196..=204 {
             for z in 12..=20 {

@@ -8,21 +8,21 @@
 //! labels, order and defaults are generated into studio_settings_schema.rs.
 //!
 //! One store for the process: the dialog edits it, settings().Studio and
-//! friends read and write it from Luau (crates/studbench-engine/src/domains/services.rs), and the
+//! friends read and write it from Luau (crates/bloxstudio-engine/src/domains/services.rs), and the
 //! editor reads the wired ones where it used fixed numbers before (camera
 //! speeds, selection / hover outline, script editor and Output fonts and
 //! colours, script timeout, soft snap margin, physics sleep, main volume…).
 //!
-//! Kept in `$XDG_CONFIG_HOME/studbench/studio-settings.json` (only values
+//! Kept in `$XDG_CONFIG_HOME/bloxstudio/studio-settings.json` (only values
 //! that differ from the defaults), for runs a person drives
 //! (`layout_store::enabled`); tests and harness runs use the defaults and
-//! never write. `STUDBENCH_STUDIO_SETTINGS=<file>` picks the file for any
+//! never write. `BLOXSTUDIO_STUDIO_SETTINGS=<file>` picks the file for any
 //! run (the persistence test uses it).
 
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{OnceLock, RwLock};
-use studbench_core::time::Instant;
+use bloxstudio_core::time::Instant;
 
 use egui::{Color32, FontId, Pos2, Rect, Sense, Vec2};
 
@@ -57,12 +57,12 @@ pub enum Dflt {
     C(f64, f64, f64),
     S(&'static str),
     F(&'static str, f64),
-    /// A folder under studbench's data directory (Studio: %LOCALAPPDATA%\Roblox\<name>).
+    /// A folder under bloxstudio's data directory (Studio: %LOCALAPPDATA%\Roblox\<name>).
     Dir(&'static str),
     Live,
 }
 
-/// The settings studbench acts on (camera, selection, Output, script editor,
+/// The settings bloxstudio acts on (camera, selection, Output, script editor,
 /// plugins, audio, physics sleep, script timeout…). Every other row is
 /// greyed out in the dialog. Read-only Diagnostics rows always count.
 const HAS_EFFECT: &[(&str, &str)] = &[
@@ -205,8 +205,8 @@ pub struct Def {
 }
 
 /// The first page is also the default for a new dialog.
-pub const STUDBENCH_PAGE: usize = 0;
-pub const PAGES: &[&str] = &["studbench", "Studio", "Selection", "Script Editor", "Diagnostics", "Network", "Physics", "Rendering"];
+pub const BLOXSTUDIO_PAGE: usize = 0;
+pub const PAGES: &[&str] = &["bloxstudio", "Studio", "Selection", "Script Editor", "Diagnostics", "Network", "Physics", "Rendering"];
 
 
 #[derive(Clone, Debug, PartialEq)]
@@ -240,8 +240,8 @@ impl Def {
 
 fn default_dir(name: &str) -> String {
     let dir = match name {
-        "Plugins" => studbench_core::paths::plugins(),
-        _ => studbench_core::paths::data().join("studbench").join(name),
+        "Plugins" => bloxstudio_core::paths::plugins(),
+        _ => bloxstudio_core::paths::data().join("bloxstudio").join(name),
     };
     dir.display().to_string()
 }
@@ -256,7 +256,7 @@ pub fn index(class: &str, prop: &str) -> Option<usize> {
 
 // ------------------------------------------------------------------ store
 
-const RESET_ON_SWITCH: &str = "studbench.resetScriptColorsOnSwitch";
+const RESET_ON_SWITCH: &str = "bloxstudio.resetScriptColorsOnSwitch";
 
 fn script_color(d: &Def) -> bool {
     d.page == "Script Editor" && d.cat == "Theme" && matches!(d.kind, Kind::Color) && has_effect(d)
@@ -275,7 +275,7 @@ struct Store {
 fn store() -> &'static RwLock<Store> {
     static S: OnceLock<RwLock<Store>> = OnceLock::new();
     S.get_or_init(|| {
-        let file = std::env::var_os("STUDBENCH_STUDIO_SETTINGS").map(PathBuf::from);
+        let file = std::env::var_os("BLOXSTUDIO_STUDIO_SETTINGS").map(PathBuf::from);
         let mut s = Store {
             overrides: Default::default(),
             reset_on_switch: false,
@@ -292,13 +292,13 @@ fn store() -> &'static RwLock<Store> {
 }
 
 fn default_file() -> PathBuf {
-    studbench_core::paths::config().join("studbench").join("studio-settings.json")
+    bloxstudio_core::paths::config().join("bloxstudio").join("studio-settings.json")
 }
 
 static STARTUP_GRAPHICS_MODE: OnceLock<u32> = OnceLock::new();
 
 /// Startup: a run a person drives reads and keeps the user's settings
-/// (STUDBENCH_STUDIO_SETTINGS already chose a file otherwise).
+/// (BLOXSTUDIO_STUDIO_SETTINGS already chose a file otherwise).
 pub fn init(persist: bool) {
     install_hooks();
     let mut s = store().write().unwrap();
@@ -320,32 +320,32 @@ pub fn init(persist: bool) {
 
 /// The hooks the code below studio reads this store through, installed once:
 /// the engine's settings() store and ScriptTimeoutLength
-/// (crates/studbench-engine/src/domains/settings_host.rs) and the flag reader physics and Play use
-/// (`studbench_settings::studio_flag`). Every start-up path that builds a
+/// (crates/bloxstudio-engine/src/domains/settings_host.rs) and the flag reader physics and Play use
+/// (`bloxstudio_settings::studio_flag`). Every start-up path that builds a
 /// runtime calls this (through `init`; `#[cfg(test)]` code that builds one
 /// without the app's start-up calls it too).
 pub fn install_hooks() {
     // The engine's view of the store (settings() items and the runtime's
-    // ScriptTimeoutLength, crates/studbench-engine/src/domains/settings_host.rs): this is that hook.
-    studbench_engine::runtime::domains::settings_host::install(&HOST);
+    // ScriptTimeoutLength, crates/bloxstudio-engine/src/domains/settings_host.rs): this is that hook.
+    bloxstudio_engine::runtime::domains::settings_host::install(&HOST);
     // Physics, Rendering, and Play read Studio Settings from below the engine crate
-    // through studbench_settings (core): these are those readers.
-    studbench_core::studbench_settings::install_studio_flag(|class, prop| match get(class, prop) {
+    // through bloxstudio_settings (core): these are those readers.
+    bloxstudio_core::bloxstudio_settings::install_studio_flag(|class, prop| match get(class, prop) {
         Some(Val::Bool(b)) => Some(b),
         _ => None,
     });
-    studbench_core::studbench_settings::install_studio_enum(|class, prop| match get(class, prop) {
+    bloxstudio_core::bloxstudio_settings::install_studio_enum(|class, prop| match get(class, prop) {
         Some(Val::Enum(v)) => Some(v),
         _ => None,
     });
-    studbench_core::studbench_settings::install_studio_num(|class, prop| match get(class, prop) {
+    bloxstudio_core::bloxstudio_settings::install_studio_num(|class, prop| match get(class, prop) {
         Some(Val::Num(n)) if n.is_finite() => Some(n),
         _ => None,
     });
 }
 
 #[cfg(target_arch = "wasm32")]
-const WEB_STORAGE_KEY: &str = "studbench_studio_settings_v1";
+const WEB_STORAGE_KEY: &str = "bloxstudio_studio_settings_v1";
 
 fn load_into(s: &mut Store, f: &std::path::Path) {
     #[cfg(target_arch = "wasm32")]
@@ -364,7 +364,7 @@ fn load_into(s: &mut Store, f: &std::path::Path) {
     let map: serde_json::Map<String, serde_json::Value> = match serde_json::from_str(&text) {
         Ok(m) => m,
         Err(e) => {
-            eprintln!("studbench: ignoring {}: {e}", f.display());
+            eprintln!("bloxstudio: ignoring {}: {e}", f.display());
             return;
         }
     };
@@ -531,7 +531,7 @@ pub fn reset_all() {
 fn apply(i: usize) {
     let d = &DEFS[i];
     if (d.class, d.prop) == ("Studio", "Main Volume") {
-        studbench_engine::audio::set_studio_main(num("Studio", "Main Volume", 1.0) as f32);
+        bloxstudio_engine::audio::set_studio_main(num("Studio", "Main Volume", 1.0) as f32);
     }
 }
 
@@ -608,7 +608,7 @@ pub fn apply_graphics_mode(options: &mut egui_wgpu::WgpuConfiguration) {
         Some(backends) => {
             setup.instance_descriptor.backends = backends;
             log::info!(
-                target: "studbench::gpu",
+                target: "bloxstudio::gpu",
                 "RenderSettings.GraphicsMode={} -> wgpu backend {:?}",
                 graphics_mode_name(mode),
                 backends
@@ -616,7 +616,7 @@ pub fn apply_graphics_mode(options: &mut egui_wgpu::WgpuConfiguration) {
         }
         None => {
             log::warn!(
-                target: "studbench::gpu",
+                target: "bloxstudio::gpu",
                 "RenderSettings.GraphicsMode={} is not supported on {}; using Automatic",
                 graphics_mode_name(mode),
                 std::env::consts::OS
@@ -661,7 +661,7 @@ pub fn overlay_color(prop: &str, theme_color: Color32, opacity: f32) -> Color32 
     }
 }
 
-/// A QFont setting's size in egui points (Studio's 10 pt = studbench's
+/// A QFont setting's size in egui points (Studio's 10 pt = bloxstudio's
 /// 13 px text, the size the editor used before the setting existed).
 pub fn font_px(class: &str, prop: &str) -> f32 {
     match get(class, prop) {
@@ -713,23 +713,23 @@ pub fn auto_recovery_interval_minutes() -> u32 {
 
 /// Studio Settings > Camera > Camera Speed: fly studs/s (mech::FLY_SPEED at 1.5).
 pub fn fly_speed() -> f32 {
-    studbench_core::mech::FLY_BASE_STEP * studio("Camera Speed", studbench_core::mech::CAMERA_SPEED as f64) as f32 * studbench_core::mech::FLY_TICK_HZ
+    bloxstudio_core::mech::FLY_BASE_STEP * studio("Camera Speed", bloxstudio_core::mech::CAMERA_SPEED as f64) as f32 * bloxstudio_core::mech::FLY_TICK_HZ
 }
 
 /// Camera > Shift Speed: the wheel's studs per notch with Shift, and the
 /// fly speed factor with Shift.
 pub fn camera_shift_speed() -> f32 {
-    studio("Camera Shift Speed", studbench_core::mech::FLY_SHIFT_FACTOR as f64) as f32
+    studio("Camera Shift Speed", bloxstudio_core::mech::FLY_SHIFT_FACTOR as f64) as f32
 }
 
 /// Camera > Scroll Speed: studs per wheel notch.
 pub fn camera_scroll_speed() -> f32 {
-    studio("Camera Mouse Wheel Speed", studbench_core::mech::WHEEL_STEP as f64) as f32
+    studio("Camera Mouse Wheel Speed", bloxstudio_core::mech::WHEEL_STEP as f64) as f32
 }
 
 /// Camera > Scroll Towards Cursor Position.
 pub fn camera_zoom_to_mouse() -> bool {
-    flag("Studio", "Camera Zoom to Mouse Position", studbench_core::mech::WHEEL_ZOOM_TO_MOUSE)
+    flag("Studio", "Camera Zoom to Mouse Position", bloxstudio_core::mech::WHEEL_ZOOM_TO_MOUSE)
 }
 
 /// Camera > Pan Speed (a factor, default 1).
@@ -739,15 +739,15 @@ pub fn camera_pan_speed() -> f32 {
 
 /// The Camera page as the camera reads it (camera.rs takes a CameraPrefs:
 /// the store is not reachable from the renderer).
-pub fn camera_prefs() -> studbench_render::camera::CameraPrefs {
-    studbench_render::camera::CameraPrefs {
+pub fn camera_prefs() -> bloxstudio_render::camera::CameraPrefs {
+    bloxstudio_render::camera::CameraPrefs {
         fly_speed: fly_speed(),
         shift_speed: camera_shift_speed(),
         scroll_speed: camera_scroll_speed(),
         zoom_to_mouse: camera_zoom_to_mouse(),
         pan_speed: camera_pan_speed(),
-        look_sensitivity: studbench_core::studbench_settings::camera_sensitivity(),
-        invert_y: studbench_core::studbench_settings::camera_invert_y(),
+        look_sensitivity: bloxstudio_core::bloxstudio_settings::camera_sensitivity(),
+        invert_y: bloxstudio_core::bloxstudio_settings::camera_invert_y(),
     }
 }
 
@@ -783,12 +783,12 @@ pub fn script_colors() -> ScriptColors {
 
 /// Selection > Selection Line Thickness (2 = mech::SELECTION_OUTLINE_PX).
 pub fn selection_outline_px() -> f32 {
-    (studbench_core::mech::SELECTION_OUTLINE_PX * studio("Selection Line Thickness", 2.0) as f32 / 2.0).clamp(0.0, 32.0)
+    (bloxstudio_core::mech::SELECTION_OUTLINE_PX * studio("Selection Line Thickness", 2.0) as f32 / 2.0).clamp(0.0, 32.0)
 }
 
 /// Selection > Hover Line Thickness (4 = mech::HOVER_OUTLINE_PX).
 pub fn hover_outline_px() -> f32 {
-    (studbench_core::mech::HOVER_OUTLINE_PX * studio("Hover Line Thickness", 4.0) as f32 / 4.0).clamp(0.0, 32.0)
+    (bloxstudio_core::mech::HOVER_OUTLINE_PX * studio("Hover Line Thickness", 4.0) as f32 / 4.0).clamp(0.0, 32.0)
 }
 
 /// Studio shows Color3 as floor(c × 255).
@@ -821,7 +821,7 @@ pub fn live(prop: &str) -> Option<i64> {
 }
 
 pub fn version() -> String {
-    format!("{} (studbench)", env!("CARGO_PKG_VERSION"))
+    format!("{} (bloxstudio)", env!("CARGO_PKG_VERSION"))
 }
 
 /// What a row shows in its value column.
@@ -885,7 +885,7 @@ pub fn parse(d: &Def, text: &str) -> Option<Val> {
 /// Dynamic theme-aware colors for the Studio Settings dialog.
 mod c {
     use egui::Color32;
-    use studbench_engine::theme;
+    use bloxstudio_engine::theme;
     #[inline] pub fn bg() -> Color32 { theme::panel() }
     #[inline] pub fn list() -> Color32 { theme::menu_bar() }
     #[inline] pub fn list_sel() -> Color32 {
@@ -981,7 +981,7 @@ pub enum Hit {
     Page(usize),
     /// A row's value cell (DEFS index).
     Value(usize),
-    /// A studbench option's value cell (studbench_settings::OPTS index).
+    /// A bloxstudio option's value cell (bloxstudio_settings::OPTS index).
     Opt(usize),
     Close,
 }
@@ -1009,7 +1009,7 @@ impl Dialog {
     }
 
     fn matches(&self, d: &Def) -> bool {
-        if d.cat == "Code Assist" && studbench_core::studbench_settings::hide_ai_features() {
+        if d.cat == "Code Assist" && bloxstudio_core::bloxstudio_settings::hide_ai_features() {
             return false;
         }
         let q = self.search.trim().to_lowercase();
@@ -1018,7 +1018,7 @@ impl Dialog {
                 || "reset colors when switching script themes".contains(&q)))
     }
 
-    fn matches_opt(&self, o: &studbench_core::studbench_settings::Opt) -> bool {
+    fn matches_opt(&self, o: &bloxstudio_core::bloxstudio_settings::Opt) -> bool {
         let q = self.search.trim().to_lowercase();
         q.is_empty()
             || (o.key == "hide_ai_features" && ["assistant", "code assist", "ai generator"]
@@ -1031,7 +1031,7 @@ impl Dialog {
             || (o.key == "rotation_lock" && "screen orientation".contains(&q))
             || o.cat.to_lowercase().contains(&q)
             || o.label.to_lowercase().contains(&q)
-            || PAGES[STUDBENCH_PAGE].contains(&q)
+            || PAGES[BLOXSTUDIO_PAGE].contains(&q)
     }
 
     pub fn ui(&mut self, ctx: &egui::Context) {
@@ -1061,7 +1061,7 @@ impl Dialog {
             self.open = false;
             self.editing = None;
             flush();
-            studbench_core::studbench_settings::flush();
+            bloxstudio_core::bloxstudio_settings::flush();
         }
     }
 
@@ -1077,7 +1077,7 @@ impl Dialog {
         // Search bar (Studio: 26 px, the magnifier, "Search...").
         let sr = Rect::from_min_size(full.min + Vec2::new(0.0, 10.0), Vec2::new(full.width(), 26.0));
         p.rect_filled(sr, 0.0, c::search());
-        studbench_engine::ti::paint(&p, Rect::from_center_size(Pos2::new(sr.min.x + 15.0, sr.center().y), Vec2::splat(16.0)), "search", c::text_dim());
+        bloxstudio_engine::ti::paint(&p, Rect::from_center_size(Pos2::new(sr.min.x + 15.0, sr.center().y), Vec2::splat(16.0)), "search", c::text_dim());
         let te = Rect::from_min_max(Pos2::new(sr.min.x + 28.0, sr.min.y + 3.0), Pos2::new(sr.max.x - 26.0, sr.max.y - 3.0));
         let mut search = self.search.clone();
         ui.put(
@@ -1092,7 +1092,7 @@ impl Dialog {
         if !search.is_empty() {
             let xr = Rect::from_center_size(Pos2::new(sr.max.x - 14.0, sr.center().y), Vec2::splat(14.0));
             let x = ui.interact(xr, egui::Id::new("studio_settings_search_x"), Sense::click());
-            studbench_engine::ti::paint(&p, xr, "x", if x.hovered() { c::text() } else { c::text_dim() });
+            bloxstudio_engine::ti::paint(&p, xr, "x", if x.hovered() { c::text() } else { c::text_dim() });
             if x.clicked() {
                 search.clear();
             }
@@ -1105,8 +1105,8 @@ impl Dialog {
         // Pages that have a matching row; the shown page stays one of them.
         let visible: Vec<usize> = (0..PAGES.len())
             .filter(|&i| {
-                if i == STUDBENCH_PAGE {
-                    studbench_core::studbench_settings::OPTS.iter().any(|o| self.matches_opt(o))
+                if i == BLOXSTUDIO_PAGE {
+                    bloxstudio_core::bloxstudio_settings::OPTS.iter().any(|o| self.matches_opt(o))
                 } else {
                     DEFS.iter().any(|d| d.page == PAGES[i] && self.matches(d))
                 }
@@ -1124,7 +1124,7 @@ impl Dialog {
         let list = Rect::from_min_max(Pos2::new(full.min.x, top), Pos2::new(full.min.x + list_w, bottom));
         p.rect_filled(list, 0.0, c::list());
         for (n, &i) in visible.iter().enumerate() {
-            let gap = if n > 0 && visible[0] == STUDBENCH_PAGE { 9.0 } else { 0.0 };
+            let gap = if n > 0 && visible[0] == BLOXSTUDIO_PAGE { 9.0 } else { 0.0 };
             let r = Rect::from_min_size(Pos2::new(list.min.x, list.min.y + n as f32 * LIST_ROW_H + gap), Vec2::new(list_w, LIST_ROW_H));
             if n == 1 && gap > 0.0 {
                 p.hline(list.min.x + 4.0..=list.max.x - 4.0, r.min.y - gap / 2.0, egui::Stroke::new(1.0, c::divider()));
@@ -1214,8 +1214,8 @@ impl Dialog {
 
     /// The page's property grid.
     fn grid(&mut self, ui: &mut egui::Ui) {
-        if self.page == STUDBENCH_PAGE {
-            return self.studbench_grid(ui);
+        if self.page == BLOXSTUDIO_PAGE {
+            return self.bloxstudio_grid(ui);
         }
         let page = PAGES[self.page];
         let rows: Vec<usize> = (0..DEFS.len()).filter(|&i| DEFS[i].page == page && self.matches(&DEFS[i])).collect();
@@ -1273,7 +1273,7 @@ impl Dialog {
     }
 
     fn row(&mut self, ui: &mut egui::Ui, i: usize, w: f32, col: f32, effective: Option<Color32>) {
-        const NO_EFFECT_TIP: &str = "No effect in studbench yet (scripts can still read it through settings())";
+        const NO_EFFECT_TIP: &str = "No effect in bloxstudio yet (scripts can still read it through settings())";
         let d = &DEFS[i];
         let no_effect = !has_effect(d);
         let (r, resp) = ui.allocate_exact_size(Vec2::new(w, ROW_H), Sense::click());
@@ -1287,7 +1287,7 @@ impl Dialog {
             c::row()
         };
         p.rect_filled(inner, 0.0, row_bg);
-        if !studbench_engine::theme::is_dark() {
+        if !bloxstudio_engine::theme::is_dark() {
             p.hline(inner.x_range(), inner.max.y, egui::Stroke::new(1.0, c::col_divider().gamma_multiply(0.55)));
         }
         // The column divider.
@@ -1301,13 +1301,13 @@ impl Dialog {
         if label_elided && no_effect {
             resp.on_hover_text(format!("{}\n\n{NO_EFFECT_TIP}", d.label));
         } else if label_elided && restart {
-            resp.on_hover_text(format!("{}\n\nTakes effect after restarting studbench.", d.label));
+            resp.on_hover_text(format!("{}\n\nTakes effect after restarting bloxstudio.", d.label));
         } else if label_elided {
             resp.on_hover_text(d.label);
         } else if no_effect {
             resp.on_hover_text(NO_EFFECT_TIP);
         } else if restart {
-            resp.on_hover_text("Takes effect after restarting studbench.");
+            resp.on_hover_text("Takes effect after restarting bloxstudio.");
         }
         let (mut v, modified) = {
             let s = store().read().unwrap();
@@ -1319,7 +1319,7 @@ impl Dialog {
             let button = ui.interact(reset, egui::Id::new(("reset_script_color", i)), Sense::click())
                 .on_hover_text("Reset to the active theme color");
             if button.hovered() { p.rect_filled(reset, 3.0, c::list_hover()); }
-            studbench_engine::ti::paint(&p, reset.shrink(3.0), "rotate-2", tc);
+            bloxstudio_engine::ti::paint(&p, reset.shrink(3.0), "rotate-2", tc);
             inner.max.x = reset.left();
             if inner.width() - col > 130.0 {
                 p.text(Pos2::new(inner.right() - 3.0, inner.center().y), egui::Align2::RIGHT_CENTER,
@@ -1382,7 +1382,7 @@ impl Dialog {
                 if *b {
                     let on_fill = if dim { c::text_dim() } else { c::check_on() };
                     p.rect_filled(br, 2.0, on_fill);
-                    studbench_engine::ti::paint(&p, br.shrink(1.0), "check", c::check_mark());
+                    bloxstudio_engine::ti::paint(&p, br.shrink(1.0), "check", c::check_mark());
                 } else {
                     p.rect(br, 2.0, c::check_off(), egui::Stroke::new(1.0, c::divider()), egui::StrokeKind::Inside);
                 }
@@ -1500,16 +1500,16 @@ impl Dialog {
     }
 }
 
-// ------------------------------------------------------------------ the studbench page
+// ------------------------------------------------------------------ the bloxstudio page
 
 const DESC_FONT: f32 = 11.0;
 
 impl Dialog {
-    /// studbench's own options (crates/studbench-core/src/studbench_settings.rs): the grid's look,
+    /// bloxstudio's own options (crates/bloxstudio-core/src/bloxstudio_settings.rs): the grid's look,
     /// each row followed by its description; a row an environment variable
     /// overrides shows that and can't be changed.
-    fn studbench_grid(&mut self, ui: &mut egui::Ui) {
-        use studbench_core::studbench_settings::{self as rs, OptKind, Shown, OPTS};
+    fn bloxstudio_grid(&mut self, ui: &mut egui::Ui) {
+        use bloxstudio_core::bloxstudio_settings::{self as rs, OptKind, Shown, OPTS};
         let rows: Vec<usize> = (0..OPTS.len()).filter(|&i| self.matches_opt(&OPTS[i])).collect();
         let w = ui.available_width();
         let font = FontId::proportional(FONT);
@@ -1602,7 +1602,7 @@ impl Dialog {
                 c::row()
             };
             p.rect_filled(inner, 0.0, row_bg);
-            if !studbench_engine::theme::is_dark() {
+            if !bloxstudio_engine::theme::is_dark() {
                 p.hline(inner.x_range(), inner.max.y, egui::Stroke::new(1.0, c::col_divider().gamma_multiply(0.55)));
             }
             let top = Rect::from_min_size(r.min, Vec2::new(w, ROW_H));
@@ -1617,7 +1617,7 @@ impl Dialog {
             let vr = Rect::from_min_max(Pos2::new(vx, top.min.y), Pos2::new(top.max.x, top.max.y - 1.0));
             let vresp = ui.interact(
                 vr,
-                egui::Id::new(("studbench_option_value", i)),
+                egui::Id::new(("bloxstudio_option_value", i)),
                 if disabled || matches!(o.kind, OptKind::Float { .. } | OptKind::IntRange { .. } | OptKind::Action { .. }) {
                     Sense::hover()
                 } else {
@@ -1638,7 +1638,7 @@ impl Dialog {
                     let on = if dim { c::text_dim() } else { c::check_on() };
                     if effective_b {
                         p.rect_filled(br, 2.0, on);
-                        studbench_engine::ti::paint(&p, br.shrink(1.0), "check", c::check_mark());
+                        bloxstudio_engine::ti::paint(&p, br.shrink(1.0), "check", c::check_mark());
                     } else {
                         p.rect(br, 2.0, c::check_off(), egui::Stroke::new(1.0, c::divider()), egui::StrokeKind::Inside);
                     }
@@ -1742,7 +1742,7 @@ impl Dialog {
                     let fmt = |f: f32| if f.fract() == 0.0 { format!("{}", f as u32) } else { format!("{f}") };
                     let current = rs::fps_limit_mode();
                     let arrow = Rect::from_min_max(Pos2::new(top.max.x - 20.0, top.min.y + 1.0), Pos2::new(top.max.x - 2.0, top.max.y - 2.0));
-                    let id = egui::Id::new(("studbench_option_choice", i));
+                    let id = egui::Id::new(("bloxstudio_option_choice", i));
                     let editing = self.editing.as_ref().is_some_and(|(e, _)| *e == ei);
                     if editing && !disabled {
                         let er = Rect::from_min_max(Pos2::new(vx + 1.0, top.min.y + 1.0), Pos2::new(arrow.min.x - 2.0, top.max.y - 2.0));
@@ -1750,7 +1750,7 @@ impl Dialog {
                         let te = ui.put(
                             er,
                             egui::TextEdit::singleline(&mut text)
-                                .id(egui::Id::new(("studbench_option_edit", i)))
+                                .id(egui::Id::new(("bloxstudio_option_edit", i)))
                                 .hint_text("FPS (empty: Display refresh)")
                                 .font(font.clone())
                                 .margin(egui::Margin::symmetric(2, 1)),
@@ -1793,7 +1793,7 @@ impl Dialog {
                             egui::Popup::open_id(ui.ctx(), id);
                         }
                     }
-                    studbench_engine::ti::paint(&p, arrow.shrink(3.0), "caret-down-filled", if disabled { c::text_dim() } else { tc });
+                    bloxstudio_engine::ti::paint(&p, arrow.shrink(3.0), "caret-down-filled", if disabled { c::text_dim() } else { tc });
                     let width = vr.width().clamp(140.0, 320.0);
                     let mut picked = None;
                     egui::Popup::new(id, ui.ctx().clone(), egui::PopupAnchor::Position(vr.left_bottom()), ui.layer_id())
@@ -1828,7 +1828,7 @@ impl Dialog {
                     if paint_elided_text(ui, &p, text_rect, text, &font, tc) {
                         vresp.clone().on_hover_text(text);
                     }
-                    let id = egui::Id::new(("studbench_option_choice", i));
+                    let id = egui::Id::new(("bloxstudio_option_choice", i));
                     if vresp.clicked() {
                         egui::Popup::open_id(ui.ctx(), id);
                     }
@@ -1886,13 +1886,13 @@ impl Dialog {
                     if paint_elided_text(ui, &p, text_rect, &label, &font, tc) {
                         vresp.clone().on_hover_text(&label);
                     }
-                    studbench_engine::ti::paint(
+                    bloxstudio_engine::ti::paint(
                         &p,
                         arrow.shrink(3.0),
                         "caret-down-filled",
                         if disabled { c::text_dim() } else { tc },
                     );
-                    let id = egui::Id::new(("studbench_option_ui_theme", i));
+                    let id = egui::Id::new(("bloxstudio_option_ui_theme", i));
                     if vresp.clicked() && !disabled {
                         egui::Popup::open_id(ui.ctx(), id);
                     }
@@ -1958,13 +1958,13 @@ impl Dialog {
                     if paint_elided_text(ui, &p, text_rect, &label, &font, tc) {
                         vresp.clone().on_hover_text(&label);
                     }
-                    studbench_engine::ti::paint(
+                    bloxstudio_engine::ti::paint(
                         &p,
                         arrow.shrink(3.0),
                         "caret-down-filled",
                         if disabled { c::text_dim() } else { tc },
                     );
-                    let id = egui::Id::new(("studbench_option_addon_choice", i));
+                    let id = egui::Id::new(("bloxstudio_option_addon_choice", i));
                     if vresp.clicked() && !disabled {
                         egui::Popup::open_id(ui.ctx(), id);
                     }
@@ -2018,7 +2018,7 @@ impl Dialog {
                         let te = ui.put(
                             er,
                             egui::TextEdit::singleline(&mut text)
-                                .id(egui::Id::new(("studbench_option_edit", i)))
+                                .id(egui::Id::new(("bloxstudio_option_edit", i)))
                                 .font(font.clone())
                                 .margin(egui::Margin::symmetric(2, 1)),
                         );
@@ -2120,7 +2120,7 @@ impl Dialog {
                             .hint_text("optional (e.g. discord)"),
                     );
                     if te.changed() {
-                        let clean = studbench_core::log::sanitize_tag(&tag_buf);
+                        let clean = bloxstudio_core::log::sanitize_tag(&tag_buf);
                         tag_buf = clean;
                         tag_changed = true;
                     }
@@ -2250,7 +2250,7 @@ fn elide_text(ui: &egui::Ui, text: &str, font: &FontId, color: Color32, max_w: f
 
 /// The answers places got to "may this place send sound to Roblox?".
 fn speech_places(ui: &mut egui::Ui, w: f32) {
-    use studbench_core::speech;
+    use bloxstudio_core::speech;
     let places = speech::place_answers();
     if places.is_empty() {
         return;
@@ -2334,7 +2334,7 @@ fn paint_elided_text(
 fn paint_category(ui: &egui::Ui, r: Rect, cat: &str, open: bool) {
     let p = ui.painter();
     let tri = Rect::from_center_size(Pos2::new(r.min.x + 9.0, r.center().y), Vec2::splat(12.0));
-    studbench_engine::ti::paint(p, tri, if open { "caret-down-filled" } else { "caret-right-filled" }, c::text());
+    bloxstudio_engine::ti::paint(p, tri, if open { "caret-down-filled" } else { "caret-right-filled" }, c::text());
     let mut job = egui::text::LayoutJob::default();
     job.append(
         cat,
@@ -2363,22 +2363,22 @@ pub fn lua_get(lua: &mlua::Lua, class: &str, key: &str) -> mlua::Result<Option<m
     Ok(Some(match (d.kind, v) {
         (Kind::ReadOnly, _) => match key {
             "RobloxVersion" => Value::String(lua.create_string(version())?),
-            k => studbench_engine::lua_int(live(k).unwrap_or(0)),
+            k => bloxstudio_engine::lua_int(live(k).unwrap_or(0)),
         },
         // Qt types have no Luau form (Studio: "Unable to get property Font, type QFont").
         (Kind::Font, _) => return Err(rt_err(format!("Unable to get property {key}, type QFont"))),
         (Kind::Dir, _) => return Err(rt_err(format!("Unable to get property {key}, type QDir"))),
         (Kind::Bool, Val::Bool(b)) => Value::Boolean(b),
-        (Kind::Int, Val::Num(n)) => studbench_engine::lua_int(n.round() as i64),
+        (Kind::Int, Val::Num(n)) => bloxstudio_engine::lua_int(n.round() as i64),
         (Kind::Float, Val::Num(n)) => Value::Number(n),
         // Theme is a StudioTheme object and DisplayLanguage a string in
-        // Studio; studbench has neither object, so they're left unanswered.
+        // Studio; bloxstudio has neither object, so they're left unanswered.
         (Kind::Enum(en, _), Val::Enum(_)) if en == "StudioTheme" || en == "Language" => return Ok(None),
-        (Kind::Enum(en, _), Val::Enum(e)) => match studbench_engine::ltypes::LEnumItem::from_value(en, e) {
-            Some(item) => studbench_engine::ltypes::enum_value(lua, item)?,
+        (Kind::Enum(en, _), Val::Enum(e)) => match bloxstudio_engine::ltypes::LEnumItem::from_value(en, e) {
+            Some(item) => bloxstudio_engine::ltypes::enum_value(lua, item)?,
             None => return Ok(None),
         },
-        (Kind::Color, Val::Color(c)) => Value::UserData(lua.create_userdata(studbench_engine::ltypes::LColor3(c))?),
+        (Kind::Color, Val::Color(c)) => Value::UserData(lua.create_userdata(bloxstudio_engine::ltypes::LColor3(c))?),
         (Kind::Str, Val::Str(s)) => Value::String(lua.create_string(s)?),
         _ => return Ok(None),
     }))
@@ -2432,7 +2432,7 @@ pub fn lua_set(class: &str, key: &str, value: &mlua::Value) -> mlua::Result<Opti
             Val::Enum(e)
         }
         Kind::Color => match value {
-            Value::UserData(u) if u.borrow::<studbench_engine::ltypes::LColor3>().is_ok() => Val::Color(u.borrow::<studbench_engine::ltypes::LColor3>()?.0),
+            Value::UserData(u) if u.borrow::<bloxstudio_engine::ltypes::LColor3>().is_ok() => Val::Color(u.borrow::<bloxstudio_engine::ltypes::LColor3>()?.0),
             _ => return Err(bad("Color3")),
         },
     };
@@ -2440,14 +2440,14 @@ pub fn lua_set(class: &str, key: &str, value: &mlua::Value) -> mlua::Result<Opti
     Ok(Some(changed))
 }
 
-/// The store as the engine sees it (crates/studbench-engine/src/domains/settings_host.rs): the hook
+/// The store as the engine sees it (crates/bloxstudio-engine/src/domains/settings_host.rs): the hook
 /// `init` installs, for the settings() items the `services` domain answers
 /// and the runtime's ScriptTimeoutLength. One for the process.
 struct Host;
 
 static HOST: Host = Host;
 
-impl studbench_engine::runtime::domains::settings_host::StudioSettingsHost for Host {
+impl bloxstudio_engine::runtime::domains::settings_host::StudioSettingsHost for Host {
     fn lua_get(&self, lua: &mlua::Lua, class: &str, key: &str) -> mlua::Result<Option<mlua::Value>> {
         lua_get(lua, class, key)
     }
@@ -2465,7 +2465,7 @@ impl studbench_engine::runtime::domains::settings_host::StudioSettingsHost for H
 fn enum_from_lua(v: &mlua::Value, en: &str, items: &[(&str, u32, &str)]) -> Option<u32> {
     match v {
         mlua::Value::UserData(u) => {
-            let e = u.borrow::<studbench_engine::ltypes::LEnumItem>().ok()?;
+            let e = u.borrow::<bloxstudio_engine::ltypes::LEnumItem>().ok()?;
             (e.enum_type == en).then_some(e.value)
         }
         mlua::Value::Integer(n) => u32::try_from(*n).ok(),
@@ -2481,22 +2481,22 @@ fn enum_from_lua(v: &mlua::Value, en: &str, items: &[(&str, u32, &str)]) -> Opti
 #[cfg(test)]
 mod tests {
     #[test]
-    fn studbench_opens_first_and_search_can_hide_it() {
+    fn bloxstudio_opens_first_and_search_can_hide_it() {
         let mut dialog = Dialog { open: true, fill: true, ..Default::default() };
         let ctx = egui::Context::default();
-        studbench_engine::ti::install(&ctx);
+        bloxstudio_engine::ti::install(&ctx);
         let draw = |dialog: &mut Dialog| {
             let mut out = ctx.run_ui(egui::RawInput::default(), |ui| dialog.ui(ui.ctx()));
             out.textures_delta.clear();
         };
         draw(&mut dialog);
-        assert_eq!(PAGES[dialog.page], "studbench");
-        let first = dialog.hit(Hit::Page(STUDBENCH_PAGE)).unwrap();
+        assert_eq!(PAGES[dialog.page], "bloxstudio");
+        let first = dialog.hit(Hit::Page(BLOXSTUDIO_PAGE)).unwrap();
         let studio = PAGES.iter().position(|&p| p == "Studio").unwrap();
         assert!(first.bottom() < dialog.hit(Hit::Page(studio)).unwrap().top());
         dialog.search = "Scroll Towards Cursor Position".into();
         draw(&mut dialog);
-        assert!(dialog.hit(Hit::Page(STUDBENCH_PAGE)).is_none());
+        assert!(dialog.hit(Hit::Page(BLOXSTUDIO_PAGE)).is_none());
         assert_eq!(dialog.page, studio);
         dialog.open_at("Script Editor", false);
         assert_eq!(PAGES[dialog.page], "Script Editor");
@@ -2519,25 +2519,25 @@ mod tests {
     fn script_color_resets_preserve_unrelated_preferences() {
         // Keep theme selection, persistence and the global store isolated from other editor tests.
         let name = "studio_settings::tests::script_color_resets_preserve_unrelated_preferences";
-        if std::env::var_os("STUDBENCH_COLOR_RESET_TEST").is_none() {
-            let path = std::env::temp_dir().join(format!("studbench-colors-{}.json", std::process::id()));
+        if std::env::var_os("BLOXSTUDIO_COLOR_RESET_TEST").is_none() {
+            let path = std::env::temp_dir().join(format!("bloxstudio-colors-{}.json", std::process::id()));
             let result = std::process::Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", name])
-                .env("STUDBENCH_STUDIO_SETTINGS", &path)
-                .env("STUDBENCH_COLOR_RESET_TEST", "1")
+                .env("BLOXSTUDIO_STUDIO_SETTINGS", &path)
+                .env("BLOXSTUDIO_COLOR_RESET_TEST", "1")
                 .output().unwrap();
             let _ = std::fs::remove_file(path);
             assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stdout));
             return;
         }
-        crate::addons::init(studbench_addons::DiscoveryConfig::builtins_only());
+        crate::addons::init(bloxstudio_addons::DiscoveryConfig::builtins_only());
         let i = index("Studio", "Bracket Color").unwrap();
         let red = Val::Color([1., 0., 0.]);
         set("Studio", "Bracket Color", DEFS[i].default_val());
         set("Studio", "Bool Color", red.clone());
         set("Studio", "Tab Width", Val::Num(7.));
         set("Studio", "Select Color", red.clone());
-        assert!(crate::addons::select_script_theme(studbench_addons::STUDIO_LIGHT_THEME_ID));
+        assert!(crate::addons::select_script_theme(bloxstudio_addons::STUDIO_LIGHT_THEME_ID));
         assert!(script_override("Bracket Color").is_some());
         assert_eq!(script_override("Bool Color"), Some(Color32::RED));
         store().write().unwrap().reset_on_switch = true;
@@ -2551,7 +2551,7 @@ mod tests {
             assert!(s.overrides.contains(&i) && s.reset_on_switch);
         }
         let ctx = egui::Context::default();
-        studbench_engine::ti::install(&ctx);
+        bloxstudio_engine::ti::install(&ctx);
         let mut dialog = Dialog::default();
         dialog.open_at("Script Editor?Bracket Color", true);
         let mut draw = |events| {
@@ -2569,9 +2569,9 @@ mod tests {
         }
         assert_eq!(script_override("Bracket Color"), None);
         assert_eq!(script_override("Bool Color"), Some(Color32::RED));
-        assert!(crate::addons::select_script_theme(studbench_addons::STUDIO_LIGHT_THEME_ID));
+        assert!(crate::addons::select_script_theme(bloxstudio_addons::STUDIO_LIGHT_THEME_ID));
         assert_eq!(script_override("Bool Color"), Some(Color32::RED));
-        assert!(crate::addons::select_script_theme(studbench_addons::STUDIO_SETTINGS_SCRIPT_THEME_ID));
+        assert!(crate::addons::select_script_theme(bloxstudio_addons::STUDIO_SETTINGS_SCRIPT_THEME_ID));
         assert_eq!(script_override("Bool Color"), None);
         assert_eq!(get("Studio", "Select Color"), Some(red));
         assert_eq!(studio("Tab Width", 0.), 7.);
@@ -2594,18 +2594,18 @@ mod tests {
     #[test]
     #[cfg(not(target_arch = "wasm32"))]
     fn hide_ai_features_persists_and_releases_shortcuts() {
-        use studbench_core::studbench_settings as rs;
+        use bloxstudio_core::bloxstudio_settings as rs;
         // Isolate the global stores and the shortcut cache from parallel editor tests.
-        if std::env::var_os("STUDBENCH_HIDE_AI_TEST").is_none() {
-            let path = std::env::temp_dir().join(format!("studbench-hide-ai-{}.json", std::process::id()));
+        if std::env::var_os("BLOXSTUDIO_HIDE_AI_TEST").is_none() {
+            let path = std::env::temp_dir().join(format!("bloxstudio-hide-ai-{}.json", std::process::id()));
             let result = std::process::Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", "studio_settings::tests::hide_ai_features_persists_and_releases_shortcuts"])
-                .env("STUDBENCH_SETTINGS_FILE", &path)
-                .env("STUDBENCH_SHORTCUTS", path.with_extension("shortcuts.json"))
-                .env("STUDBENCH_HIDE_AI_TEST", "1")
-                .env_remove("STUDBENCH_DETERMINISTIC")
-                .env_remove("STUDBENCH_HIDE_AI_FEATURES")
-                .env_remove("STUDBENCH_STUDIO_SETTINGS")
+                .env("BLOXSTUDIO_SETTINGS_FILE", &path)
+                .env("BLOXSTUDIO_SHORTCUTS", path.with_extension("shortcuts.json"))
+                .env("BLOXSTUDIO_HIDE_AI_TEST", "1")
+                .env_remove("BLOXSTUDIO_DETERMINISTIC")
+                .env_remove("BLOXSTUDIO_HIDE_AI_FEATURES")
+                .env_remove("BLOXSTUDIO_STUDIO_SETTINGS")
                 .output().unwrap();
             let _ = std::fs::remove_file(path);
             assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stdout));
@@ -2630,11 +2630,11 @@ mod tests {
         assert!(flag("Studio", "Enable Autocomplete", true));
 
         let ctx = egui::Context::default();
-        studbench_engine::theme::apply(&ctx);
+        bloxstudio_engine::theme::apply(&ctx);
         let mut harness = crate::app::Harness::test_empty();
         harness.no_plugins = true;
         harness.no_addons = true;
-        let mut app = crate::app::StudbenchApp::new_in(&ctx, None, None, None, harness, false);
+        let mut app = crate::app::BloxStudioApp::new_in(&ctx, None, None, None, harness, false);
         let ed = &mut app.ed;
         use crate::mobile_ui::MobileDrawer;
         ed.mobile_ui.open_drawer = Some(MobileDrawer::Assistant);
@@ -2679,7 +2679,7 @@ mod tests {
 
     #[test]
     fn snap_limit_and_network_delays_are_active_numeric_settings() {
-        use studbench_engine::runtime::domains::settings_host;
+        use bloxstudio_engine::runtime::domains::settings_host;
         let _guard = STORE_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         install_hooks();
         for (class, prop) in [
@@ -2708,7 +2708,7 @@ mod tests {
         for d in DEFS {
             assert!(seen.insert((d.class, d.prop)), "{}.{} twice", d.class, d.prop);
             assert!(PAGES.contains(&d.page), "{}", d.page);
-            assert!(studbench_engine::runtime::domains::settings_host::is_item_class(d.class), "{}", d.class);
+            assert!(bloxstudio_engine::runtime::domains::settings_host::is_item_class(d.class), "{}", d.class);
         }
         let count = |p: &str| DEFS.iter().filter(|d| d.page == p).count();
         assert_eq!(count("Selection"), 30);
@@ -2742,11 +2742,11 @@ mod tests {
 
     #[test]
     fn explicit_allow_sleep_false_keeps_dynamic_body_awake() {
-        use studbench_core::doc::Document;
-        use studbench_physics::physics::Physics;
+        use bloxstudio_core::doc::Document;
+        use bloxstudio_physics::physics::Physics;
 
         // The overrides are process-global. Run each case in a fresh store.
-        if let Ok(expected) = std::env::var("STUDBENCH_TEST_EXPECT_AWAKE") {
+        if let Ok(expected) = std::env::var("BLOXSTUDIO_TEST_EXPECT_AWAKE") {
             crate::studio_hooks::install();
             let mut doc = Document::new_place();
             let ws = doc.workspace().unwrap();
@@ -2766,14 +2766,14 @@ mod tests {
             return;
         }
 
-        let path = std::env::temp_dir().join(format!("studbench-sleep-{}.json", std::process::id()));
+        let path = std::env::temp_dir().join(format!("bloxstudio-sleep-{}.json", std::process::id()));
         for (allow_sleep, awake) in [(false, "1"), (true, "0")] {
             std::fs::write(&path, format!(r#"{{"PhysicsSettings.AllowSleep":{allow_sleep}}}"#)).unwrap();
             let output = std::process::Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", "studio_settings::tests::explicit_allow_sleep_false_keeps_dynamic_body_awake"])
-                .env("STUDBENCH_STUDIO_SETTINGS", &path)
-                .env("STUDBENCH_SOLVER", "rapier")
-                .env("STUDBENCH_TEST_EXPECT_AWAKE", awake)
+                .env("BLOXSTUDIO_STUDIO_SETTINGS", &path)
+                .env("BLOXSTUDIO_SOLVER", "rapier")
+                .env("BLOXSTUDIO_TEST_EXPECT_AWAKE", awake)
                 .output().unwrap();
             let _ = std::fs::remove_file(&path);
             assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stdout));
@@ -2791,10 +2791,10 @@ mod tests {
     #[test]
     fn luau_settings_reads_and_writes_the_store() {
         let _guard = STORE_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-        use studbench_engine::runtime::security::{with_main_identity, COMMAND, GAME};
+        use bloxstudio_engine::runtime::security::{with_main_identity, COMMAND, GAME};
         let rt = crate::studio_hooks::new_runtime().unwrap();
-        let mut w = studbench_engine::runtime::World::new(studbench_core::doc::Document::new_place(), studbench_engine::runtime::RunMode::Run);
-        w.side = studbench_engine::runtime::Side::Server;
+        let mut w = bloxstudio_engine::runtime::World::new(bloxstudio_core::doc::Document::new_place(), bloxstudio_engine::runtime::RunMode::Run);
+        w.side = bloxstudio_engine::runtime::Side::Server;
         rt.enter(w);
         rt.bind_globals().unwrap();
         let run = |id: u8, code: &str| -> String {
@@ -2880,7 +2880,7 @@ mod tests {
     fn search_finds_camera_sensitivity_options() {
         let mut dlg = Dialog::default();
         dlg.search = "sens".to_string();
-        let hits: Vec<&str> = studbench_core::studbench_settings::OPTS
+        let hits: Vec<&str> = bloxstudio_core::bloxstudio_settings::OPTS
             .iter()
             .filter(|o| dlg.matches_opt(o))
             .map(|o| o.key)
@@ -2900,7 +2900,7 @@ mod tests {
         for query in ["bottom bar", "toolbar", "buttons", "keyboard"] {
             let mut dlg = Dialog::default();
             dlg.search = query.to_string();
-            let found = studbench_core::studbench_settings::OPTS
+            let found = bloxstudio_core::bloxstudio_settings::OPTS
                 .iter()
                 .any(|o| o.key == "script_bottom_toolbar" && dlg.matches_opt(o));
             assert!(found, "expected query {query:?} to match script_bottom_toolbar");
@@ -2909,7 +2909,7 @@ mod tests {
 
     #[test]
     fn restart_reminder_follows_checkbox() {
-        let label = studbench_core::studbench_settings::opt("builtin_plugins").label;
+        let label = bloxstudio_core::bloxstudio_settings::opt("builtin_plugins").label;
         let row = Rect::from_min_size(Pos2::ZERO, Vec2::new(400.0, ROW_H));
         let mut out = egui::Context::default().run_ui(egui::RawInput::default(), |ui| {
             assert!(paint_setting_label(ui, row, 160.0, label, &FontId::proportional(FONT), Color32::WHITE, true, true));
@@ -2930,7 +2930,7 @@ mod tests {
     #[test]
     fn elide_text_truncates_long_paths_to_fit() {
         let ctx = egui::Context::default();
-        let long_path = "/home/user/.local/share/studbench/CustomIconDirectory/extra/nested/folder";
+        let long_path = "/home/user/.local/share/bloxstudio/CustomIconDirectory/extra/nested/folder";
         let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
             let font = FontId::proportional(FONT);
             let (short, short_elided) = elide_text(ui, "Default", &font, Color32::WHITE, 200.0);
@@ -2994,9 +2994,9 @@ mod tests {
         set("RenderSettings", "FrameRateManager", Val::Enum(2));
         set("RenderSettings", "AutoFRMLevel", Val::Num(4.0));
 
-        assert_eq!(studbench_core::studbench_settings::studio_enum("RenderSettings", "EditQualityLevel", 21), 1);
-        assert_eq!(studbench_core::studbench_settings::studio_enum("RenderSettings", "FrameRateManager", 0), 2);
-        assert_eq!(studbench_core::studbench_settings::studio_num("RenderSettings", "AutoFRMLevel", 21.0), 4.0);
+        assert_eq!(bloxstudio_core::bloxstudio_settings::studio_enum("RenderSettings", "EditQualityLevel", 21), 1);
+        assert_eq!(bloxstudio_core::bloxstudio_settings::studio_enum("RenderSettings", "FrameRateManager", 0), 2);
+        assert_eq!(bloxstudio_core::bloxstudio_settings::studio_num("RenderSettings", "AutoFRMLevel", 21.0), 4.0);
 
         // Restore previous values so parallel tests see defaults.
         set("RenderSettings", "EditQualityLevel", prev_eq);

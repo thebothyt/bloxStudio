@@ -1,8 +1,8 @@
 //! Start StudioTestService sessions from the edit VM's plugin scripts.
 
 use mlua::Lua;
-use studbench_engine::ltypes::rt_err;
-use studbench_engine::runtime::{security, world, RunMode};
+use bloxstudio_engine::ltypes::rt_err;
+use bloxstudio_engine::runtime::{security, world, RunMode};
 
 use crate::plugin_host::{
     vm::{self, EditorRequest},
@@ -63,6 +63,6 @@ pub fn install(lua: &Lua) -> mlua::Result<()> {
         end
     "#,
     )
-    .set_name("=studbench.plugin_playtest")
+    .set_name("=bloxstudio.plugin_playtest")
     .call(queue)
 }

@@ -1,16 +1,16 @@
 //! Roblox account window (docs/AUTH.md): one sign-in, the session cookie from the
-//! login keyring (imported once from ~/.config/studbench/roblox-cookie), or
+//! login keyring (imported once from ~/.config/bloxstudio/roblox-cookie), or
 //! browser storage on web via the same-origin Roblox relay.
 //! Network and storage work runs asynchronously; results come back over a
 //! channel and are polled each frame. The cookie never reaches this module:
-//! it stays inside studbench_account's Session.
+//! it stays inside bloxstudio_account's Session.
 
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen::JsCast;
 
 use egui::RichText;
-use studbench_account::{CookieSource, SavedAccount};
-use studbench_engine::theme;
+use bloxstudio_account::{CookieSource, SavedAccount};
+use bloxstudio_engine::theme;
 
 use crate::app::Editor;
 use crate::account::client_snapshot;
@@ -24,7 +24,7 @@ pub(crate) use destination::Picker;
 enum AuthHostMode {
     /// Static web build with no `/__rbx/` proxy reachable.
     StaticUnavailable,
-    /// Publicly hosted web build with `/__rbx/` proxy (e.g. web.studbench.invalid):
+    /// Publicly hosted web build with `/__rbx/` proxy (e.g. web.bloxstudio.invalid):
     /// `.ROBLOSECURITY` cookie sign-in only (Roblox Quick Sign-in requires same network).
     HostedCookieOnly,
     /// Desktop, Android, or locally hosted web (`localhost` / LAN / Tailscale with proxy):
@@ -76,7 +76,7 @@ impl Editor {
 
     /// The account dropdown under the top-right account button.
     fn account_popover(&mut self, ctx: &egui::Context) {
-        let touch = cfg!(any(target_os = "android", target_os = "ios")) || studbench_core::studbench_settings::mobile_ui();
+        let touch = cfg!(any(target_os = "android", target_os = "ios")) || bloxstudio_core::bloxstudio_settings::mobile_ui();
         let screen = ctx.content_rect();
         let w: f32 = 300.0_f32.min((screen.width() - 16.0).max(220.0));
         let button = self.ui_rects.get("account").copied();
@@ -143,7 +143,7 @@ impl Editor {
             Retry,
             BrowserSignIn,
         }
-        let touch = cfg!(any(target_os = "android", target_os = "ios")) || studbench_core::studbench_settings::mobile_ui();
+        let touch = cfg!(any(target_os = "android", target_os = "ios")) || bloxstudio_core::bloxstudio_settings::mobile_ui();
         let web_or_touch = touch || cfg!(target_arch = "wasm32");
         let auth_mode = auth_host_mode();
         let mut todo: Option<Do> = None;
@@ -219,7 +219,7 @@ impl Editor {
                 ui.label(
                     RichText::new(
                         "Roblox sign-in isn't available on static hosting without a proxy service. \
-                         You can still open local .rbxl/.rbxlx files here, or use web.studbench.invalid / self-host locally to sign in.",
+                         You can still open local .rbxl/.rbxlx files here, or use web.bloxstudio.invalid / self-host locally to sign in.",
                     )
                     .size(12.0)
                     .color(theme::text_dim()),
@@ -312,11 +312,11 @@ impl Editor {
                                                     ui.ctx().copy_text(c.clone());
                                                     if cfg!(any(target_os = "android", target_os = "ios")) || cfg!(target_arch = "wasm32") {
                                                         crate::android_bridge::open_url(
-                                                            studbench_account::quick_login::CONFIRM_URL,
+                                                            bloxstudio_account::quick_login::CONFIRM_URL,
                                                         );
                                                     } else {
                                                         ui.ctx().open_url(egui::OpenUrl::new_tab(
-                                                            studbench_account::quick_login::CONFIRM_URL,
+                                                            bloxstudio_account::quick_login::CONFIRM_URL,
                                                         ));
                                                     }
                                                 }
@@ -341,7 +341,7 @@ impl Editor {
                                 // (mobile/browser popup blockers block async window.open).
                                 crate::android_bridge::clipboard_set(c);
                             } else {
-                                ui.ctx().open_url(egui::OpenUrl::new_tab(studbench_account::quick_login::CONFIRM_URL));
+                                ui.ctx().open_url(egui::OpenUrl::new_tab(bloxstudio_account::quick_login::CONFIRM_URL));
                             }
                         }
                     }
@@ -426,7 +426,7 @@ impl Editor {
                         if xh.hovered() {
                             ui.painter().rect_filled(xr, 4.0, theme::active_tab());
                         }
-                        studbench_engine::ti::paint(ui.painter(), xr.shrink(4.0), "x", if xh.hovered() { theme::text() } else { theme::text_dim() });
+                        bloxstudio_engine::ti::paint(ui.painter(), xr.shrink(4.0), "x", if xh.hovered() { theme::text() } else { theme::text_dim() });
                         if xh.clicked() {
                             a.confirm_remove = Some(x.id);
                         }
@@ -531,7 +531,7 @@ fn divider(ui: &mut egui::Ui) {
 fn icon_plate(ui: &mut egui::Ui, icon: &str, size: f32) {
     let (r, _) = ui.allocate_exact_size(egui::vec2(size, size), egui::Sense::hover());
     ui.painter().circle_filled(r.center(), size * 0.5, theme::panel_alt());
-    studbench_engine::ti::paint(ui.painter(), r.shrink(size * 0.25), icon, theme::text_dim());
+    bloxstudio_engine::ti::paint(ui.painter(), r.shrink(size * 0.25), icon, theme::text_dim());
 }
 
 /// A full-width menu row: icon and label, hover highlight.
@@ -543,7 +543,7 @@ fn pop_row(ui: &mut egui::Ui, icon: &str, label: &str, enabled: bool) -> egui::R
     }
     let c = if enabled { theme::text() } else { theme::text_dim() };
     let ir = egui::Rect::from_center_size(egui::pos2(r.min.x + 30.0, r.center().y), egui::vec2(17.0, 17.0));
-    studbench_engine::ti::paint(ui.painter(), ir, icon, if enabled { theme::text_dim() } else { theme::divider() });
+    bloxstudio_engine::ti::paint(ui.painter(), ir, icon, if enabled { theme::text_dim() } else { theme::divider() });
     ui.painter().text(egui::pos2(r.min.x + 52.0, r.center().y), egui::Align2::LEFT_CENTER, label, egui::FontId::proportional(13.0), c);
     resp.on_hover_cursor(if enabled { egui::CursorIcon::PointingHand } else { egui::CursorIcon::Default })
 }

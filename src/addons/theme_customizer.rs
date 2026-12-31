@@ -12,11 +12,11 @@ use egui::{
     Align, Align2, Color32, CornerRadius, FontId, Layout, Margin, Pos2, Rect, RichText, Sense,
     Stroke, StrokeKind, Vec2,
 };
-use studbench_addons::{
+use bloxstudio_addons::{
     AddonSource, Appearance, Rgba, STUDIO_SETTINGS_SCRIPT_THEME_ID, ScriptTheme, TokenStyle,
     UiTheme, contrast_ratio,
 };
-use studbench_engine::{theme, ti};
+use bloxstudio_engine::{theme, ti};
 
 use super::rgba_to_color32;
 
@@ -1393,14 +1393,14 @@ fn apply_harmonized_text(draft: &mut UiTheme, text: Rgba) {
 /// Edit a solid or gradient without requiring an external TOML editor.
 /// Keep custom stop positions, borders and trails intact when recoloring.
 fn edit_finishes(ui: &mut egui::Ui, theme: &mut UiTheme) -> bool {
-    use studbench_addons::chrome::{Brush, Ink, Role::*};
+    use bloxstudio_addons::chrome::{Brush, Ink, Role::*};
     let mut changed = false;
     let chrome = &mut theme.chrome;
     if cfg!(any(windows, target_os = "linux")) {
         if crate::editor_chrome::system_caption_available() {
             changed |= ui.checkbox(&mut chrome.native_frame, "Use system title bar").changed();
         } else {
-            ui.weak("Hyprland uses Studbench’s built-in title bar.");
+            ui.weak("Hyprland uses BloxStudio’s built-in title bar.");
         }
     }
     changed |= ui.checkbox(&mut chrome.cover_thumbnails, "Fill template thumbnails").changed();

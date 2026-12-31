@@ -11,7 +11,7 @@
 //!   its non-default properties, with the scripts inside as files;
 //! - everything else stays in `<name>.rbxl` beside the project file (the
 //!   exported children are taken out of it, so nothing is doubled);
-//! - `studbench.toml` with the chosen settings.
+//! - `bloxstudio.toml` with the chosen settings.
 //!
 //! Opening the folder gives back the same tree (checked by the test below).
 
@@ -21,9 +21,9 @@ use std::path::{Path, PathBuf};
 use rbx_dom_weak::types::{Ref, Variant};
 use serde_json::{json, Value as J};
 
-use studbench_core::doc::Document;
+use bloxstudio_core::doc::Document;
 use crate::project::{self, FileKind};
-use studbench_core::project_values::{resolve, to_json};
+use bloxstudio_core::project_values::{resolve, to_json};
 
 /// The containers offered (path under the DataModel, on by default).
 pub const CONTAINERS: &[(&str, bool)] = &[
@@ -101,17 +101,17 @@ fn file_safe(name: &str) -> String {
 }
 
 /// The default of a property, as `Document::prop` reads a missing one:
-/// studbench's Studio overrides, else the reflection database's
+/// bloxstudio's Studio overrides, else the reflection database's
 /// (superclasses followed).
 fn default_of(class: &str, prop: &str) -> Option<std::borrow::Cow<'static, Variant>> {
-    if let Some(v) = studbench_core::doc::studio_default(class, prop) {
+    if let Some(v) = bloxstudio_core::doc::studio_default(class, prop) {
         return Some(std::borrow::Cow::Owned(v));
     }
     reflection_default(class, prop).map(std::borrow::Cow::Borrowed)
 }
 
 fn reflection_default(class: &str, prop: &str) -> Option<&'static Variant> {
-    let db = studbench_core::doc::db();
+    let db = bloxstudio_core::doc::db();
     let mut cur = db.classes.get(class)?;
     loop {
         if let Some(v) = cur.default_properties.get(prop) {
@@ -490,7 +490,7 @@ mod tests {
         let btn = doc.dom.insert(gui, InstanceBuilder::new("TextButton").with_name("Play").with_property("Text", src("Play!")));
         doc.dom.insert(btn, InstanceBuilder::new("LocalScript").with_name("Click").with_property("Source", src("-- click\n")));
 
-        let dir = std::env::temp_dir().join(format!("studbench-export-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bloxstudio-export-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let rep = export(&doc, &dir, &ExportOptions { name: "t".into(), ..Default::default() }).unwrap();
         assert_eq!(rep.scripts, 6, "{rep:?}");
@@ -594,13 +594,13 @@ mod real {
         out
     }
 
-    /// `STUDBENCH_EXPORT_PLACE=x.rbxl cargo test --release export_real_place -- --ignored`
+    /// `BLOXSTUDIO_EXPORT_PLACE=x.rbxl cargo test --release export_real_place -- --ignored`
     #[test]
     #[ignore]
     fn export_real_place() {
-        let place = std::env::var("STUDBENCH_EXPORT_PLACE").expect("STUDBENCH_EXPORT_PLACE");
+        let place = std::env::var("BLOXSTUDIO_EXPORT_PLACE").expect("BLOXSTUDIO_EXPORT_PLACE");
         let doc = Document::open(Path::new(&place)).unwrap();
-        let dir = std::env::temp_dir().join(format!("studbench-export-real-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bloxstudio-export-real-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let rep = export(&doc, &dir, &ExportOptions { name: "g".into(), ..Default::default() }).unwrap();
         let (back, _) = crate::project_sync::open(&rep.project_file).unwrap();
@@ -643,7 +643,7 @@ mod real {
                 .with_name(".config")
                 .with_property("Source", Variant::String(cfg_src.into())),
         );
-        let dir = std::env::temp_dir().join(format!("studbench-export-config-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bloxstudio-export-config-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let rep = export(&doc, &dir, &ExportOptions { name: "cfg".into(), ..Default::default() }).unwrap();
         assert!(dir.join("src/ReplicatedStorage/.config.luau").is_file());

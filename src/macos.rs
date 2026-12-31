@@ -58,13 +58,13 @@ pub fn install_menu() {
         }
     };
     let menu = NSMenu::new(mtm);
-    menu.addItem(&item("Hide studbench", Some(sel!(hide:)), "h"));
+    menu.addItem(&item("Hide bloxstudio", Some(sel!(hide:)), "h"));
     let others = item("Hide Others", Some(sel!(hideOtherApplications:)), "h");
     others.setKeyEquivalentModifierMask(NSEventModifierFlags::Option | NSEventModifierFlags::Command);
     menu.addItem(&others);
     menu.addItem(&item("Show All", Some(sel!(unhideAllApplications:)), ""));
     menu.addItem(&NSMenuItem::separatorItem(mtm));
-    let quit = item("Quit studbench", Some(sel!(quitRequested:)), "q");
+    let quit = item("Quit bloxstudio", Some(sel!(quitRequested:)), "q");
     let handler = HANDLER.load(Ordering::Acquire);
     if !handler.is_null() {
         // SAFETY: the handler is leaked in install_open_handler: it lives
@@ -143,7 +143,7 @@ define_class!(
     // SAFETY: NSObject has no subclassing requirements; no ivars.
     #[unsafe(super(NSObject))]
     #[thread_kind = MainThreadOnly]
-    #[name = "StudbenchOpenHandler"]
+    #[name = "BloxStudioOpenHandler"]
     struct OpenHandler;
 
     impl OpenHandler {

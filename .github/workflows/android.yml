@@ -74,20 +74,20 @@ jobs:
 
       - name: Verify APK contents
         run: |
-          APK=$(ls target/android/studbench-*-${{ inputs.abi || 'arm64-v8a' }}.apk | head -n 1)
+          APK=$(ls target/android/bloxstudio-*-${{ inputs.abi || 'arm64-v8a' }}.apk | head -n 1)
           test -f "$APK"
           unzip -l "$APK" | grep -q 'classes.dex'
           unzip -l "$APK" | grep -q 'assets/resources/api-dump.json'
           if [ "${{ inputs.abi || 'arm64-v8a' }}" = "x86_64" ]; then
-            unzip -l "$APK" | grep -q 'lib/x86_64/libstudbench_android.so'
+            unzip -l "$APK" | grep -q 'lib/x86_64/libbloxstudio_android.so'
           elif [ "${{ inputs.abi || 'arm64-v8a' }}" = "armeabi-v7a" ]; then
-            unzip -l "$APK" | grep -q 'lib/armeabi-v7a/libstudbench_android.so'
+            unzip -l "$APK" | grep -q 'lib/armeabi-v7a/libbloxstudio_android.so'
           else
-            unzip -l "$APK" | grep -q 'lib/arm64-v8a/libstudbench_android.so'
+            unzip -l "$APK" | grep -q 'lib/arm64-v8a/libbloxstudio_android.so'
           fi
 
       - uses: actions/upload-artifact@v4
         with:
-          name: studbench-android-${{ inputs.abi || 'arm64-v8a' }}
-          path: target/android/studbench-*-${{ inputs.abi || 'arm64-v8a' }}.apk
+          name: bloxstudio-android-${{ inputs.abi || 'arm64-v8a' }}
+          path: target/android/bloxstudio-*-${{ inputs.abi || 'arm64-v8a' }}.apk
           retention-days: 14

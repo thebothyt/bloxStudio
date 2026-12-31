@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# From the workspace root, after building studbench. The config stays isolated.
+# From the workspace root, after building bloxstudio. The config stays isolated.
 set -eu
 out=$(mktemp -d)
 echo "UIBlur captures in $out"
-bin=${STUDBENCH_BIN:-target/release/studbench}
+bin=${BLOXSTUDIO_BIN:-target/release/bloxstudio}
 place=checks/ui-blur/strengths.rbxlx
 args=("$place" --no-plugins --no-addons --window 1050x650)
-mkdir -p "$out"/{off,on}/studbench
-printf '%s\n' '{"features":{"ui_blur":true}}' > "$out/on/studbench/beta_features.json"
-export STUDBENCH_PERF_QUALITY=manual STUDBENCH_PERF_DETAIL=high
+mkdir -p "$out"/{off,on}/bloxstudio
+printf '%s\n' '{"features":{"ui_blur":true}}' > "$out/on/bloxstudio/beta_features.json"
+export BLOXSTUDIO_PERF_QUALITY=manual BLOXSTUDIO_PERF_DETAIL=high
 XDG_CONFIG_HOME="$out/off" "$bin" "${args[@]}" --action beta_features@0.4 \
     --shot-after 1.4 --screenshot "$out/modal.png"
 for state in off on; do
@@ -25,7 +25,7 @@ for state in off on; do
     grep -q 'UIBlur defaults OK' "$out/$state.txt"
 done
 for tier in medium low; do
-    STUDBENCH_PERF_DETAIL=$tier "$bin" "${args[@]}" --no-ui --headless \
+    BLOXSTUDIO_PERF_DETAIL=$tier "$bin" "${args[@]}" --no-ui --headless \
         --shot-after 1.5 --screenshot "$out/$tier.png"
 done
 

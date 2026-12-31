@@ -1,0 +1,24 @@
+[Unit]
+Description=BloxStudio MCP relay and OAuth server
+After=network.target
+
+[Service]
+User=bloxstudio
+Group=bloxstudio
+WorkingDirectory=/opt/bloxstudio-mcp
+ExecStart=/usr/bin/node /opt/bloxstudio-mcp/serve-mcp.mjs
+Environment=PORT=8090
+Environment=MCP_PUBLIC_ORIGIN=https://web.bloxstudio.invalid
+# Keep existing grants and session IDs across the one-time migration.
+Environment=MCP_STATE_FILE=/var/lib/bloxstudio-web/mcp-state.json
+StateDirectory=bloxstudio-web
+StateDirectoryMode=0700
+Restart=always
+RestartSec=2
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

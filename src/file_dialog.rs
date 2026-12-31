@@ -2,7 +2,7 @@
 //!
 //! rfd's blocking `FileDialog` stalls the event loop for as long as the
 //! dialog is open, so the window stops answering the compositor's pings and
-//! the desktop offers to kill studbench ("studbench is not responding:
+//! the desktop offers to kill bloxstudio ("bloxstudio is not responding:
 //! Terminate / Wait"). Here the dialog is rfd's `AsyncFileDialog`, created
 //! on the UI thread (macOS needs that) and awaited on a worker thread; the
 //! app keeps drawing and picks the answer up with [`Dialogs::poll`].
@@ -11,7 +11,7 @@ use std::path::PathBuf;
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
 
 #[cfg(any(target_os = "ios", target_os = "android"))]
-use studbench_core::ios_dialog as rfd;
+use bloxstudio_core::ios_dialog as rfd;
 
 use rbx_dom_weak::types::Ref;
 
@@ -244,7 +244,7 @@ impl Dialogs {
             .unwrap_or_default();
         let purpose = if !start_visible
             && !matches!(ext.as_str(), "rbxl" | "rbxlx")
-            && studbench_core::asset_import::is_supported_import_ext(&ext)
+            && bloxstudio_core::asset_import::is_supported_import_ext(&ext)
         {
             Purpose::InsertModel
         } else {

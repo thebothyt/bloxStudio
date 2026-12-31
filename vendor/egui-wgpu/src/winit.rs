@@ -13,19 +13,19 @@ use egui::{Context, Event, UserData, ViewportId, ViewportIdMap, ViewportIdSet};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-// studbench: whether the root window surface actually configured Mailbox
+// bloxstudio: whether the root window surface actually configured Mailbox
 // (false when the surface lacked Mailbox and fell back to Fifo, e.g. Metal
 // or OpenGL, so native_loop.rs doesn't double-pace Fifo with a software timer).
 static ROOT_SURFACE_MAILBOX: AtomicBool = AtomicBool::new(false);
 
-/// studbench: returns whether the root window's configured surface is actually
+/// bloxstudio: returns whether the root window's configured surface is actually
 /// presenting in `PresentMode::Mailbox` (as opposed to falling back to `Fifo`).
 pub fn root_surface_uses_mailbox() -> bool {
     ROOT_SURFACE_MAILBOX.load(Ordering::Relaxed)
 }
 
-/// studbench: a stage of painting the root window, for `STUDBENCH_PRESENT_TRACE`
-/// (studbench's src/present_trace.rs).
+/// bloxstudio: a stage of painting the root window, for `BLOXSTUDIO_PRESENT_TRACE`
+/// (bloxstudio's src/present_trace.rs).
 #[derive(Debug)]
 pub enum PresentStage {
     /// About to acquire the swapchain image.
@@ -40,12 +40,12 @@ pub enum PresentStage {
     Presented,
 }
 
-/// studbench: sees each [`PresentStage`] of the root window's paint.
+/// bloxstudio: sees each [`PresentStage`] of the root window's paint.
 pub type PresentObserver = fn(PresentStage, &winit::window::Window, &RenderState);
 
 static PRESENT_OBSERVER: std::sync::OnceLock<PresentObserver> = std::sync::OnceLock::new();
 
-/// studbench: installs the observer of the root window's paint stages.
+/// bloxstudio: installs the observer of the root window's paint stages.
 pub fn set_present_observer(observer: PresentObserver) {
     let _ = PRESENT_OBSERVER.set(observer);
 }
@@ -71,7 +71,7 @@ fn is_windows_software_adapter(info: &wgpu::AdapterInfo) -> bool {
 struct SurfaceState {
     surface: wgpu::Surface<'static>,
     alpha_mode: wgpu::CompositeAlphaMode,
-    // studbench: the surface's present modes, so a Mailbox request falls back
+    // bloxstudio: the surface's present modes, so a Mailbox request falls back
     // to Fifo where the surface has no mailbox (wgpu refuses a mode the
     // surface doesn't list unless it is one of the Auto modes).
     present_modes: Vec<wgpu::PresentMode>,
@@ -182,7 +182,7 @@ impl Painter {
             desired_maximum_frame_latency
         };
 
-        // studbench: On Windows DX12, a latency of 1 serializes CPU/GPU behind the
+        // bloxstudio: On Windows DX12, a latency of 1 serializes CPU/GPU behind the
         // waitable swapchain object during modal WM_SIZE drag-resizing. Bump to 2
         // while actively resizing so swapchain ResizeBuffers doesn't stall every pixel.
         #[cfg(target_os = "windows")]
@@ -196,7 +196,7 @@ impl Painter {
 
         let width = surface_state.width;
         let height = surface_state.height;
-        // studbench: Mailbox where the surface offers it, otherwise Fifo.
+        // bloxstudio: Mailbox where the surface offers it, otherwise Fifo.
         // Secondary OS viewports (multi-window Server & Clients) prefer
         // non-blocking Mailbox/Immediate so they never serialize VSync waits
         // against the root window on the event-loop thread.
@@ -232,7 +232,7 @@ impl Painter {
         static SHOWN: std::sync::Once = std::sync::Once::new();
         SHOWN.call_once(|| {
             eprintln!(
-                "studbench: present mode {present_mode:?} (surface offers {:?})",
+                "bloxstudio: present mode {present_mode:?} (surface offers {:?})",
                 surface_state.present_modes
             );
         });
@@ -481,7 +481,7 @@ impl Painter {
                         Ok(()) => "Surface::configure failed".to_owned(),
                     };
                     log::warn!(
-                        target: "studbench::gpu",
+                        target: "bloxstudio::gpu",
                         "Android {primary_name} initialization failed ({reason}); falling back to {fallback_name}"
                     );
                     // Drop the primary surface & device before creating the fallback
@@ -532,7 +532,7 @@ impl Painter {
                     {
                         Ok(()) => return Ok(()),
                         Err(err) => log::warn!(
-                            target: "studbench::gpu",
+                            target: "bloxstudio::gpu",
                             "Windows DX12 hardware init failed ({err}); trying Vulkan"
                         ),
                     }
@@ -550,7 +550,7 @@ impl Painter {
                     {
                         Ok(()) => return Ok(()),
                         Err(err) => log::warn!(
-                            target: "studbench::gpu",
+                            target: "bloxstudio::gpu",
                             "Windows Vulkan hardware init failed ({err}); trying OpenGL"
                         ),
                     }
@@ -568,7 +568,7 @@ impl Painter {
                     {
                         Ok(()) => return Ok(()),
                         Err(err) => log::warn!(
-                            target: "studbench::gpu",
+                            target: "bloxstudio::gpu",
                             "Windows OpenGL hardware init failed ({err}); falling back to DX12 software adapter"
                         ),
                     }
@@ -588,7 +588,7 @@ impl Painter {
                 self.add_surface(surface, viewport_id, size).await?;
             }
         } else {
-            // studbench: Drain any background render thread and in-flight GPU work
+            // bloxstudio: Drain any background render thread and in-flight GPU work
             // before dropping surfaces (required on Windows DX12 before releasing
             // IDXGISwapChain3 / destroying an HWND). Only clear all surfaces when
             // the root viewport itself loses its window; detaching a secondary
@@ -922,7 +922,7 @@ impl Painter {
             if surface_state.width == width && surface_state.height == height {
                 return;
             }
-            // studbench: Defer Surface::configure and depth/MSAA view recreation
+            // bloxstudio: Defer Surface::configure and depth/MSAA view recreation
             // until paint_and_update_textures so bursts of resize events
             // (e.g. Win32 WM_SIZE during modal drag-resize) coalesce into one
             // swapchain resize per actually-painted frame.
@@ -1102,7 +1102,7 @@ impl Painter {
             return vsync_sec;
         }
 
-        // studbench: Reconcile swapchain dimensions against `window.inner_size()`
+        // bloxstudio: Reconcile swapchain dimensions against `window.inner_size()`
         // so a missed or early resize event (e.g. Android landscape rotation)
         // never leaves the swapchain stuck at stale portrait/landscape bounds.
         let size = window.inner_size();
@@ -1153,7 +1153,7 @@ impl Painter {
             )
         };
 
-        // studbench: On Windows, once the 200 ms post-resize grace window elapses
+        // bloxstudio: On Windows, once the 200 ms post-resize grace window elapses
         // (and live resizing is no longer active), clear `last_resize_at` and
         // reconfigure back to normal VSync / frame latency. While still inside
         // the window, schedule a repaint for the remaining duration so an idle
@@ -1303,7 +1303,7 @@ impl Painter {
         {
             let renderer = render_state.renderer.read();
 
-            // studbench: split at backdrop meshes so each sees exactly the
+            // bloxstudio: split at backdrop meshes so each sees exactly the
             // scene and UI already painted, including previous effects.
             let intermediate = renderer.has_backdrops(clipped_primitives);
             let target_texture = if capture || intermediate {
@@ -1468,7 +1468,7 @@ impl Painter {
             .keys()
             .any(|id| !active_viewports.contains(id));
         if dropping_surface {
-            // studbench: eframe calls gc_viewports before paint_and_update_textures.
+            // bloxstudio: eframe calls gc_viewports before paint_and_update_textures.
             // Wait for the background render thread and drain the GPU queue before
             // unconfiguring/releasing a secondary DX12 swapchain and destroying its
             // HWND, avoiding DXGI device removal that exits the whole process.

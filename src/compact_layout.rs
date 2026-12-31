@@ -1,8 +1,8 @@
 //! Desktop ribbon density. Panel placement belongs to the normal editor dock.
 use crate::studio_ui::RibbonTab;
 use egui::{Context, RichText};
-use studbench_core::studbench_settings as settings;
-use studbench_engine::theme;
+use bloxstudio_core::bloxstudio_settings as settings;
+use bloxstudio_engine::theme;
 use serde::{Deserialize, Serialize};
 
 const PREFS: &str = "desktop_compact_layout";

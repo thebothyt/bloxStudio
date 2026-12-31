@@ -14,9 +14,9 @@ use crate::{
 };
 use egui::{Align2, Color32, CursorIcon, FontId, Painter, Pos2, Rect, Sense, Stroke, Ui, Vec2};
 use glam::Vec3;
-use studbench_core::studbench_settings::mobile_ui;
-use studbench_core::math::Xform;
-use studbench_render::camera::Camera;
+use bloxstudio_core::bloxstudio_settings::mobile_ui;
+use bloxstudio_core::math::Xform;
+use bloxstudio_render::camera::Camera;
 
 impl CameraFxState {
     // At the last key, keep the preceding shot editable. This is where the
@@ -363,7 +363,7 @@ struct AxisDrag {
 }
 
 impl AxisDrag {
-    fn begin(arrow: GizmoHandle, pivot: Vec3, ray: studbench_core::math::Ray) -> Option<Self> {
+    fn begin(arrow: GizmoHandle, pivot: Vec3, ray: bloxstudio_core::math::Ray) -> Option<Self> {
         let direction = Vec3::AXES[arrow.axis] * arrow.sign;
         Some(Self {
             arrow,
@@ -374,7 +374,7 @@ impl AxisDrag {
         })
     }
 
-    fn delta(&mut self, ray: studbench_core::math::Ray, snap: Option<f32>, shift: bool) -> Vec3 {
+    fn delta(&mut self, ray: bloxstudio_core::math::Ray, snap: Option<f32>, shift: bool) -> Vec3 {
         let distance = self.amount.axis_distance(
             ray.closest_on_line(self.pivot, self.direction),
             self.start_param,
@@ -948,7 +948,7 @@ fn free_drag_and_world_axis_edits_keep_the_keys_fixed() {
 #[test]
 fn camera_move_gizmo_keeps_each_axis_pickable_and_snaps_from_the_grab() {
     let _mode =
-        studbench_core::studbench_settings::override_ui_mode_for_thread(Some(true), Some(true));
+        bloxstudio_core::bloxstudio_settings::override_ui_mode_for_thread(Some(true), Some(true));
     let rect = Rect::from_min_size(Pos2::ZERO, Vec2::new(375., 812.));
     let mut cam = Camera::default();
     cam.ndc_offset.y = 0.5;
@@ -1046,8 +1046,8 @@ fn viewport_tap_selects_handle_without_mutating_and_drag_moves_past_deadzone() {
     };
     let shot = Shot::new(&fx, 0, 2400);
     let start_handle_px = cam.project(rect, shot.handles(&fx)[0]).unwrap();
-    let mut doc = studbench_core::doc::Document::new_place();
-    let scene = studbench_render::scene::Scene::default();
+    let mut doc = bloxstudio_core::doc::Document::new_place();
+    let scene = bloxstudio_render::scene::Scene::default();
     let mut run_step = |editor: &mut PathEditor, fx: &mut CameraFxState, events: Vec<egui::Event>| {
         let mut dragging = false;
         let mut reqs = Vec::new();

@@ -1,5 +1,5 @@
 use super::*;
-use studbench_core::asset_import::{import_local_bytes, TargetKind};
+use bloxstudio_core::asset_import::{import_local_bytes, TargetKind};
 
 fn fixture() -> (Document, Ref, Fit) {
     let mut doc = Document::new_place();
@@ -149,7 +149,7 @@ fn body_and_head_setup_make_copies_and_reject_missing_limbs() {
 
 #[test]
 fn local_cages_are_bundled_and_keep_native_coordinates() {
-    use studbench_core::{
+    use bloxstudio_core::{
         asset_import,
         local_assets::{self, PreparedMesh, Upload},
     };
@@ -175,8 +175,8 @@ fn local_cages_are_bundled_and_keep_native_coordinates() {
         panic!("Cage would be packed into a GLB")
     };
     let raw = mesh.bytes().unwrap();
-    let parsed = studbench_core::mesh::parse(&raw).unwrap();
-    let encoded = studbench_core::fbx::mesh_v2(&studbench_core::fbx::Geometry {
+    let parsed = bloxstudio_core::mesh::parse(&raw).unwrap();
+    let encoded = bloxstudio_core::fbx::mesh_v2(&bloxstudio_core::fbx::Geometry {
         positions: parsed.positions,
         normals: parsed.normals,
         uvs: parsed.uvs,
@@ -252,8 +252,8 @@ fn surface_maps_are_editable_without_changing_the_source() {
 #[test]
 fn ribbon_entries_switch_and_close_the_same_window() {
     let ctx = egui::Context::default();
-    studbench_engine::theme::apply(&ctx);
-    let mut app = crate::app::StudbenchApp::new_in(
+    bloxstudio_engine::theme::apply(&ctx);
+    let mut app = crate::app::BloxStudioApp::new_in(
         &ctx,
         None,
         None,
@@ -310,8 +310,8 @@ fn neutral_head() -> (Document, Ref) {
 #[test]
 #[cfg(not(target_arch = "wasm32"))]
 fn all_required_expressions_deform_the_reopened_skinned_head() {
-    use studbench_core::{assets, local_assets, mesh};
-    use studbench_render::skin;
+    use bloxstudio_core::{assets, local_assets, mesh};
+    use bloxstudio_render::skin;
     let (mut doc, h) = neutral_head();
     let opts = generate::Options {
         cages: false,
@@ -361,7 +361,7 @@ fn all_required_expressions_deform_the_reopened_skinned_head() {
 #[ignore = "Requires Roblox's creator template in the cache or a network connection"]
 #[cfg(not(target_arch = "wasm32"))]
 fn template_cages_preserve_standard_uv_sets() {
-    use studbench_core::{assets, mesh};
+    use bloxstudio_core::{assets, mesh};
     let (mut doc, h) = neutral_head();
     let id = uri(&doc, h, "MeshId");
     let (inner, outer) = generate::clothing(&id, None, "Shirt", 0.02).unwrap();

@@ -33,7 +33,7 @@ pub struct UvRect {
     /// Bottom right corner (exclusive).
     pub max: [u16; 2],
 
-    /// studbench: true when rasterized from a color glyph (COLR/CPAL) and stored
+    /// bloxstudio: true when rasterized from a color glyph (COLR/CPAL) and stored
     /// in the atlas as premultiplied RGBA; must not be tinted by text color.
     #[cfg_attr(feature = "serde", serde(default))]
     pub is_color: bool,
@@ -207,11 +207,11 @@ impl GlyphCacheKey {
 
 // ----------------------------------------------------------------------------
 
-/// studbench: how many standard deviations of [`TextFormat::blur`] are kept
+/// bloxstudio: how many standard deviations of [`TextFormat::blur`] are kept
 /// around a glyph (0.3% of a Gaussian lies further out).
 const BLUR_REACH: f64 = 3.0;
 
-/// studbench: puts `path` (device px, y down) blurred by a Gaussian of standard
+/// bloxstudio: puts `path` (device px, y down) blurred by a Gaussian of standard
 /// deviation `sigma` px in the atlas. A blur holds no detail finer than its
 /// sigma, so a wide one is stored at a fraction of the resolution (sigma 2 to
 /// 4 texels) and stretched when drawn: it costs less atlas than the glyph.
@@ -343,7 +343,7 @@ impl FontCell {
             "Can't allocate glyph for id 0"
         );
 
-        // studbench: render COLR/CPAL color glyphs (e.g. TwemojiMozilla, RobloxEmoji)
+        // bloxstudio: render COLR/CPAL color glyphs (e.g. TwemojiMozilla, RobloxEmoji)
         // in full RGBA color directly into the atlas without applying the monochrome
         // color_transfer_function.
         if outline.is_none()
@@ -386,7 +386,7 @@ impl FontCell {
             Some(())
         })?;
 
-        // studbench: a text UIStroke. Roblox strokes the glyph's outline
+        // bloxstudio: a text UIStroke. Roblox strokes the glyph's outline
         // with FreeType's stroker, `radius` to each side (FT_Stroker_Set
         // radius = Thickness, miter limit 2.0, FT_Glyph_Stroke: both
         // borders), and draws the filled glyph over it [verified: Studio
@@ -464,7 +464,7 @@ impl FontCell {
         Some(GlyphAllocation { uv_rect })
     }
 
-    /// studbench: rasterize a COLR/CPAL color glyph via `skrifa::color` + `vello_cpu`.
+    /// bloxstudio: rasterize a COLR/CPAL color glyph via `skrifa::color` + `vello_cpu`.
     /// Returns `None` if `glyph_id` is not a color glyph in this face.
     fn allocate_color_glyph_uncached(
         &mut self,
@@ -661,19 +661,19 @@ pub struct FontFace {
     subpixel_binning: bool,
     has_color_glyphs: bool,
     row_height_per_em: f32,
-    /// studbench: unscaled hhea ascender - descender (Studio's FontSubsystem
+    /// bloxstudio: unscaled hhea ascender - descender (Studio's FontSubsystem
     /// overrides FreeType's USE_TYPO_METRICS back to hhea).
     hhea_asc_desc: i32,
-    /// studbench: unscaled hhea ascender - descender + line_gap.
+    /// bloxstudio: unscaled hhea ascender - descender + line_gap.
     hhea_height: i32,
-    /// studbench: head.unitsPerEm.
+    /// bloxstudio: head.unitsPerEm.
     units_per_em: u16,
 
     /// Cached `harfrust` shaper data (parsed GSUB/GPOS tables).
     /// `ShaperData` is `Copy` — lives outside the `self_cell`.
     shaper_data: harfrust::ShaperData,
 
-    /// Shape plans built for this face (studbench): `harfrust::Shaper::shape`
+    /// Shape plans built for this face (bloxstudio): `harfrust::Shaper::shape`
     /// without a plan compiles one per call, the same each time for a given
     /// script, direction, language and variation instance. Found with
     /// `harfrust::ShapePlanKey::matches`, the key harfrust provides for this.
@@ -690,7 +690,7 @@ pub struct FontFace {
     /// Variable fonts can vary advance widths per axis (HVAR table), so this
     /// must be re-keyed per resolved [`skrifa::instance::Location`].
     advance_width_cache: ahash::HashMap<(char, LocationHash), OrderedFloat<f32>>,
-    /// studbench: `(glyph id, LocationHash) → hmtx advance in font units`
+    /// bloxstudio: `(glyph id, LocationHash) → hmtx advance in font units`
     /// (`FontFace::nominal_advance`).
     nominal_advance_cache: ahash::HashMap<(u32, LocationHash), i32>,
     glyph_alloc_cache: ahash::HashMap<GlyphCacheKey, GlyphAllocation>,
@@ -965,7 +965,7 @@ impl FontFace {
         self.row_height_per_em
     }
 
-    /// studbench: the whole device-pixel size Studio lays text of `text_size`
+    /// bloxstudio: the whole device-pixel size Studio lays text of `text_size`
     /// logical px out at on a display of `pixels_per_point` (Roblox floors
     /// the UIScale'd TextSize times the device scale: 14 at 1.5 is 21 px,
     /// 9 at 1.5 is 13; the GUI walk hands over that size taken back to
@@ -975,7 +975,7 @@ impl FontFace {
         ((text_size * pixels_per_point + 1e-3).floor() as i64).max(1)
     }
 
-    /// studbench: FreeType 16.16 `y_scale` matching Studio's `FontSubsystem::setSize`
+    /// bloxstudio: FreeType 16.16 `y_scale` matching Studio's `FontSubsystem::setSize`
     /// (`FT_SIZE_REQUEST_TYPE_REAL_DIM` with `hhea` metrics, the whole pixel
     /// size `studio_pixel_size` + 1, and `lineGap` compensation).
     #[inline]
@@ -997,7 +997,7 @@ impl FontFace {
         }
     }
 
-    /// studbench: effective em size in logical points for rasterizing glyphs at
+    /// bloxstudio: effective em size in logical points for rasterizing glyphs at
     /// Studio's `text_size` (derived from `studio_y_scale`, in device px, over
     /// `pixels_per_point`).
     #[inline]
@@ -1007,7 +1007,7 @@ impl FontFace {
         ((em_26_6 as f32) / 64.0).max(1.0) / pixels_per_point
     }
 
-    /// studbench: convert a HarfBuzz/font-unit horizontal advance to whole device
+    /// bloxstudio: convert a HarfBuzz/font-unit horizontal advance to whole device
     /// pixels using FreeType's `FT_MulFix` (to 26.6) and Studio's `(adv + 32) >> 6`
     /// rounding (`y_scale` from `studio_y_scale`, so already in device px).
     #[inline]
@@ -1021,7 +1021,7 @@ impl FontFace {
         ((adv_26_6 + 32) >> 6) as f32
     }
 
-    /// studbench: a glyph's `hmtx` advance (with HVAR at `metrics`' location)
+    /// bloxstudio: a glyph's `hmtx` advance (with HVAR at `metrics`' location)
     /// in font units, for [`crate::text::StudioGlyph::nominal`].
     pub(crate) fn nominal_advance(&mut self, glyph_id: skrifa::GlyphId, metrics: &StyledMetrics) -> i32 {
         let key = (glyph_id.to_u32(), metrics.location_hash);
@@ -1040,7 +1040,7 @@ impl FontFace {
         advance
     }
 
-    /// studbench: head.unitsPerEm.
+    /// bloxstudio: head.unitsPerEm.
     #[inline]
     pub(crate) fn units_per_em(&self) -> i32 {
         self.units_per_em as i32
@@ -1111,7 +1111,7 @@ impl FontFace {
 
         let cache_key = GlyphCacheKey::new(glyph_id, metrics, bin, outline, blur);
 
-        // studbench: measuring only. Positions and advances don't depend on
+        // bloxstudio: measuring only. Positions and advances don't depend on
         // the allocation; the glyph just gets no texture.
         if atlas.measure_only {
             let alloc = self.glyph_alloc_cache.get(&cache_key).copied().unwrap_or_default();
@@ -1153,10 +1153,10 @@ pub(crate) struct ShapedGlyph {
     /// CJK glyphs skip subpixel positioning to save atlas space.
     pub is_cjk: bool,
 
-    /// studbench: draw the glyph's stroked outline instead (`TextFormat::outline`).
+    /// bloxstudio: draw the glyph's stroked outline instead (`TextFormat::outline`).
     pub outline: Option<GlyphOutline>,
 
-    /// studbench: draw the glyph blurred (`TextFormat::blur`).
+    /// bloxstudio: draw the glyph blurred (`TextFormat::blur`).
     pub blur: f32,
 }
 
@@ -1259,7 +1259,7 @@ impl Font<'_> {
         font_key
     }
 
-    /// studbench: resolve `c` preferring a COLR/CPAL color-glyph face (for emoji
+    /// bloxstudio: resolve `c` preferring a COLR/CPAL color-glyph face (for emoji
     /// presentation sequences such as `1️⃣`, `❤️`, flags, ZWJ).
     #[inline]
     pub(crate) fn resolve_color_face(&mut self, c: char) -> FontFaceKey {

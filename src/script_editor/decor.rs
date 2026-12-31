@@ -11,10 +11,10 @@ use std::ops::Range;
 
 use egui::{Align2, Color32, FontId, Pos2, Rect, Sense, Stroke, StrokeKind, Vec2};
 use rbx_dom_weak::types::Ref;
-use studbench_engine::runtime::{DiagSeverity, ScriptDiag};
-use studbench_engine::theme;
+use bloxstudio_engine::runtime::{DiagSeverity, ScriptDiag};
+use bloxstudio_engine::theme;
 use crate::studio_settings as settings;
-use studbench_engine::ti;
+use bloxstudio_engine::ti;
 
 use super::analysis::{AnalysisResult, HoverInfo, SignatureHelp};
 use super::edit_ops::{FindState, GlobalFindHit, GlobalFindState, GotoLineState};
@@ -1267,7 +1267,7 @@ pub fn draw_global_find_window(
         (screen.center().x - default_w * 0.5).max(16.0),
         (screen.center().y - default_h * 0.5 - 24.0).max(56.0),
     );
-    let mobile = studbench_core::studbench_settings::mobile_ui();
+    let mobile = bloxstudio_core::bloxstudio_settings::mobile_ui();
     let contents = |ui: &mut egui::Ui| {
         let live = settings::flag("Studio", "EnableFindOnType", true);
         let limit = settings::studio("MaxFindReplaceAllResults", 20000.0).max(0.0) as usize;

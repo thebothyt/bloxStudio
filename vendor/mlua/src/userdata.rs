@@ -703,7 +703,7 @@ pub trait UserData: Sized {
         Self::add_methods(registry);
     }
 
-    /// studbench: optional Luau userdata tag (64..128) for inline Copy storage
+    /// bloxstudio: optional Luau userdata tag (64..128) for inline Copy storage
     /// (no heap cell, no destructor, metatable attached by tag).
     #[cfg(feature = "luau")]
     fn inline_tag() -> Option<std::os::raw::c_int> {

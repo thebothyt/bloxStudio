@@ -27,8 +27,8 @@ pub use crate::anim_editor::ui_main::ANIM_TIMELINE_NO_SCROLL_RECT_KEY;
 
 /// Active timeline ruler height for the current input mode.
 pub fn timeline_ruler_height() -> f32 {
-    if studbench_core::studbench_settings::touch_device()
-        || studbench_core::studbench_settings::mobile_ui()
+    if bloxstudio_core::bloxstudio_settings::touch_device()
+        || bloxstudio_core::bloxstudio_settings::mobile_ui()
     {
         TIMELINE_RULER_TOUCH_HEIGHT
     } else {

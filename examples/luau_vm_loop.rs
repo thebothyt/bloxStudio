@@ -3,10 +3,10 @@
 use mlua::Lua;
 
 fn main() -> mlua::Result<()> {
-    studbench_engine::runtime::luau_flags();
+    bloxstudio_engine::runtime::luau_flags();
     let body = std::env::args().nth(1).unwrap_or_else(|| "lf()".into());
     let lua = Lua::new();
-    lua.set_compiler(studbench_engine::bytecode_cache::compiler());
+    lua.set_compiler(bloxstudio_engine::bytecode_cache::compiler());
     lua.load(format!(
         "local function lf() end local sel = select local t = {{}} for i = 1, 30000000 do {body} end"
     ))

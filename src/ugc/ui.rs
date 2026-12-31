@@ -105,7 +105,7 @@ fn prune_stale_handoffs(dir: &std::path::Path) {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return;
     };
-    let now = studbench_core::time::SystemTime::now();
+    let now = bloxstudio_core::time::SystemTime::now();
     let max_age = std::time::Duration::from_secs(24 * 60 * 60);
     let mut files: Vec<(std::time::SystemTime, std::path::PathBuf)> = entries
         .filter_map(|e| e.ok())
@@ -345,7 +345,7 @@ impl Studio {
             #[cfg(not(target_arch = "wasm32"))]
             ui.weak("Check deformation on an equipped R15 rig. Generation downloads the Roblox template once.");
             #[cfg(target_arch = "wasm32")]
-            ui.weak("Check deformation on an equipped R15 rig. Automatic cage generation is available in desktop Studbench.");
+            ui.weak("Check deformation on an equipped R15 rig. Automatic cage generation is available in desktop BloxStudio.");
         }
         if *fit != before {
             if preview_changed(fit, &before) {
@@ -589,7 +589,7 @@ impl Studio {
                         };
                         if report.expressions.is_empty() {
                             for c in face::CONTROLS {
-                                preview(studbench_core::mesh::control_property(c));
+                                preview(bloxstudio_core::mesh::control_property(c));
                             }
                         } else {
                             for key in &report.expressions {
@@ -635,7 +635,7 @@ impl Studio {
             #[cfg(not(target_arch = "wasm32"))]
             ui.label("Roblox validates each submission. Review the creator and fee before uploading. Selling an approved item is a separate step.");
             #[cfg(target_arch = "wasm32")]
-            ui.label("Export an RBXM or bundle here. Direct Marketplace submission is available in desktop Studbench.");
+            ui.label("Export an RBXM or bundle here. Direct Marketplace submission is available in desktop BloxStudio.");
             ui.hyperlink_to(
                 "Marketplace publishing guide",
                 "https://create.roblox.com/docs/marketplace/publish-to-marketplace",
@@ -736,7 +736,7 @@ fn setup_ui(ui: &mut Ui, plugin: bool, _state: &mut Studio) -> Option<Action> {
                     });
                 }
                 if ui.button("Reset landmarks").clicked() {
-                    opts.anchors = studbench_core::mech::UGC_FACE_LANDMARKS;
+                    opts.anchors = bloxstudio_core::mech::UGC_FACE_LANDMARKS;
                 }
             });
         }
@@ -750,7 +750,7 @@ fn setup_ui(ui: &mut Ui, plugin: bool, _state: &mut Studio) -> Option<Action> {
     }
     #[cfg(target_arch = "wasm32")]
     {
-        ui.weak("Roblox Auto Setup, automatic cage generation, and local facial rigging are available in desktop Studbench.");
+        ui.weak("Roblox Auto Setup, automatic cage generation, and local facial rigging are available in desktop BloxStudio.");
         ui.separator();
     }
     ui.horizontal_wrapped(|ui| {
@@ -1078,7 +1078,7 @@ impl Editor {
             Action::Handoff => {
                 let doc = &self.game.doc;
                 let bytes = studio_place(doc, selected(doc)?)?;
-                let dir = studbench_core::assets::cache_dir().join("ugc");
+                let dir = bloxstudio_core::assets::cache_dir().join("ugc");
                 let path = dir.join(format!("UGC-{}.rbxl", rbx_dom_weak::new_ref()));
                 crate::autosave::atomic_write_file(&path, &bytes)?;
                 prune_stale_handoffs(&dir);

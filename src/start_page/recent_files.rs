@@ -2,15 +2,15 @@
 use std::path::{Path, PathBuf};
 
 use egui::{RichText, Vec2};
-use studbench_core::doc::{DocKind, Document};
-use studbench_engine::theme;
+use bloxstudio_core::doc::{DocKind, Document};
+use bloxstudio_engine::theme;
 
 use super::{artwork_badge, card, custom_thumb, grid, Do, Editor, Instant, PreviewTarget, StartPage};
 
 fn preview_path(file: &Path) -> PathBuf {
     let key = blake3::hash(file.as_os_str().as_encoded_bytes());
-    studbench_core::paths::cache()
-        .join("studbench/recent-previews")
+    bloxstudio_core::paths::cache()
+        .join("bloxstudio/recent-previews")
         .join(format!("{key}.png"))
 }
 
@@ -133,7 +133,7 @@ impl Editor {
         if self.game.doc.kind == DocKind::Place
             && self.game.doc.path.as_deref() == Some(file)
             && self.harness.plain()
-            && std::env::var_os("STUDBENCH_NO_RECENT").is_none()
+            && std::env::var_os("BLOXSTUDIO_NO_RECENT").is_none()
             && self.ui.recent.iter().any(|p| p == file)
         {
             self.start.preview_capture =
@@ -174,7 +174,7 @@ mod tests {
 
     #[test]
     fn same_name_in_different_folders_has_distinct_subtitles_and_previews() {
-        let root = std::env::temp_dir().join(format!("studbench-recent-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("bloxstudio-recent-{}", std::process::id()));
         let a = root.join("Alpha/Scene.rbxlx");
         let b = root.join("Beta/Scene.rbxlx");
         for file in [&a, &b] {
@@ -198,10 +198,10 @@ mod tests {
     #[test]
     #[cfg(not(target_arch = "wasm32"))]
     fn pending_preview_follows_the_open_document_through_page_dismissal() {
-        use crate::app::{Harness, StudbenchApp};
+        use crate::app::{Harness, BloxStudioApp};
 
         let ctx = egui::Context::default();
-        let mut app = StudbenchApp::new_in(&ctx, None, None, None, Harness::test_empty(), false);
+        let mut app = BloxStudioApp::new_in(&ctx, None, None, None, Harness::test_empty(), false);
         let ed = &mut app.ed;
         ed.show_start_page();
         let file = PathBuf::from("Alpha/Scene.rbxl");
@@ -218,7 +218,7 @@ mod tests {
     #[test]
     #[cfg(not(target_arch = "wasm32"))]
     fn a_blank_refresh_preserves_the_last_good_preview() {
-        let file = std::env::temp_dir().join(format!("studbench-preview-{}.rbxl", std::process::id()));
+        let file = std::env::temp_dir().join(format!("bloxstudio-preview-{}.rbxl", std::process::id()));
         let (w, h) = (528, 336);
         let pixels = (0..w * h)
             .flat_map(|i| [if i % 2 == 0 { 0 } else { 255 }, 0, 0, 255])

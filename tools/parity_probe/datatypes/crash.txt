@@ -1,11 +1,11 @@
-studbench crashed: fatal signal SIGILL
+bloxstudio crashed: fatal signal SIGILL
 
-studbench 0.1.0 (unknown commit) crashed: signal
+bloxstudio 0.1.0 (unknown commit) crashed: signal
 pid 364736
-args: studbench --demo --play --from-play --luau client /home/user/projects/studbench/app/tools/parity_probe/datatypes/harness-client.luau@3 --screenshot /home/user/projects/studbench/app/tools/parity_probe/datatypes/client.png --shot-after 12 --log /home/user/projects/studbench/app/tools/parity_probe/datatypes/studbench-client.log
+args: bloxstudio --demo --play --from-play --luau client /home/user/projects/bloxstudio/app/tools/parity_probe/datatypes/harness-client.luau@3 --screenshot /home/user/projects/bloxstudio/app/tools/parity_probe/datatypes/client.png --shot-after 12 --log /home/user/projects/bloxstudio/app/tools/parity_probe/datatypes/bloxstudio-client.log
 
 backtrace:
-   0: studbench::crash::on_signal
+   0: bloxstudio::crash::on_signal
    1: <unknown>
    2: lua_gc
    3: mlua::userdata::util::lua_error_impl
@@ -15,13 +15,13 @@ backtrace:
    7: lua_resume
    8: <mlua::thread::Thread>::resume_inner
    9: <mlua::thread::Thread>::resume::<mlua::multi::MultiValue, mlua::multi::MultiValue>
-  10: studbench::runtime::resume
-  11: <studbench::runtime::Runtime>::run_script
-  12: <studbench::runtime::Runtime>::dispatch
-  13: <studbench::app::Editor>::run_luau::{closure#0}
-  14: <studbench::app::Editor>::run_luau
-  15: <studbench::app::Editor>::harness_tick
-  16: <studbench::app::StudbenchApp as eframe::epi::App>::ui
+  10: bloxstudio::runtime::resume
+  11: <bloxstudio::runtime::Runtime>::run_script
+  12: <bloxstudio::runtime::Runtime>::dispatch
+  13: <bloxstudio::app::Editor>::run_luau::{closure#0}
+  14: <bloxstudio::app::Editor>::run_luau
+  15: <bloxstudio::app::Editor>::harness_tick
+  16: <bloxstudio::app::BloxStudioApp as eframe::epi::App>::ui
   17: <egui::context::Context>::run_ui_dyn
   18: <eframe::native::epi_integration::EpiIntegration>::update
   19: <eframe::native::wgpu_integration::WgpuWinitApp as eframe::native::winit_integration::WinitApp>::run_ui_and_paint
@@ -34,7 +34,7 @@ backtrace:
   26: eframe::native::run::run_wgpu
   27: eframe::run_native_ext
   28: eframe::run_native
-  29: studbench::main
+  29: bloxstudio::main
   30: std::sys::backtrace::__rust_begin_short_backtrace::<fn() -> core::result::Result<(), eframe::Error>, core::result::Result<(), eframe::Error>>
   31: std::rt::lang_start::<core::result::Result<(), eframe::Error>>::{closure#0}
   32: std::rt::lang_start_internal

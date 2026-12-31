@@ -1,4 +1,4 @@
-name = "studbench-web-static"
+name = "bloxstudio-web-static"
 main = "worker.js"
 compatibility_date = "2025-10-01"
 workers_dev = false
@@ -6,20 +6,20 @@ preview_urls = false
 
 [[r2_buckets]]
 binding = "STATIC_BUCKET"
-bucket_name = "studbench-web-static"
+bucket_name = "bloxstudio-web-static"
 
 [[routes]]
-pattern = "web.studbench.invalid/studbench-web-*"
-zone_name = "studbench.invalid"
+pattern = "web.bloxstudio.invalid/bloxstudio-web-*"
+zone_name = "bloxstudio.invalid"
 
 [[routes]]
-pattern = "web.studbench.invalid/studio-*"
-zone_name = "studbench.invalid"
+pattern = "web.bloxstudio.invalid/studio-*"
+zone_name = "bloxstudio.invalid"
 
 [[routes]]
-pattern = "web.studbench.invalid/DataModelPatch.rbxm"
-zone_name = "studbench.invalid"
+pattern = "web.bloxstudio.invalid/DataModelPatch.rbxm"
+zone_name = "bloxstudio.invalid"
 
 [[routes]]
-pattern = "web.studbench.invalid/rbx-assets/*"
-zone_name = "studbench.invalid"
+pattern = "web.bloxstudio.invalid/rbx-assets/*"
+zone_name = "bloxstudio.invalid"

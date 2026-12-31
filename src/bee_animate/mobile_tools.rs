@@ -24,7 +24,7 @@ use egui::{
     vec2, Align2, Color32, CornerRadius, FontId, Popup, PopupCloseBehavior, Pos2, Rect, Response,
     RichText, Sense, Stroke, StrokeKind, Ui,
 };
-use studbench_engine::{theme, ti};
+use bloxstudio_engine::{theme, ti};
 
 const BAR_BTN_H: f32 = 28.0;
 

@@ -1,7 +1,7 @@
 //! Rendered regression: authored UVs for unresized CSG, stud projection after resize.
 use super::{SelfTest, Step};
 use crate::app::Editor;
-use studbench_core::doc::Document;
+use bloxstudio_core::doc::Document;
 use glam::Vec3;
 
 impl SelfTest {

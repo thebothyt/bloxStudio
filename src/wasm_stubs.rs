@@ -1,6 +1,6 @@
-//! Lightweight WASM stubs for native-only `studbench` subsystems (plugins,
+//! Lightweight WASM stubs for native-only `bloxstudio` subsystems (plugins,
 //! Roblox cloud/account sync, Team Create, MCP server, local project sync,
-//! CLI selftest/update/hyprland) so the real 1:1 desktop `StudbenchApp` UI
+//! CLI selftest/update/hyprland) so the real 1:1 desktop `BloxStudioApp` UI
 //! compiles directly to `wasm32-unknown-unknown`.
 
 use std::path::PathBuf;
@@ -9,7 +9,7 @@ use crate::app::{Editor, Tab};
 
 pub(crate) struct WebLiveActivity {
     pub joined: bool,
-    pub last_sent: Option<studbench_core::time::Instant>,
+    pub last_sent: Option<bloxstudio_core::time::Instant>,
     pub pending_commits: usize,
     pub unsynced: usize,
     pub sync_failed: bool,
@@ -34,9 +34,9 @@ pub mod studio_hooks {
         });
     }
 
-    pub fn new_runtime() -> Result<studbench_engine::runtime::Runtime, String> {
+    pub fn new_runtime() -> Result<bloxstudio_engine::runtime::Runtime, String> {
         install();
-        studbench_engine::runtime::Runtime::new()
+        bloxstudio_engine::runtime::Runtime::new()
     }
 }
 
@@ -123,12 +123,12 @@ pub mod cloud_ui {
     use std::sync::mpsc::{channel, Receiver, Sender};
     use std::sync::Arc;
     use rbx_dom_weak::types::Ref;
-    use studbench_account::{
+    use bloxstudio_account::{
         CloudApi, CloudOrigin, Endpoints, Experience, PlaceCache, SaveOutcome, TeamCreateStatus,
         VersionType,
     };
-    use studbench_core::log::Level;
-    use studbench_core::time::Instant;
+    use bloxstudio_core::log::Level;
+    use bloxstudio_core::time::Instant;
 
     pub(crate) type ApiFactory = Arc<dyn Fn() -> Option<CloudApi> + Send + Sync>;
 
@@ -249,8 +249,8 @@ pub mod cloud_ui {
         pub universe: u64,
         pub place: u64,
         pub read_only: bool,
-        pub session: studbench_net::live::LiveSession,
-        pub model: studbench_net::model::LiveModel,
+        pub session: bloxstudio_net::live::LiveSession,
+        pub model: bloxstudio_net::model::LiveModel,
         pub drafts: crate::live_drafts::DraftStore,
         pub document_id: Option<u64>,
         pub origin: Option<CloudOrigin>,
@@ -268,7 +268,7 @@ pub mod cloud_ui {
         pub annotations_service: Option<u64>,
         pub live_scripting: crate::live_scripting::LiveScriptingState,
         /// Peer remote cursors per open script (`RemoteCursorService`).
-        pub remote_cursors: HashMap<Ref, Vec<studbench_net::jupiter::UserCursors>>,
+        pub remote_cursors: HashMap<Ref, Vec<bloxstudio_net::jupiter::UserCursors>>,
         /// Peer script editors reported by `VersionControlService` (`script_guid -> user_ids`).
         pub vc_script_editors: HashMap<String, HashSet<u64>>,
         /// Script GUIDs for which we sent `VersionControlService.ScriptStartEdit`.
@@ -287,8 +287,8 @@ pub mod cloud_ui {
         pub last_presence: Option<Instant>,
         pub last_activity: Instant,
         pub terrain_lods: HashMap<[i32; 3], u8>,
-        pub terrain_shared: Option<std::sync::Arc<studbench_core::terrain_store::Shared>>,
-        pub terrain_synced: Option<studbench_core::terrain::Voxels>,
+        pub terrain_shared: Option<std::sync::Arc<bloxstudio_core::terrain_store::Shared>>,
+        pub terrain_synced: Option<bloxstudio_core::terrain::Voxels>,
         pub last_terrain_flush: Option<Instant>,
     }
 
@@ -374,7 +374,7 @@ pub mod cloud_ui {
             let (save_tx, save_rx) = channel();
             let accepted = web_sys::window()
                 .and_then(|w| w.local_storage().ok().flatten())
-                .and_then(|s| s.get_item("studbench_tc_warning_accepted").ok().flatten())
+                .and_then(|s| s.get_item("bloxstudio_tc_warning_accepted").ok().flatten())
                 .is_some_and(|v| v == "1");
             Self {
                 open: false,
@@ -430,11 +430,11 @@ pub mod cloud_ui {
             self.status = None;
         }
         pub fn open_picker(&mut self, _tab: PickerTab) {}
-        pub fn refresh(&mut self, _client: Option<studbench_core::assets::SharedClient>, _tab: Option<PickerTab>) {}
+        pub fn refresh(&mut self, _client: Option<bloxstudio_core::assets::SharedClient>, _tab: Option<PickerTab>) {}
         pub fn icon(&self, universe: u64) -> Option<egui::TextureHandle> {
             self.icons.get(&universe).cloned()
         }
-        pub(crate) fn factory(&self, client: Option<studbench_core::assets::SharedClient>) -> ApiFactory {
+        pub(crate) fn factory(&self, client: Option<bloxstudio_core::assets::SharedClient>) -> ApiFactory {
             let ep = self.endpoints.clone();
             Arc::new(move || {
                 let session = {
@@ -446,7 +446,7 @@ pub mod cloud_ui {
         }
         pub(crate) fn request_experience_icons(
             &mut self,
-            client: Option<studbench_core::assets::SharedClient>,
+            client: Option<bloxstudio_core::assets::SharedClient>,
             ids: Vec<u64>,
         ) {
             let missing: Vec<u64> = ids
@@ -479,8 +479,8 @@ pub mod cloud_ui {
         }
         pub(crate) fn start_save(
             &mut self,
-            client: Option<studbench_core::assets::SharedClient>,
-            doc: &studbench_core::doc::Document,
+            client: Option<bloxstudio_core::assets::SharedClient>,
+            doc: &bloxstudio_core::doc::Document,
             mut job: SaveJob,
             overwrite: bool,
         ) {
@@ -499,7 +499,7 @@ pub mod cloud_ui {
                 let result: Result<SaveOutcome, String> = async {
                     let api = factory()
                         .ok_or_else(|| "Sign in to save or publish places to Roblox".to_owned())?;
-                    studbench_core::local_assets::validate_snapshot(&snapshot)?;
+                    bloxstudio_core::local_assets::validate_snapshot(&snapshot)?;
                     let mut bytes = Vec::new();
                     snapshot
                         .encode_binary_zstd(&mut bytes)
@@ -622,8 +622,8 @@ pub mod ui_shots {
     }
 }
 
-fn live_source_text(value: &studbench_net::replicator::PropValue) -> Option<String> {
-    use studbench_net::replicator::PropValue as P;
+fn live_source_text(value: &bloxstudio_net::replicator::PropValue) -> Option<String> {
+    use bloxstudio_net::replicator::PropValue as P;
     match value {
         P::String(s) => Some(s.clone()),
         P::SharedString(b)
@@ -634,13 +634,13 @@ fn live_source_text(value: &studbench_net::replicator::PropValue) -> Option<Stri
 }
 
 fn format_cloud_save_message(
-    vt: studbench_account::VersionType,
+    vt: bloxstudio_account::VersionType,
     place_name: &str,
     game_name: &str,
     is_save_as: bool,
     still_editing: Option<&str>,
 ) -> String {
-    let publish = vt == studbench_account::VersionType::Published;
+    let publish = vt == bloxstudio_account::VersionType::Published;
     if !is_save_as {
         return if publish {
             format!("Published new changes in \"{place_name}\" to Roblox.")
@@ -661,8 +661,8 @@ fn format_cloud_save_message(
     }
 }
 
-fn format_cloud_save_failed(vt: studbench_account::VersionType, place_name: &str) -> String {
-    if vt == studbench_account::VersionType::Published {
+fn format_cloud_save_failed(vt: bloxstudio_account::VersionType, place_name: &str) -> String {
+    if vt == bloxstudio_account::VersionType::Published {
         format!("{place_name} publish failed.")
     } else {
         format!("{place_name} save failed.")
@@ -671,7 +671,7 @@ fn format_cloud_save_failed(vt: studbench_account::VersionType, place_name: &str
 
 fn persist_tc_warning_accepted_web() {
     if let Some(s) = web_sys::window().and_then(|w| w.local_storage().ok().flatten()) {
-        let _ = s.set_item("studbench_tc_warning_accepted", "1");
+        let _ = s.set_item("bloxstudio_tc_warning_accepted", "1");
     }
 }
 
@@ -681,7 +681,7 @@ fn page_is_hidden_web() -> bool {
         .is_some_and(|d| d.hidden())
 }
 
-fn auto_reconnect_backoff(attempt: u8) -> studbench_core::time::Duration {
+fn auto_reconnect_backoff(attempt: u8) -> bloxstudio_core::time::Duration {
     let ms = match attempt {
         0 => 1_000,
         1 => 2_000,
@@ -689,7 +689,7 @@ fn auto_reconnect_backoff(attempt: u8) -> studbench_core::time::Duration {
         3 => 8_000,
         _ => 16_000,
     };
-    studbench_core::time::Duration::from_millis(ms)
+    bloxstudio_core::time::Duration::from_millis(ms)
 }
 
 impl Editor {
@@ -698,7 +698,7 @@ impl Editor {
             universe,
             place,
             false,
-            studbench_core::studbench_settings::team_create_read_only(),
+            bloxstudio_core::bloxstudio_settings::team_create_read_only(),
         );
     }
 
@@ -719,7 +719,7 @@ impl Editor {
         self.cloud.open_error = None;
         if rec.attempt < cloud_ui::MAX_AUTO_RECONNECT_ATTEMPTS {
             let delay = auto_reconnect_backoff(rec.attempt);
-            rec.next_at = studbench_core::time::Instant::now() + delay;
+            rec.next_at = bloxstudio_core::time::Instant::now() + delay;
             let attempt = rec.attempt;
             log::warn!(
                 "Team Create (web) auto-reconnect attempt {attempt}/{} failed ({reason}); retrying in {}ms",
@@ -769,21 +769,21 @@ impl Editor {
                 j.found(universe, name, exp);
             }
         }
-        match studbench_net::live::LiveSession::connect_as(
+        match bloxstudio_net::live::LiveSession::connect_as(
             universe,
             place,
             self.game.account.user_id(),
         ) {
             Ok(session) => {
                 session.set_read_only(read_only);
-                let now = studbench_core::time::Instant::now();
+                let now = bloxstudio_core::time::Instant::now();
                 let origin = pending_origin;
                 self.cloud.live = Some(cloud_ui::LiveView {
                     universe,
                     place,
                     read_only,
                     session,
-                    model: studbench_net::model::LiveModel::new(),
+                    model: bloxstudio_net::model::LiveModel::new(),
                     drafts: crate::live_drafts::DraftStore::for_place(place),
                     document_id: None,
                     origin,
@@ -835,14 +835,14 @@ impl Editor {
         }
     }
 
-    pub fn begin_team_create_join(&mut self, o: studbench_account::CloudOrigin) {
+    pub fn begin_team_create_join(&mut self, o: bloxstudio_account::CloudOrigin) {
         self.begin_team_create_join_with_mode(
             o,
-            studbench_core::studbench_settings::team_create_read_only(),
+            bloxstudio_core::bloxstudio_settings::team_create_read_only(),
         );
     }
 
-    pub fn begin_team_create_join_with_mode(&mut self, mut o: studbench_account::CloudOrigin, read_only: bool) {
+    pub fn begin_team_create_join_with_mode(&mut self, mut o: bloxstudio_account::CloudOrigin, read_only: bool) {
         o.team_create = Some(true);
         o.local_copy = false;
         let j = self
@@ -878,7 +878,7 @@ impl Editor {
                 );
                 ui.add_space(6.0);
                 ui.label(
-                    "Joining a live Team Create session from Studbench Web runs RUPP + QUIC v1 + \
+                    "Joining a live Team Create session from BloxStudio Web runs RUPP + QUIC v1 + \
                      TLS 1.3 directly in your browser over the local WebSocket-to-UDP relay. \
                      Using an unofficial client may risk account moderation or sync issues \
                      compared to opening a local copy.",
@@ -890,7 +890,7 @@ impl Editor {
                          outgoing edits, script commits, comments, and cloud saves.",
                     )
                     .small()
-                    .color(studbench_engine::theme::text_dim()),
+                    .color(bloxstudio_engine::theme::text_dim()),
                 );
                 ui.add_space(8.0);
                 ui.checkbox(&mut self.cloud.tc_dont_show_again, "Don't show this warning again");
@@ -959,7 +959,7 @@ impl Editor {
         self.cloud.toasts.clear_publishing();
     }
 
-    pub fn open_roblox_destination(&mut self, vt: studbench_account::VersionType) {
+    pub fn open_roblox_destination(&mut self, vt: bloxstudio_account::VersionType) {
         if let Err(error) = self.check_cloud_submission(vt) {
             self.warn(error.clone());
             self.cloud.save_error = Some(error);
@@ -969,7 +969,7 @@ impl Editor {
         self.cloud.upload_result = None;
     }
 
-    pub fn cloud_upload_mode(&self) -> Option<studbench_account::VersionType> {
+    pub fn cloud_upload_mode(&self) -> Option<bloxstudio_account::VersionType> {
         self.cloud
             .upload_mode
             .filter(|(doc, _)| *doc == self.game.doc.id)
@@ -992,7 +992,7 @@ impl Editor {
         &mut self,
         universe: u64,
         place: u64,
-        vt: studbench_account::VersionType,
+        vt: bloxstudio_account::VersionType,
     ) -> Result<(), String> {
         self.check_cloud_submission(vt)?;
         if self.cloud_upload_mode() != Some(vt) {
@@ -1016,7 +1016,7 @@ impl Editor {
         Ok(())
     }
 
-    pub fn save_cloud(&mut self, vt: studbench_account::VersionType, overwrite: bool) {
+    pub fn save_cloud(&mut self, vt: bloxstudio_account::VersionType, overwrite: bool) {
         if let Err(error) = self.save_linked_cloud(vt, overwrite, false) {
             self.warn(error.clone());
             self.cloud.save_error = Some(error);
@@ -1025,7 +1025,7 @@ impl Editor {
 
     fn save_linked_cloud(
         &mut self,
-        vt: studbench_account::VersionType,
+        vt: bloxstudio_account::VersionType,
         overwrite: bool,
         from_dialog: bool,
     ) -> Result<(), String> {
@@ -1077,13 +1077,13 @@ impl Editor {
                 self.cloud.upload_result = None;
             }
             if !from_dialog {
-                if vt == studbench_account::VersionType::Published {
+                if vt == bloxstudio_account::VersionType::Published {
                     self.cloud.toasts.show_publishing(&live_place_name);
                 } else {
                     self.cloud.toasts.show_saving(&live_place_name);
                 }
             }
-            self.system(if vt == studbench_account::VersionType::Published {
+            self.system(if vt == bloxstudio_account::VersionType::Published {
                 "Sent message to server to publish."
             } else {
                 "Saving to Roblox..."
@@ -1117,10 +1117,10 @@ impl Editor {
         &mut self,
         universe: u64,
         place: u64,
-        vt: studbench_account::VersionType,
+        vt: bloxstudio_account::VersionType,
         overwrite: bool,
         from_dialog: bool,
-        origin: Option<studbench_account::CloudOrigin>,
+        origin: Option<bloxstudio_account::CloudOrigin>,
     ) {
         if self.refuse_during_play("save to Roblox") {
             return;
@@ -1166,7 +1166,7 @@ impl Editor {
             self.cloud.upload_result = None;
         }
         if !from_dialog {
-            if vt == studbench_account::VersionType::Published {
+            if vt == bloxstudio_account::VersionType::Published {
                 self.cloud.toasts.show_publishing(&toast_place_name);
             } else {
                 self.cloud.toasts.show_saving(&toast_place_name);
@@ -1181,9 +1181,9 @@ impl Editor {
     fn finish_cloud_save(
         &mut self,
         job: cloud_ui::SaveJob,
-        result: Result<studbench_account::SaveOutcome, String>,
+        result: Result<bloxstudio_account::SaveOutcome, String>,
     ) {
-        use studbench_account::{SaveOutcome, VersionType};
+        use bloxstudio_account::{SaveOutcome, VersionType};
         self.cloud.save_pending = false;
         let current = self.game.doc.id == job.document;
         let place_name = job
@@ -1336,7 +1336,7 @@ impl Editor {
                     } else {
                         origin.name.clone()
                     };
-                    match studbench_core::doc::Document::from_place_bytes(&bytes, title.clone()) {
+                    match bloxstudio_core::doc::Document::from_place_bytes(&bytes, title.clone()) {
                         Ok(mut doc) => {
                             crate::start_page::templates::migrate_lighting(&mut doc);
                             doc.cloud = Some(origin.clone());
@@ -1393,11 +1393,11 @@ impl Editor {
     fn flush_live_marks_web(&mut self, live: &mut cloud_ui::LiveView) {
         if live.read_only {
             self.terrain_ed.live_dirty_box = None;
-            let _ = self.game.doc.marks_for(studbench_core::doc::Reader::TeamCreate);
+            let _ = self.game.doc.marks_for(bloxstudio_core::doc::Reader::TeamCreate);
             return;
         }
-        match self.game.doc.marks_for(studbench_core::doc::Reader::TeamCreate) {
-            studbench_core::doc::Marks::All => {
+        match self.game.doc.marks_for(bloxstudio_core::doc::Reader::TeamCreate) {
+            bloxstudio_core::doc::Marks::All => {
                 live.sync_failed = true;
                 let entry = "a burst of edits too large for the change journal".to_string();
                 if !live.unsynced.contains(&entry) {
@@ -1405,7 +1405,7 @@ impl Editor {
                 }
                 self.error("Team Create: too many edits at once for the change journal");
             }
-            studbench_core::doc::Marks::Some(marks) if !marks.is_empty() => {
+            bloxstudio_core::doc::Marks::Some(marks) if !marks.is_empty() => {
                 let collab_editing = self.live_collab_editing_enabled();
                 crate::live_sync::renew_shared_script_guids(
                     &mut self.game.doc,
@@ -1502,7 +1502,7 @@ impl Editor {
                                                 vc,
                                                 "VersionControlService".into(),
                                                 "ScriptStartEdit".into(),
-                                                studbench_net::scripts::version_control_start_edit(&guid),
+                                                bloxstudio_net::scripts::version_control_start_edit(&guid),
                                             );
                                         }
                                     }
@@ -1522,7 +1522,7 @@ impl Editor {
                                     (i.class.to_string(), guid)
                                 });
                             let confirmed_base = live.drafts.source(id).map(str::to_string);
-                            let now = studbench_core::time::Instant::now();
+                            let now = bloxstudio_core::time::Instant::now();
                             match live.live_scripting.plan_local_source_edit(
                                 reference,
                                 id,
@@ -1538,7 +1538,7 @@ impl Editor {
                                     op_json,
                                 } => {
                                     if let Some(service) = live.script_service {
-                                        let args = studbench_net::scripts::send_operation(
+                                        let args = bloxstudio_net::scripts::send_operation(
                                             i64::from(session_id),
                                             op_json,
                                         );
@@ -1564,7 +1564,7 @@ impl Editor {
                                 } => {
                                     if let Some(service) = live.script_service {
                                         match Self::ensure_live_scripting_config_sent(live).and_then(|()| {
-                                            let args = studbench_net::scripts::replace(
+                                            let args = bloxstudio_net::scripts::replace(
                                                 request,
                                                 &guid,
                                                 &base,
@@ -1595,7 +1595,7 @@ impl Editor {
                                             id,
                                             class,
                                             "Source".into(),
-                                            studbench_net::replicator::PropValue::String(text.clone()),
+                                            bloxstudio_net::replicator::PropValue::String(text.clone()),
                                         ) {
                                             self.warn(format!("Live Scripting: source property update failed: {error}"));
                                         } else {
@@ -1616,9 +1616,9 @@ impl Editor {
                         crate::live_sync::LiveOp::Terrain { reference, id } => {
                             let after = match self.game.doc.prop(reference, "SmoothGrid") {
                                 Some(rbx_types::Variant::BinaryString(bytes)) => {
-                                    studbench_core::terrain::Voxels::decode(bytes.as_ref())
+                                    bloxstudio_core::terrain::Voxels::decode(bytes.as_ref())
                                 }
-                                None => Ok(studbench_core::terrain::Voxels::empty()),
+                                None => Ok(bloxstudio_core::terrain::Voxels::empty()),
                                 _ => Err("SmoothGrid is not a BinaryString".into()),
                             };
                             match after {
@@ -1627,7 +1627,7 @@ impl Editor {
                                         .terrain_synced
                                         .clone()
                                         .or_else(|| live.terrain_shared.as_ref().map(|s| s.snapshot().0))
-                                        .unwrap_or_else(studbench_core::terrain::Voxels::empty);
+                                        .unwrap_or_else(bloxstudio_core::terrain::Voxels::empty);
                                     let chunks = crate::live_sync::diff_terrain_chunks(&before, &after);
                                     if chunks.is_empty() {
                                         live.terrain_synced = Some(after);
@@ -1654,7 +1654,7 @@ impl Editor {
                     }
                 }
             }
-            studbench_core::doc::Marks::Some(_) => {}
+            bloxstudio_core::doc::Marks::Some(_) => {}
         }
     }
 
@@ -1725,17 +1725,17 @@ impl Editor {
                     {
                         if let Some(id) = live.model.server_id(terrain_ref) {
                             self.terrain_ed.live_dirty_box = None;
-                            live.last_terrain_flush = Some(studbench_core::time::Instant::now());
+                            live.last_terrain_flush = Some(bloxstudio_core::time::Instant::now());
                             let before = live.terrain_synced.get_or_insert_with(|| {
                                 live.terrain_shared
                                     .as_ref()
                                     .map(|s| s.snapshot().0)
                                     .unwrap_or_else(|| match self.game.doc.prop(terrain_ref, "SmoothGrid") {
                                         Some(rbx_types::Variant::BinaryString(b)) => {
-                                            studbench_core::terrain::Voxels::decode(b.as_ref())
-                                                .unwrap_or_else(|_| studbench_core::terrain::Voxels::empty())
+                                            bloxstudio_core::terrain::Voxels::decode(b.as_ref())
+                                                .unwrap_or_else(|_| bloxstudio_core::terrain::Voxels::empty())
                                         }
-                                        _ => studbench_core::terrain::Voxels::empty(),
+                                        _ => bloxstudio_core::terrain::Voxels::empty(),
                                     })
                             });
                             let chunks = crate::live_sync::diff_terrain_chunks_in_box(before, after, lo, hi);
@@ -1783,11 +1783,11 @@ impl Editor {
                 if let Err(error) = self.check_beta_publish(save.vt) {
                     self.fail_live_save(&mut live, error);
                 } else if let Some(service) = live.publish_service {
-                    use studbench_net::replicator::PropValue as P;
+                    use bloxstudio_net::replicator::PropValue as P;
                     let options = P::Dictionary(vec![
                         (
                             "publish".into(),
-                            P::Bool(save.vt == studbench_account::VersionType::Published),
+                            P::Bool(save.vt == bloxstudio_account::VersionType::Published),
                         ),
                         ("upload_to_edge".into(), P::Bool(false)),
                     ]);
@@ -1797,7 +1797,7 @@ impl Editor {
                         "TeamCreatePlaceUploadRequest".into(),
                         vec![options],
                     ) {
-                        Ok(()) => save.sent = Some(studbench_core::time::Instant::now()),
+                        Ok(()) => save.sent = Some(bloxstudio_core::time::Instant::now()),
                         Err(error) => self.fail_live_save(&mut live, error.to_string()),
                     }
                 } else {
@@ -1805,7 +1805,7 @@ impl Editor {
                 }
             } else if save
                 .sent
-                .is_some_and(|at| at.elapsed() > studbench_core::time::Duration::from_secs(120))
+                .is_some_and(|at| at.elapsed() > bloxstudio_core::time::Duration::from_secs(120))
             {
                 self.fail_live_save(
                     &mut live,
@@ -1818,14 +1818,14 @@ impl Editor {
         let mut keep = true;
         let mut changed = false;
         let mut live_rebuild = false;
-        let mut live_marks: Vec<studbench_core::doc::Mark> = Vec::new();
+        let mut live_marks: Vec<bloxstudio_core::doc::Mark> = Vec::new();
         let was_dirty = self.game.doc.dirty();
         let joining = live.document_id.is_none();
 
-        let poll_started = studbench_core::time::Instant::now();
+        let poll_started = bloxstudio_core::time::Instant::now();
         let mut drained_batches = 0usize;
         while let Ok(event) = live.session.events.try_recv() {
-            use studbench_net::live::LiveEvent;
+            use bloxstudio_net::live::LiveEvent;
             match event {
                 LiveEvent::Stage(s) => {
                     if let Some(j) = self.cloud.join.as_mut() {
@@ -1851,22 +1851,22 @@ impl Editor {
                     if live.document_id.is_some() {
                         std::mem::swap(live.model.dom_mut(), &mut self.game.doc.dom);
                     }
-                    let mut terrain_packets: Vec<(u64, Vec<studbench_net::replicator::TerrainChunk>)> = Vec::new();
+                    let mut terrain_packets: Vec<(u64, Vec<bloxstudio_net::replicator::TerrainChunk>)> = Vec::new();
                     let mut batch_non_camera = false;
                     for op in ops {
-                        if let studbench_net::replicator::RepOp::Terrain { id, chunks } = op {
+                        if let bloxstudio_net::replicator::RepOp::Terrain { id, chunks } = op {
                             terrain_packets.push((id, chunks));
                             continue;
                         }
-                        if let studbench_net::replicator::RepOp::Event { id, name, args } = &op {
+                        if let bloxstudio_net::replicator::RepOp::Event { id, name, args } = &op {
                             if name == "Player.CloudEditSelectionChanged" {
                                 let refs = args
                                     .first()
                                     .and_then(|v| match v {
-                                        studbench_net::replicator::PropValue::Array(a) => Some(
+                                        bloxstudio_net::replicator::PropValue::Array(a) => Some(
                                             a.iter()
                                                 .filter_map(|x| match x {
-                                                    studbench_net::replicator::PropValue::Ref(Some(r)) => Some(*r),
+                                                    bloxstudio_net::replicator::PropValue::Ref(Some(r)) => Some(*r),
                                                     _ => None,
                                                 })
                                                 .collect::<Vec<_>>(),
@@ -1883,7 +1883,7 @@ impl Editor {
                             if Some(*id) == live.script_service
                                 && name == "LiveScriptingService.SendAtomicUpdateResponse"
                             {
-                                use studbench_net::replicator::PropValue as P;
+                                use bloxstudio_net::replicator::PropValue as P;
                                 let parsed = match args.as_slice() {
                                     [P::Int(request) | P::Int64(request), P::Enum(status), ..] => {
                                         Some((*request, *status))
@@ -1907,7 +1907,7 @@ impl Editor {
                                             Some(Variant::String(g)) if !g.is_empty() => Some(g.clone()),
                                             _ => None,
                                         });
-                                    let now = studbench_core::time::Instant::now();
+                                    let now = bloxstudio_core::time::Instant::now();
                                     if let Some(outcome) = live.live_scripting.on_atomic_update_response(
                                         request,
                                         status,
@@ -1923,7 +1923,7 @@ impl Editor {
                                                     self.info("Script draft committed by the Team Create server");
                                                 }
                                                 if let (Some(service), Some(fu)) = (live.script_service, follow_up) {
-                                                    let args = studbench_net::scripts::replace(
+                                                    let args = bloxstudio_net::scripts::replace(
                                                         fu.request, &fu.guid, &fu.base, &fu.text,
                                                     );
                                                     if let Err(error) = live.session.send_event(
@@ -1955,13 +1955,13 @@ impl Editor {
                                                         );
                                                     }
                                                     self.apply_live_script_text(ctx, r, &merged_text, &cursor_atoms);
-                                                    live_marks.push(studbench_core::doc::Mark::Prop(
+                                                    live_marks.push(bloxstudio_core::doc::Mark::Prop(
                                                         r,
                                                         rbx_dom_weak::ustr("Source"),
                                                     ));
                                                 }
                                                 if let Some(service) = live.script_service {
-                                                    let args = studbench_net::scripts::replace(
+                                                    let args = bloxstudio_net::scripts::replace(
                                                         retry_req,
                                                         &retry_guid,
                                                         &new_server_base,
@@ -2013,7 +2013,7 @@ impl Editor {
                             if Some(*id) == live.script_service
                                 && name == "LiveScriptingService.OpenedWithSource"
                             {
-                                use studbench_net::replicator::PropValue as P;
+                                use bloxstudio_net::replicator::PropValue as P;
                                 let parsed = match (args.first(), args.get(1).and_then(live_source_text)) {
                                     (Some(P::Int(sid) | P::Int64(sid)), Some(source)) => {
                                         Some((*sid as i32, source))
@@ -2026,7 +2026,7 @@ impl Editor {
                                         let mut synced_text = action.server_source.clone();
                                         if let Some(pending_op) = action.opened.pending_op {
                                             if let Some(service) = live.script_service {
-                                                let op_args = studbench_net::scripts::send_operation(
+                                                let op_args = bloxstudio_net::scripts::send_operation(
                                                     i64::from(action.session_id),
                                                     pending_op.to_json(),
                                                 );
@@ -2040,7 +2040,7 @@ impl Editor {
                                                     live.live_scripting.on_ot_send_failed(
                                                         script_ref,
                                                         &action.opened.text,
-                                                        studbench_core::time::Instant::now(),
+                                                        bloxstudio_core::time::Instant::now(),
                                                     );
                                                 } else {
                                                     synced_text = action.opened.text.clone();
@@ -2072,7 +2072,7 @@ impl Editor {
                                                 &action.opened.text,
                                                 &action.opened.cursor_atoms,
                                             );
-                                            live_marks.push(studbench_core::doc::Mark::Prop(
+                                            live_marks.push(bloxstudio_core::doc::Mark::Prop(
                                                 script_ref,
                                                 rbx_dom_weak::ustr("Source"),
                                             ));
@@ -2083,7 +2083,7 @@ impl Editor {
                             if Some(*id) == live.script_service
                                 && name == "LiveScriptingService.SendOperation"
                             {
-                                use studbench_net::replicator::PropValue as P;
+                                use bloxstudio_net::replicator::PropValue as P;
                                 let parsed = match (args.first(), args.get(1).and_then(live_source_text)) {
                                     (Some(P::Int(sid) | P::Int64(sid)), Some(op_json)) => {
                                         Some((*sid as i32, op_json))
@@ -2091,7 +2091,7 @@ impl Editor {
                                     _ => None,
                                 };
                                 if let Some((sid, op_json)) = parsed {
-                                    match studbench_net::jupiter::JupiterOp::from_json(&op_json) {
+                                    match bloxstudio_net::jupiter::JupiterOp::from_json(&op_json) {
                                         Ok(remote_op) => {
                                             if let Some(action) = live.live_scripting.on_remote_operation(sid, &remote_op) {
                                                 let script_ref = action.script_ref;
@@ -2111,7 +2111,7 @@ impl Editor {
                                                         &action.new_text,
                                                         &action.transformed_atoms,
                                                     );
-                                                    live_marks.push(studbench_core::doc::Mark::Prop(
+                                                    live_marks.push(bloxstudio_core::doc::Mark::Prop(
                                                         script_ref,
                                                         rbx_dom_weak::ustr("Source"),
                                                     ));
@@ -2128,7 +2128,7 @@ impl Editor {
                                 && (name == "LiveScriptingService.KickFromEdit"
                                     || name == "LiveScriptingService.FailedToOpen")
                             {
-                                use studbench_net::replicator::PropValue as P;
+                                use bloxstudio_net::replicator::PropValue as P;
                                 let sid_opt = match args.first() {
                                     Some(P::Int(sid) | P::Int64(sid)) => Some(*sid as i32),
                                     _ => None,
@@ -2143,7 +2143,7 @@ impl Editor {
                                         sid,
                                         &msg,
                                         current_local.as_deref(),
-                                        studbench_core::time::Instant::now(),
+                                        bloxstudio_core::time::Instant::now(),
                                     ) {
                                         crate::live_scripting::KickOutcome::Stale => {
                                             log::debug!("Live Scripting: ignored stale {name} for session {sid}: {msg}");
@@ -2170,7 +2170,7 @@ impl Editor {
                             if Some(*id) == live.script_service
                                 && name == "LiveScriptingService.BroadcastMessage"
                             {
-                                use studbench_net::replicator::PropValue as P;
+                                use bloxstudio_net::replicator::PropValue as P;
                                 if let Some(P::String(msg)) = args.first() {
                                     match args.get(1) {
                                         Some(P::Enum(1)) => {
@@ -2187,7 +2187,7 @@ impl Editor {
                                 && (name == "RemoteCursorService.BroadcastRemoteCursorPositions"
                                     || name == "RemoteCursorService.BroadcastRemoteCursorPositionsWithConnectionId")
                             {
-                                use studbench_net::replicator::PropValue as P;
+                                use bloxstudio_net::replicator::PropValue as P;
                                 let (target_ref, json_opt): (Option<Ref>, Option<&str>) =
                                     match args.as_slice() {
                                         [P::String(guid), P::String(json)] => {
@@ -2221,7 +2221,7 @@ impl Editor {
                                     };
                                 if let (Some(script_ref), Some(json)) = (target_ref, json_opt) {
                                     let incoming =
-                                        studbench_net::jupiter::decode_remote_cursors(json);
+                                        bloxstudio_net::jupiter::decode_remote_cursors(json);
                                     let slot = live.remote_cursors.entry(script_ref).or_default();
                                     for uc in incoming {
                                         slot.retain(|existing| {
@@ -2237,7 +2237,7 @@ impl Editor {
                                 && (name == "VersionControlService.ScriptEditorAdded"
                                     || name == "VersionControlService.ScriptEditorRemoved")
                             {
-                                use studbench_net::replicator::PropValue as P;
+                                use bloxstudio_net::replicator::PropValue as P;
                                 if let Some(P::String(guid)) = args.first() {
                                     let editor_uid = match args.get(1) {
                                         Some(P::Int(u) | P::Int64(u)) if *u > 0 => Some(*u as u64),
@@ -2261,7 +2261,7 @@ impl Editor {
                             if Some(*id) == live.publish_service
                                 && name == "TeamCreatePublishService.TeamCreatePlaceUploadResponse"
                             {
-                                use studbench_net::replicator::PropValue as P;
+                                use bloxstudio_net::replicator::PropValue as P;
                                 if !matches!(args.first(), Some(P::Bool(true))) {
                                     self.fail_live_save(
                                         &mut live,
@@ -2313,7 +2313,7 @@ impl Editor {
                                         false,
                                         None,
                                     ));
-                                    if save.vt == studbench_account::VersionType::Published {
+                                    if save.vt == bloxstudio_account::VersionType::Published {
                                         let universe_id = live
                                             .origin
                                             .as_ref()
@@ -2345,7 +2345,7 @@ impl Editor {
                                                         .await
                                                     {
                                                         let _ = tx.send(cloud_ui::CloudSaveMsg::Log(
-                                                            studbench_core::log::Level::Warn,
+                                                            bloxstudio_core::log::Level::Warn,
                                                             format!("Place published, but could not update experience Avatar Type: {err}"),
                                                         ));
                                                     }
@@ -2361,10 +2361,10 @@ impl Editor {
                                 }
                             }
                         }
-                        if let studbench_net::replicator::RepOp::ChangeProperty { id, name, value } = &op {
+                        if let bloxstudio_net::replicator::RepOp::ChangeProperty { id, name, value } = &op {
                             if name == "UserId" {
-                                if let studbench_net::replicator::PropValue::Int(u)
-                                | studbench_net::replicator::PropValue::Int64(u) = value
+                                if let bloxstudio_net::replicator::PropValue::Int(u)
+                                | bloxstudio_net::replicator::PropValue::Int64(u) = value
                                 {
                                     let is_player = live
                                         .model
@@ -2388,7 +2388,7 @@ impl Editor {
                                 }
                             }
                         }
-                        if let studbench_net::replicator::RepOp::NewInstance {
+                        if let bloxstudio_net::replicator::RepOp::NewInstance {
                             id,
                             class,
                             props,
@@ -2401,8 +2401,8 @@ impl Editor {
                                     .find_map(|(k, v)| {
                                         if k == "UserId" {
                                             match v {
-                                                studbench_net::replicator::PropValue::Int(u)
-                                                | studbench_net::replicator::PropValue::Int64(u)
+                                                bloxstudio_net::replicator::PropValue::Int(u)
+                                                | bloxstudio_net::replicator::PropValue::Int64(u)
                                                     if *u > 0 =>
                                                 {
                                                     Some(*u as u64)
@@ -2428,7 +2428,7 @@ impl Editor {
                             }
                         }
                         let source_id = match &op {
-                            studbench_net::replicator::RepOp::NewInstance { id, class, props, .. } => {
+                            bloxstudio_net::replicator::RepOp::NewInstance { id, class, props, .. } => {
                                 let source = props
                                     .iter()
                                     .find_map(|(k, v)| (k == "Source").then(|| live_source_text(v)).flatten());
@@ -2439,7 +2439,7 @@ impl Editor {
                                 if source.is_some() || is_script {
                                     let guid = props.iter().find_map(|(k, v)| {
                                         if k == "ScriptGuid" {
-                                            if let studbench_net::replicator::PropValue::String(g) = v {
+                                            if let bloxstudio_net::replicator::PropValue::String(g) = v {
                                                 Some(g.as_str())
                                             } else {
                                                 None
@@ -2456,7 +2456,7 @@ impl Editor {
                                     None
                                 }
                             }
-                            studbench_net::replicator::RepOp::ChangeProperty { id, name, value }
+                            bloxstudio_net::replicator::RepOp::ChangeProperty { id, name, value }
                                 if name == "Source" =>
                             {
                                 if let Some(source) = live_source_text(value) {
@@ -2470,14 +2470,14 @@ impl Editor {
                             _ => None,
                         };
                         let collaborator = match &op {
-                            studbench_net::replicator::RepOp::NewInstance { id, class, .. }
+                            bloxstudio_net::replicator::RepOp::NewInstance { id, class, .. }
                                 if class == "Collaborator" =>
                             {
                                 Some(*id)
                             }
                             _ => None,
                         };
-                        use studbench_net::replicator::RepOp as Op;
+                        use bloxstudio_net::replicator::RepOp as Op;
                         let is_camera_presence = matches!(
                             &op,
                             Op::ChangeProperty { id, name, .. }
@@ -2509,7 +2509,7 @@ impl Editor {
                         live.model.apply(op);
                         for r in live.model.take_resolved() {
                             batch_non_camera = true;
-                            live_marks.push(studbench_core::doc::Mark::Prop(
+                            live_marks.push(bloxstudio_core::doc::Mark::Prop(
                                 r,
                                 rbx_dom_weak::ustr("SolidMeshHolder"),
                             ));
@@ -2522,9 +2522,9 @@ impl Editor {
                             {
                                 live_marks.push(match prop {
                                     Some(name) => {
-                                        studbench_core::doc::Mark::Prop(r, rbx_dom_weak::ustr(&name))
+                                        bloxstudio_core::doc::Mark::Prop(r, rbx_dom_weak::ustr(&name))
                                     }
-                                    None => studbench_core::doc::Mark::Tree(r),
+                                    None => bloxstudio_core::doc::Mark::Tree(r),
                                 });
                             }
                         }
@@ -2580,7 +2580,7 @@ impl Editor {
                                         live.terrain_synced = Some(shared.snapshot().0);
                                     }
                                     if let Some(r) = reference.filter(|_| live.document_id.is_some()) {
-                                        live_marks.push(studbench_core::doc::Mark::Prop(r, "SmoothGrid".into()));
+                                        live_marks.push(bloxstudio_core::doc::Mark::Prop(r, "SmoothGrid".into()));
                                         changed = true;
                                     }
                                 }
@@ -2622,7 +2622,7 @@ impl Editor {
                             .filter(|s| !s.is_empty())
                             .unwrap_or_else(|| format!("Place {}", live.place));
                         let mut document =
-                            studbench_core::doc::Document::from_play_dom(dom, format!("{title} (Live)"));
+                            bloxstudio_core::doc::Document::from_play_dom(dom, format!("{title} (Live)"));
                         document.cloud = live.origin.clone();
                         document.ensure_current_camera();
                         if let Some(origin) = live.origin.clone() {
@@ -2636,10 +2636,10 @@ impl Editor {
                         self.cloud.live_ended = None;
                         self.cloud.live_banner_dismissed = false;
                         if was_reconnect {
-                            self.cloud.live_reconnected_at = Some((self.game.doc.id, studbench_core::time::Instant::now()));
+                            self.cloud.live_reconnected_at = Some((self.game.doc.id, bloxstudio_core::time::Instant::now()));
                             ctx.request_repaint();
                         }
-                        self.game.doc.marks_for(studbench_core::doc::Reader::TeamCreate);
+                        self.game.doc.marks_for(bloxstudio_core::doc::Reader::TeamCreate);
                         Self::sync_live_peers_from_dom(&self.game.doc.dom, &mut live);
                         log::info!(
                             "Team Create (web) ready peers: {} players, {} collaborators, own_player={:?}",
@@ -2694,7 +2694,7 @@ impl Editor {
                                 vc,
                                 "VersionControlService".into(),
                                 "RequestAllEditorsSignal".into(),
-                                studbench_net::scripts::version_control_request_editors(),
+                                bloxstudio_net::scripts::version_control_request_editors(),
                             );
                         }
                         if let Some(ann_svc) = live.annotations_service {
@@ -2702,7 +2702,7 @@ impl Editor {
                                 ann_svc,
                                 "AnnotationsService".into(),
                                 "ServerLoadAnnotations".into(),
-                                vec![studbench_net::replicator::PropValue::Bool(false)],
+                                vec![bloxstudio_net::replicator::PropValue::Bool(false)],
                             );
                         }
                         Self::send_collab_status(&mut live, 1);
@@ -2807,7 +2807,7 @@ impl Editor {
                             doc_id: self.game.doc.id,
                             disconnect_revision: self.game.doc.place_revision,
                             attempt: 0,
-                            next_at: studbench_core::time::Instant::now()
+                            next_at: bloxstudio_core::time::Instant::now()
                                 + auto_reconnect_backoff(0),
                             in_flight: false,
                         });
@@ -2827,18 +2827,18 @@ impl Editor {
         if changed {
             Self::sync_live_peers_from_dom(&self.game.doc.dom, &mut live);
             let place_rev_before = self.game.doc.place_revision;
-            if live_rebuild || live_marks.len() > studbench_core::mech::JOURNAL_READER_LAG / 2 {
+            if live_rebuild || live_marks.len() > bloxstudio_core::mech::JOURNAL_READER_LAG / 2 {
                 self.game.doc.mark_all();
             } else {
                 for m in live_marks {
                     match m {
-                        studbench_core::doc::Mark::Prop(r, name) => self.game.doc.mark_prop(r, name),
-                        studbench_core::doc::Mark::Tree(r) => self.game.doc.mark_tree(r),
+                        bloxstudio_core::doc::Mark::Prop(r, name) => self.game.doc.mark_prop(r, name),
+                        bloxstudio_core::doc::Mark::Tree(r) => self.game.doc.mark_tree(r),
                     }
                 }
             }
             self.game.doc.place_revision = place_rev_before;
-            self.game.doc.marks_for(studbench_core::doc::Reader::TeamCreate);
+            self.game.doc.marks_for(bloxstudio_core::doc::Reader::TeamCreate);
             if !was_dirty {
                 self.game.doc.mark_saved_at(self.game.doc.place_revision);
             }
@@ -2848,7 +2848,7 @@ impl Editor {
         //    60 Hz in LiveSession, matching Studio's RunService heartbeat), and
         //    selection/active presence every 200ms.
         if ctx.input(|i| !i.raw.events.is_empty()) {
-            live.last_activity = studbench_core::time::Instant::now();
+            live.last_activity = bloxstudio_core::time::Instant::now();
         }
         if live.document_id.is_some() {
             let camera = [
@@ -2863,7 +2863,7 @@ impl Editor {
                     let right = self.game.cam.right();
                     let up = self.game.cam.up();
                     let back = -self.game.cam.forward();
-                    let value = studbench_net::replicator::PropValue::CFrame {
+                    let value = bloxstudio_net::replicator::PropValue::CFrame {
                         pos: self.game.cam.pos.to_array(),
                         rot: [right.x, up.x, back.x, right.y, up.y, back.y, right.z, up.z, back.z],
                     };
@@ -2873,7 +2873,7 @@ impl Editor {
             }
             if live
                 .last_presence
-                .is_none_or(|t| t.elapsed() >= studbench_core::time::Duration::from_millis(200))
+                .is_none_or(|t| t.elapsed() >= bloxstudio_core::time::Duration::from_millis(200))
             {
                 if let Some(player) = live.own_player {
                     if self.marquee.is_none() && live.last_selection.as_ref() != Some(&self.game.doc.selection) {
@@ -2884,7 +2884,7 @@ impl Editor {
                             .iter()
                             .filter_map(|r| live.model.server_id(*r))
                             .take(512)
-                            .map(|id| studbench_net::replicator::PropValue::Ref(Some(id)))
+                            .map(|id| bloxstudio_net::replicator::PropValue::Ref(Some(id)))
                             .collect();
                         if live
                             .session
@@ -2892,7 +2892,7 @@ impl Editor {
                                 player,
                                 "Player".into(),
                                 "CloudEditSelectionChanged".into(),
-                                vec![studbench_net::replicator::PropValue::Array(refs)],
+                                vec![bloxstudio_net::replicator::PropValue::Array(refs)],
                             )
                             .is_ok()
                         {
@@ -2900,7 +2900,7 @@ impl Editor {
                         }
                     }
                     let active =
-                        live.last_activity.elapsed() < studbench_core::time::Duration::from_secs(300);
+                        live.last_activity.elapsed() < bloxstudio_core::time::Duration::from_secs(300);
                     if live.last_active != Some(active)
                         && live
                             .session
@@ -2908,13 +2908,13 @@ impl Editor {
                                 player,
                                 "Player".into(),
                                 "CloudEditPlayerActive".into(),
-                                studbench_net::replicator::PropValue::Bool(active),
+                                bloxstudio_net::replicator::PropValue::Bool(active),
                             )
                             .is_ok()
                     {
                         live.last_active = Some(active);
                     }
-                    live.last_presence = Some(studbench_core::time::Instant::now());
+                    live.last_presence = Some(bloxstudio_core::time::Instant::now());
                 }
             }
         }
@@ -2925,7 +2925,7 @@ impl Editor {
 
         for timed in live
             .live_scripting
-            .prune_timed_out_commits(studbench_core::time::Duration::from_secs(60))
+            .prune_timed_out_commits(bloxstudio_core::time::Duration::from_secs(60))
         {
             if let Some(srv) = timed.deferred_server_source {
                 live.drafts.receive(timed.server_id, srv);
@@ -2969,15 +2969,15 @@ impl Editor {
         if self.game.is_playing() || page_is_hidden_web() {
             // Wait until the tab is foregrounded and Play has stopped, then give
             // the mobile network stack a brief moment to settle before reconnecting.
-            rec.next_at = studbench_core::time::Instant::now()
-                + studbench_core::time::Duration::from_millis(1200);
+            rec.next_at = bloxstudio_core::time::Instant::now()
+                + bloxstudio_core::time::Duration::from_millis(1200);
             ctx.request_repaint_after(std::time::Duration::from_millis(500));
             return;
         }
-        let now = studbench_core::time::Instant::now();
+        let now = bloxstudio_core::time::Instant::now();
         if now < rec.next_at {
             let wait = (rec.next_at - now)
-                .min(studbench_core::time::Duration::from_millis(500));
+                .min(bloxstudio_core::time::Duration::from_millis(500));
             ctx.request_repaint_after(std::time::Duration::from_millis(wait.as_millis().max(16) as u64));
             return;
         }
@@ -3178,13 +3178,13 @@ impl Editor {
     }
 
     fn collect_live_collaborators_web(&mut self, live: &cloud_ui::LiveView) {
-        let mut entries: Vec<(f32, studbench_core::math::Xform, [f32; 3], String)> = Vec::new();
+        let mut entries: Vec<(f32, bloxstudio_core::math::Xform, [f32; 3], String)> = Vec::new();
         let mut seen_users: std::collections::HashSet<u64> = std::collections::HashSet::new();
         let mut seen_players: std::collections::HashSet<u64> = std::collections::HashSet::new();
         let push_selection_highlight =
-            |doc: &studbench_core::doc::Document,
-             scene: &studbench_render::scene::Scene,
-             extra_highlights: &mut Vec<studbench_render::highlight::HighlightDraw>,
+            |doc: &bloxstudio_core::doc::Document,
+             scene: &bloxstudio_render::scene::Scene,
+             extra_highlights: &mut Vec<bloxstudio_render::highlight::HighlightDraw>,
              selection: &[u64],
              color: [f32; 3]| {
                 let mut items = Vec::new();
@@ -3207,7 +3207,7 @@ impl Editor {
                     }
                 }
                 if !items.is_empty() {
-                    extra_highlights.push(studbench_render::highlight::HighlightDraw {
+                    extra_highlights.push(bloxstudio_render::highlight::HighlightDraw {
                         items,
                         fill: [color[0], color[1], color[2], 0.25],
                         outline: [color[0], color[1], color[2], 1.0],
@@ -3306,7 +3306,7 @@ impl Editor {
                         .and_then(Self::cframe_from_variant)
                 });
             let Some(frame) = cframe else { continue };
-            let xf = studbench_core::math::Xform::from_cframe(&frame);
+            let xf = bloxstudio_core::math::Xform::from_cframe(&frame);
             let name = player_inst
                 .map(|p| p.name.clone())
                 .unwrap_or_else(|| collab_name.to_string());
@@ -3353,7 +3353,7 @@ impl Editor {
             else {
                 continue;
             };
-            let xf = studbench_core::math::Xform::from_cframe(&frame);
+            let xf = bloxstudio_core::math::Xform::from_cframe(&frame);
             let dist_sq = (xf.pos - self.game.cam.pos).length_squared();
             entries.push((dist_sq, xf, color, player_inst.name.clone()));
         }
@@ -3362,14 +3362,14 @@ impl Editor {
         for (_, xf, color, name) in entries {
             self.game
                 .extra_adorn
-                .extend(studbench_render::adorn::collaborator_camera_draws(xf, color));
+                .extend(bloxstudio_render::adorn::collaborator_camera_draws(xf, color));
             self.cloud.collaborator_labels.push((xf.pos, name));
         }
     }
 
     pub(crate) fn live_universe_and_origin(
         &self,
-    ) -> (Option<u64>, Option<studbench_account::CloudOrigin>) {
+    ) -> (Option<u64>, Option<bloxstudio_account::CloudOrigin>) {
         let origin = self
             .cloud
             .live_origin
@@ -3741,8 +3741,8 @@ impl Editor {
         };
         use rbx_dom_weak::InstanceBuilder;
         use rbx_types::{Color3, Variant, Vector3};
-        use studbench_net::model::typed_value;
-        use studbench_net::replicator::PropValue;
+        use bloxstudio_net::model::typed_value;
+        use bloxstudio_net::replicator::PropValue;
 
         let _ = self.part_comments.take_missing_user_ids();
         let actions = self.part_comments.take_pending_actions();
@@ -4042,7 +4042,7 @@ impl Editor {
         let (Some(svc), Some(user_id)) = (live.collaborators_service, live.owner_user) else {
             return;
         };
-        let args = studbench_net::scripts::collaborator_status_request(user_id as i64, status);
+        let args = bloxstudio_net::scripts::collaborator_status_request(user_id as i64, status);
         if live
             .session
             .send_event(
@@ -4065,7 +4065,7 @@ impl Editor {
                         service,
                         "LiveScriptingService".into(),
                         "LiveEditingClientConfiguration".into(),
-                        vec![studbench_net::scripts::client_configuration()],
+                        vec![bloxstudio_net::scripts::client_configuration()],
                     )
                     .map_err(|e| e.to_string())?;
                 live.live_scripting.configuration_sent = true;
@@ -4097,7 +4097,7 @@ impl Editor {
                         "Team Create is on for this experience. Reopen the live session to merge current changes.",
                     )
                     .small()
-                    .color(studbench_engine::theme::warn()),
+                    .color(bloxstudio_engine::theme::warn()),
                 );
             }
             ui.horizontal(|ui| {
@@ -4161,14 +4161,14 @@ impl Editor {
             ui.label(egui::RichText::new("This is a local copy").strong());
             ui.label(format!(
                 "Team Create is on for {exp}: others may be editing it live. {} this copy replaces the server copy with yours (Roblox's version is checked first).",
-                if vt == studbench_account::VersionType::Published {
+                if vt == bloxstudio_account::VersionType::Published {
                     "Publishing"
                 } else {
                     "Saving"
                 }
             ));
             ui.horizontal(|ui| {
-                let label = if vt == studbench_account::VersionType::Published {
+                let label = if vt == bloxstudio_account::VersionType::Published {
                     "Publish to Roblox anyway"
                 } else {
                     "Save to Roblox anyway"
@@ -4198,7 +4198,7 @@ impl Editor {
             ui.label(egui::RichText::new("Not saved to Roblox").strong());
             ui.label(&e);
             ui.horizontal(|ui| {
-                if e == studbench_core::local_assets::LOCAL_SAVE_WARNING && ui.button("Open Local Assets").clicked() {
+                if e == bloxstudio_core::local_assets::LOCAL_SAVE_WARNING && ui.button("Open Local Assets").clicked() {
                     self.open_local_assets();
                     close = true;
                 }
@@ -4232,9 +4232,9 @@ impl Editor {
     }
 
     fn live_connection_banner_ui(&mut self, ctx: &egui::Context) {
-        use studbench_engine::theme;
+        use bloxstudio_engine::theme;
         let doc_id = self.game.play_saved_doc().map(|d| d.id).unwrap_or(self.game.doc.id);
-        let mobile = studbench_core::studbench_settings::mobile_ui();
+        let mobile = bloxstudio_core::bloxstudio_settings::mobile_ui();
         let screen = ctx.content_rect();
         let compact = mobile && screen.height() > screen.width();
         let stack_offset = if self.game.is_play_starting() { 42.0 } else { 0.0 };
@@ -4338,7 +4338,7 @@ impl Editor {
             });
             if retry_now {
                 if let Some(r) = self.cloud.live_reconnect.as_mut() {
-                    r.next_at = studbench_core::time::Instant::now();
+                    r.next_at = bloxstudio_core::time::Instant::now();
                 }
             }
             if cancel {
@@ -4535,7 +4535,7 @@ impl Editor {
                     };
                     ui.label(
                         egui::RichText::new(label)
-                            .color(studbench_engine::theme::warn())
+                            .color(bloxstudio_engine::theme::warn())
                             .strong(),
                     );
                     if ui.small_button("Cancel").clicked() {
@@ -4563,7 +4563,7 @@ impl Editor {
             let dot = if live.read_only {
                 egui::Color32::from_rgb(95, 185, 240)
             } else if live.sync_failed || unsynced > 0 {
-                studbench_engine::theme::warn()
+                bloxstudio_engine::theme::warn()
             } else {
                 egui::Color32::from_rgb(76, 195, 114)
             };
@@ -4573,14 +4573,14 @@ impl Editor {
                 ui.label(
                     egui::RichText::new(format!("{collab_count} online"))
                         .small()
-                        .color(studbench_engine::theme::text_dim()),
+                        .color(bloxstudio_engine::theme::text_dim()),
                 );
             }
             if draft_count > 0 {
                 ui.label(
                     egui::RichText::new(format!("{draft_count} draft(s)"))
                         .small()
-                        .color(studbench_engine::theme::warn()),
+                        .color(bloxstudio_engine::theme::warn()),
                 );
             }
             if ui.small_button("Disconnect").clicked() {
@@ -4642,13 +4642,13 @@ impl Editor {
         hint: Option<crate::start_page::CloudOpenHint>,
     ) {
         self.cloud.open_hint = hint;
-        studbench_account::session::set_place_context(place_id);
+        bloxstudio_account::session::set_place_context(place_id);
         self.request(crate::app::PendingAction::OpenCloud(place_id, ver, copy));
     }
 
     pub fn perform_open_cloud(&mut self, place_id: u64, ver: Option<u64>, copy: bool) {
         let copy = copy || ver.is_some();
-        studbench_account::session::set_place_context(place_id);
+        bloxstudio_account::session::set_place_context(place_id);
         let hint = self.cloud.open_hint.take().filter(|h| h.place_id == place_id);
         self.cloud.open_error = None;
         let session = self
@@ -4673,9 +4673,9 @@ impl Editor {
         self.info(format!("Opening place {place_id} from Roblox…"));
         wasm_bindgen_futures::spawn_local(async move {
             use std::sync::atomic::Ordering;
-            let api = studbench_account::CloudApi::new(session, ep, None);
+            let api = bloxstudio_account::CloudApi::new(session, ep, None);
 
-            let apply_hint = |origin: &mut studbench_account::CloudOrigin,
+            let apply_hint = |origin: &mut bloxstudio_account::CloudOrigin,
                               h: &crate::start_page::CloudOpenHint| {
                 if origin.team_create.is_none() {
                     origin.team_create = h.team_create;
@@ -4702,7 +4702,7 @@ impl Editor {
                         let mut origin = api
                             .origin_for_universe_async(place_id, h.universe_id, 0)
                             .await
-                            .unwrap_or_else(|_| studbench_account::CloudOrigin {
+                            .unwrap_or_else(|_| bloxstudio_account::CloudOrigin {
                                 universe_id: h.universe_id,
                                 place_id,
                                 version: 0,
@@ -4714,7 +4714,7 @@ impl Editor {
                                 experience: h.name.clone(),
                                 root_place_id: place_id,
                                 creator_id: 0,
-                                creator_type: studbench_account::CreatorKind::User,
+                                creator_type: bloxstudio_account::CreatorKind::User,
                                 creator_name: String::new(),
                                 team_create: h.team_create,
                                 local_copy: false,
@@ -4808,22 +4808,22 @@ impl Editor {
         let server = live.drafts.source(id).unwrap_or("").to_string();
         let mut action = 0;
         egui::Frame::NONE
-            .fill(studbench_engine::theme::panel_dark())
+            .fill(bloxstudio_engine::theme::panel_dark())
             .stroke(egui::Stroke::new(
                 1.0,
                 if conflict {
-                    studbench_engine::theme::warn()
+                    bloxstudio_engine::theme::warn()
                 } else {
-                    studbench_engine::theme::divider()
+                    bloxstudio_engine::theme::divider()
                 },
             ))
             .inner_margin(egui::Margin::symmetric(10, 5))
             .show(ui, |ui| {
                 ui.horizontal(|ui| {
                     let dot_col = if conflict {
-                        studbench_engine::theme::warn()
+                        bloxstudio_engine::theme::warn()
                     } else {
-                        studbench_engine::theme::accent()
+                        bloxstudio_engine::theme::accent()
                     };
                     ui.label(egui::RichText::new("●").size(10.0).color(dot_col));
                     ui.label(
@@ -4836,9 +4836,9 @@ impl Editor {
                         })
                         .size(12.0)
                         .color(if conflict {
-                            studbench_engine::theme::warn()
+                            bloxstudio_engine::theme::warn()
                         } else {
-                            studbench_engine::theme::text()
+                            bloxstudio_engine::theme::text()
                         }),
                     );
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -4848,7 +4848,7 @@ impl Editor {
                                 egui::Button::new(
                                     egui::RichText::new("Discard")
                                         .size(11.5)
-                                        .color(studbench_engine::theme::text_dim()),
+                                        .color(bloxstudio_engine::theme::text_dim()),
                                 ),
                             )
                             .on_hover_text("Revert to the server version")
@@ -4864,9 +4864,9 @@ impl Editor {
                                     egui::Button::new(
                                         egui::RichText::new(label)
                                             .size(11.5)
-                                            .color(studbench_engine::theme::text_on(studbench_engine::theme::accent())),
+                                            .color(bloxstudio_engine::theme::text_on(bloxstudio_engine::theme::accent())),
                                     )
-                                    .fill(studbench_engine::theme::accent()),
+                                    .fill(bloxstudio_engine::theme::accent()),
                                 )
                                 .clicked()
                             {
@@ -4920,7 +4920,7 @@ impl Editor {
                         .source(id)
                         .ok_or("The server source is unavailable")?
                         .to_string();
-                    let args = studbench_net::scripts::replace(request, &guid, &base, &text);
+                    let args = bloxstudio_net::scripts::replace(request, &guid, &base, &text);
                     live.session
                         .send_event(
                             service,
@@ -4934,7 +4934,7 @@ impl Editor {
                         id,
                         base,
                         text,
-                        studbench_core::time::Instant::now(),
+                        bloxstudio_core::time::Instant::now(),
                     );
                     Ok(true)
                 } else {
@@ -4943,7 +4943,7 @@ impl Editor {
                             id,
                             inst.class.to_string(),
                             "Source".into(),
-                            studbench_net::replicator::PropValue::String(text),
+                            bloxstudio_net::replicator::PropValue::String(text),
                         )
                         .map_err(|e| e.to_string())?;
                     live.drafts.submitted(id);
@@ -4965,7 +4965,7 @@ impl Editor {
                 self.game
                     .doc
                     .set_prop_live(reference, rbx_dom_weak::ustr("Source"), Variant::String(source));
-                self.game.doc.marks_for(studbench_core::doc::Reader::TeamCreate);
+                self.game.doc.marks_for(bloxstudio_core::doc::Reader::TeamCreate);
                 self.info("Restored server version of script");
             }
         }
@@ -5031,7 +5031,7 @@ impl Editor {
         };
         if !collab_editing {
             if let Some(service) = live.script_service {
-                let now = studbench_core::time::Instant::now();
+                let now = bloxstudio_core::time::Instant::now();
                 let confirmed_base = live.drafts.source(server_id).map(str::to_string);
                 if let Some(plan) = live.live_scripting.ensure_tab_opened(
                     reference,
@@ -5047,7 +5047,7 @@ impl Editor {
                                 service,
                                 "LiveScriptingService".into(),
                                 "BeginEdit".into(),
-                                studbench_net::scripts::begin_edit(
+                                bloxstudio_net::scripts::begin_edit(
                                     i64::from(plan.session_id),
                                     &plan.script_guid,
                                 ),
@@ -5064,7 +5064,7 @@ impl Editor {
                                 rcs,
                                 "RemoteCursorService".into(),
                                 "RequestAllRemoteCursorPositionForScript".into(),
-                                studbench_net::scripts::remote_cursor_request_all(&plan.script_guid),
+                                bloxstudio_net::scripts::remote_cursor_request_all(&plan.script_guid),
                             );
                         }
                     }
@@ -5081,7 +5081,7 @@ impl Editor {
                         service,
                         "LiveScriptingService".into(),
                         "EndEdit".into(),
-                        studbench_net::scripts::end_edit(i64::from(sid)),
+                        bloxstudio_net::scripts::end_edit(i64::from(sid)),
                     );
                 }
             }
@@ -5091,7 +5091,7 @@ impl Editor {
                         vc,
                         "VersionControlService".into(),
                         "ScriptStartEdit".into(),
-                        studbench_net::scripts::version_control_start_edit(&guid),
+                        bloxstudio_net::scripts::version_control_start_edit(&guid),
                     );
                 }
             }
@@ -5128,12 +5128,12 @@ impl Editor {
             if let (Some(rcs), Some((script_guid, ts))) =
                 (live.remote_cursor_service, close.clear_cursor)
             {
-                let clear_payload = studbench_net::jupiter::encode_remote_cursor(&[], ts);
+                let clear_payload = bloxstudio_net::jupiter::encode_remote_cursor(&[], ts);
                 let _ = live.session.send_event(
                     rcs,
                     "RemoteCursorService".into(),
                     "UpdateClientRemoteCursorPosition".into(),
-                    studbench_net::scripts::remote_cursor_update(&script_guid, clear_payload),
+                    bloxstudio_net::scripts::remote_cursor_update(&script_guid, clear_payload),
                 );
             }
             if let (Some(service), Some(sid)) = (live.script_service, close.send_end_edit) {
@@ -5141,7 +5141,7 @@ impl Editor {
                     service,
                     "LiveScriptingService".into(),
                     "EndEdit".into(),
-                    studbench_net::scripts::end_edit(i64::from(sid)),
+                    bloxstudio_net::scripts::end_edit(i64::from(sid)),
                 );
             }
             if let (Some(service), Some(server_id), Some((script_guid, pending_text))) = (
@@ -5162,10 +5162,10 @@ impl Editor {
                     &pending_text,
                     base.as_deref(),
                     true,
-                    studbench_core::time::Instant::now(),
+                    bloxstudio_core::time::Instant::now(),
                 ) {
                     if Self::ensure_live_scripting_config_sent(live).is_ok() {
-                        let args = studbench_net::scripts::replace(request, &guid, &base, &text);
+                        let args = bloxstudio_net::scripts::replace(request, &guid, &base, &text);
                         if live
                             .session
                             .send_event(
@@ -5191,7 +5191,7 @@ impl Editor {
                         vc,
                         "VersionControlService".into(),
                         "ScriptStopEdit".into(),
-                        studbench_net::scripts::version_control_stop_edit(&g),
+                        bloxstudio_net::scripts::version_control_stop_edit(&g),
                     );
                 }
             }
@@ -5205,7 +5205,7 @@ impl Editor {
     pub fn live_script_remote_cursors(
         &self,
         reference: Ref,
-    ) -> Vec<(String, [f32; 3], Vec<studbench_net::jupiter::CursorSpan>)> {
+    ) -> Vec<(String, [f32; 3], Vec<bloxstudio_net::jupiter::CursorSpan>)> {
         let Some(live) = self
             .cloud
             .live
@@ -5284,13 +5284,13 @@ impl Editor {
         };
         let key = (anchor_line, anchor_col, pos_line, pos_col);
         if let Some((prev, at)) = live.last_remote_cursor_sent.get(&reference) {
-            if *prev == key || at.elapsed() < studbench_core::time::Duration::from_millis(80) {
+            if *prev == key || at.elapsed() < bloxstudio_core::time::Duration::from_millis(80) {
                 return;
             }
         }
         let ts = client.timestamps();
-        let payload = studbench_net::jupiter::encode_remote_cursor(
-            &[studbench_net::jupiter::CursorSpan {
+        let payload = bloxstudio_net::jupiter::encode_remote_cursor(
+            &[bloxstudio_net::jupiter::CursorSpan {
                 anchor_line,
                 anchor_col,
                 pos_line,
@@ -5304,12 +5304,12 @@ impl Editor {
                 rcs,
                 "RemoteCursorService".into(),
                 "UpdateClientRemoteCursorPosition".into(),
-                studbench_net::scripts::remote_cursor_update(&guid, payload),
+                bloxstudio_net::scripts::remote_cursor_update(&guid, payload),
             )
             .is_ok()
         {
             live.last_remote_cursor_sent
-                .insert(reference, (key, studbench_core::time::Instant::now()));
+                .insert(reference, (key, bloxstudio_core::time::Instant::now()));
         }
     }
 
@@ -5480,7 +5480,7 @@ impl Editor {
                                 rbx_dom_weak::ustr("Source"),
                                 Variant::String(text),
                             );
-                            self.game.doc.marks_for(studbench_core::doc::Reader::TeamCreate);
+                            self.game.doc.marks_for(bloxstudio_core::doc::Reader::TeamCreate);
                         }
                     }
                 }
@@ -5527,7 +5527,7 @@ impl Editor {
                     .source(id)
                     .ok_or("The server source is unavailable")?
                     .to_string();
-                let args = studbench_net::scripts::replace(request, &guid, &base, &text);
+                let args = bloxstudio_net::scripts::replace(request, &guid, &base, &text);
                 live.session
                     .send_event(
                         service,
@@ -5541,7 +5541,7 @@ impl Editor {
                     id,
                     base,
                     text,
-                    studbench_core::time::Instant::now(),
+                    bloxstudio_core::time::Instant::now(),
                 );
                 Ok(true)
             } else {
@@ -5550,7 +5550,7 @@ impl Editor {
                         id,
                         inst.class.to_string(),
                         "Source".into(),
-                        studbench_net::replicator::PropValue::String(text),
+                        bloxstudio_net::replicator::PropValue::String(text),
                     )
                     .map_err(|e| e.to_string())?;
                 live.drafts.submitted(id);
@@ -5645,7 +5645,7 @@ impl Editor {
             .game
             .doc
             .class_of(reference)
-            .is_some_and(|c| studbench_core::doc::is_a(c.as_str(), "LuaSourceContainer"));
+            .is_some_and(|c| bloxstudio_core::doc::is_a(c.as_str(), "LuaSourceContainer"));
         let Some(live) = self.cloud.live.as_ref().filter(|l| l.document_id == Some(self.game.doc.id)) else {
             return Err("This tab isn't in a live Team Create session".into());
         };
@@ -5720,21 +5720,21 @@ impl Editor {
             drag: &'a mut Option<crate::viewport::GizmoDrag>,
         }
         impl crate::game::GameHost for WebGameHost<'_> {
-            fn document_changed(&mut self, doc: &studbench_core::doc::Document) {
+            fn document_changed(&mut self, doc: &bloxstudio_core::doc::Document) {
                 self.explorer.expand_defaults(doc);
                 *self.drag = None;
             }
-            fn load_plugins(&mut self, runtime: &studbench_engine::runtime::Runtime) {
+            fn load_plugins(&mut self, runtime: &bloxstudio_engine::runtime::Runtime) {
                 if let Some((args, _)) = &self.plugins.playtest {
-                    if let Err(err) = studbench_engine::runtime::domains::testing::set_test_args(&runtime.lua, args) {
+                    if let Err(err) = bloxstudio_engine::runtime::domains::testing::set_test_args(&runtime.lua, args) {
                         if let Some(mut world) = runtime.world_mut() {
-                            world.output.push((studbench_core::log::Level::Error, err.to_string()));
+                            world.output.push((bloxstudio_core::log::Level::Error, err.to_string()));
                         }
                     }
                 }
                 self.plugins.load_into_play(runtime);
             }
-            fn unload_plugins(&mut self, runtime: &studbench_engine::runtime::Runtime) {
+            fn unload_plugins(&mut self, runtime: &bloxstudio_engine::runtime::Runtime) {
                 self.plugins.unload_from_play(runtime);
             }
             fn plugin_pins(&self, lua: &mlua::Lua) -> std::collections::HashSet<Ref> {
@@ -5742,17 +5742,17 @@ impl Editor {
             }
             fn keep_play_layout(
                 &self,
-                old: &studbench_engine::gui::GuiLayoutMap,
-                new: &mut studbench_engine::gui::GuiLayoutMap,
+                old: &bloxstudio_engine::gui::GuiLayoutMap,
+                new: &mut bloxstudio_engine::gui::GuiLayoutMap,
             ) {
                 crate::plugin_host::widgets_ui::keep_play_layout(old, new);
             }
-            fn end_test(&mut self, value: String, log: &[studbench_core::log::LogLine]) {
+            fn end_test(&mut self, value: String, log: &[bloxstudio_core::log::LogLine]) {
                 if let Some((_, completion)) = self.plugins.playtest.take() {
                     let _ = completion.set(Ok(value));
                     return;
                 }
-                studbench_engine::runtime::domains::testing::report_test_run(&value, log);
+                bloxstudio_engine::runtime::domains::testing::report_test_run(&value, log);
             }
         }
         let mut host = WebGameHost {
@@ -5768,11 +5768,11 @@ impl Editor {
         false
     }
 
-    pub fn start_play(&mut self, mode: studbench_engine::runtime::RunMode) {
+    pub fn start_play(&mut self, mode: bloxstudio_engine::runtime::RunMode) {
         if self.game.is_playing() {
             return;
         }
-        let clear_output = studbench_core::studbench_settings::studio_flag(
+        let clear_output = bloxstudio_core::bloxstudio_settings::studio_flag(
             "Studio",
             "Clear Output On Start",
             true,
@@ -5783,17 +5783,17 @@ impl Editor {
             .or_else(|| self.game.doc.cloud.as_ref().map(|c| c.place_id))
             .filter(|&p| p != 0)
         {
-            studbench_account::session::set_place_context(place);
+            bloxstudio_account::session::set_place_context(place);
         }
-        if studbench_core::studbench_settings::mobile_ui() {
+        if bloxstudio_core::bloxstudio_settings::mobile_ui() {
             // Reclaim Edit-mode loose CPU pixel copies and raw downloaded asset
             // bytes before Play clones the Server & Client DataModels + Luau VMs.
             self.game.textures.evict_all_loose();
             self.game.assets.trim_memory();
-            studbench_core::studio_vfs::trim_rbx_assets(8 * 1024 * 1024);
+            bloxstudio_core::studio_vfs::trim_rbx_assets(8 * 1024 * 1024);
         }
         self.flush_pending_asset_retries_for_play();
-        if mode == studbench_engine::runtime::RunMode::Play {
+        if mode == bloxstudio_engine::runtime::RunMode::Play {
             self.game
                 .account
                 .refresh_avatar_if_stale(std::time::Duration::from_secs(15));
@@ -5810,7 +5810,7 @@ impl Editor {
         if self.game.is_playing() {
             return;
         }
-        let clear_output = studbench_core::studbench_settings::studio_flag(
+        let clear_output = bloxstudio_core::bloxstudio_settings::studio_flag(
             "Studio",
             "Clear Output On Start",
             true,
@@ -5831,7 +5831,7 @@ impl Editor {
             if game.render_state.is_some() {
                 if let Some(s) = game.play.as_mut() {
                     s.multi_window = true;
-                    s.showing = studbench_engine::runtime::Side::Server;
+                    s.showing = bloxstudio_engine::runtime::Side::Server;
                     s.focused_client = (count > 0).then_some(0);
                     s.default_full_quality = default_hq;
                     if default_hq {
@@ -5873,7 +5873,7 @@ impl Editor {
 
     pub(crate) fn start_plugin_playtest(
         &mut self,
-        mode: studbench_engine::runtime::RunMode,
+        mode: bloxstudio_engine::runtime::RunMode,
         args: String,
         completion: crate::plugin_host::PlaytestCompletion,
     ) {
@@ -5910,10 +5910,10 @@ impl Editor {
         self.release_anim_editor_for_play();
         self.plugins.stop_edit_audio_vm_state();
         self.finish_stopped_plugin_playtest();
-        if studbench_core::studbench_settings::mobile_ui() {
+        if bloxstudio_core::bloxstudio_settings::mobile_ui() {
             self.game.textures.evict_all_loose();
             self.game.assets.trim_memory();
-            studbench_core::studio_vfs::trim_rbx_assets(8 * 1024 * 1024);
+            bloxstudio_core::studio_vfs::trim_rbx_assets(8 * 1024 * 1024);
         }
     }
 
@@ -5952,7 +5952,7 @@ impl Editor {
         }
     }
 
-    pub fn show_play_side(&mut self, side: studbench_engine::runtime::Side) {
+    pub fn show_play_side(&mut self, side: bloxstudio_engine::runtime::Side) {
         self.with_web_game_host(|game, host| game.show_play_side(side, host));
     }
 

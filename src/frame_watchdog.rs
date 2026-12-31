@@ -98,7 +98,7 @@ impl Watchdog {
                             "frame stall"
                         };
                         let msg = format!(
-                            "studbench {kind}: {elapsed_s:.1}s (cpu_spin={cpu_spin_secs}s); last completed stage={stage}; pending={pending}"
+                            "bloxstudio {kind}: {elapsed_s:.1}s (cpu_spin={cpu_spin_secs}s); last completed stage={stage}; pending={pending}"
                         );
                         eprintln!("{msg}");
                         log::error!("{msg}");
@@ -106,7 +106,7 @@ impl Watchdog {
                         #[cfg(all(target_os = "linux", target_env = "gnu"))]
                         if in_frame || cpu_spinning {
                             if let Some(path) = linux_stack::sample_main_thread(main_thread) {
-                                let note = format!("studbench stall backtrace written to {path}");
+                                let note = format!("bloxstudio stall backtrace written to {path}");
                                 eprintln!("{note}");
                                 log::error!("{note}");
                             }
@@ -219,7 +219,7 @@ fn dump_waits() {
             .and_then(|(_, rest)| rest.split_whitespace().next())
             .unwrap_or("?");
         let line = format!(
-            "studbench thread: tid={} name={} state={} wchan={}",
+            "bloxstudio thread: tid={} name={} state={} wchan={}",
             task.file_name().to_string_lossy(),
             name.trim(),
             state,
@@ -321,7 +321,7 @@ mod linux_stack {
                 0o644,
             );
             if fd >= 0 {
-                let hdr = b"=== studbench main-thread stall backtrace ===\n";
+                let hdr = b"=== bloxstudio main-thread stall backtrace ===\n";
                 let _ = libc::write(fd, hdr.as_ptr().cast(), hdr.len());
                 if n > 0 {
                     backtrace_symbols_fd(frames.as_ptr(), n, fd);
@@ -338,7 +338,7 @@ mod linux_stack {
         unsafe {
             let _ = backtrace(dummy.as_mut_ptr(), dummy.len() as libc::c_int);
         }
-        let dir = studbench_core::assets::cache_dir().join("crash");
+        let dir = bloxstudio_core::assets::cache_dir().join("crash");
         let _ = std::fs::create_dir_all(&dir);
         let file = dir.join(format!("stall-{}.txt", std::process::id()));
         if let Ok(cstr) = CString::new(file.to_string_lossy().as_bytes()) {
@@ -429,7 +429,7 @@ mod tests {
     #[cfg(target_os = "linux")]
     #[test]
     fn parses_proc_stat_cpu_ticks() {
-        let sample = "1675174 (studbench) R 1 1675174 1675174 0 -1 4194304 123 0 0 0 3579 42 0 0 20 0";
+        let sample = "1675174 (bloxstudio) R 1 1675174 1675174 0 -1 4194304 123 0 0 0 3579 42 0 0 20 0";
         assert_eq!(linux_cpu::parse_stat_cpu_ticks(sample), Some(3621));
     }
 }

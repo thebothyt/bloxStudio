@@ -2,8 +2,8 @@
 //! user's credentials and cannot tell us whether the experience has access.
 use crate::app::Editor;
 use rbx_dom_weak::types::Variant;
-use studbench_account::{permissions::GrantReport, CloudApi, Endpoints};
-use studbench_core::doc::SaveSnapshot;
+use bloxstudio_account::{permissions::GrantReport, CloudApi, Endpoints};
+use bloxstudio_core::doc::SaveSnapshot;
 use std::collections::{BTreeMap, HashSet};
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
 
@@ -20,7 +20,7 @@ pub(super) struct Review {
     rows: Vec<(u64, String)>,
     selected: HashSet<u64>,
     scanning: Option<Receiver<Vec<(u64, String)>>>,
-    pending: Option<Receiver<studbench_account::Result<GrantReport>>>,
+    pending: Option<Receiver<bloxstudio_account::Result<GrantReport>>>,
 }
 
 // Content parsing for rendering accepts bare numbers and loose URLs. A
@@ -57,7 +57,7 @@ fn candidates(snapshot: &SaveSnapshot) -> Vec<(u64, String)> {
                 _ => None,
             };
             if let Some(id) = id {
-                if studbench_core::doc::shadowed_decal_view(inst, key.as_str()) {
+                if bloxstudio_core::doc::shadowed_decal_view(inst, key.as_str()) {
                     continue;
                 }
                 rows.entry(id)
@@ -130,7 +130,7 @@ impl Editor {
                         let mut changed = self.game.assets.retry_ids(&ids);
                         changed |= self.game.textures.retry_ids(&ids);
                         for &id in &ids {
-                            changed |= studbench_render::matpack::retry_surface_appearance_pack(id);
+                            changed |= bloxstudio_render::matpack::retry_surface_appearance_pack(id);
                         }
                         if changed {
                             self.game.asset_gen += 1;
@@ -270,7 +270,7 @@ impl Editor {
 mod tests {
     use super::*;
     use rbx_dom_weak::{types::ContentId, InstanceBuilder};
-    use studbench_core::doc::Document;
+    use bloxstudio_core::doc::Document;
 
     #[test]
     fn permission_review_includes_source_and_child_without_failed_downloads() {

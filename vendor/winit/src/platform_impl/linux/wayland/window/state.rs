@@ -141,7 +141,7 @@ pub struct WindowState {
     /// The state of the frame callback.
     frame_callback_state: FrameCallbackState,
 
-    /// studbench: frame callbacks requested and not yet done, and how many
+    /// bloxstudio: frame callbacks requested and not yet done, and how many
     /// may be: redraws are held while that many are out (1 upstream; 0 means
     /// unthrottled probe mode while the compositor keeps answering callbacks).
     frame_callbacks_in_flight: u8,
@@ -311,7 +311,7 @@ impl WindowState {
         }
     }
 
-    /// studbench: how many frame callbacks may be in flight before redraws are
+    /// bloxstudio: how many frame callbacks may be in flight before redraws are
     /// held. With 2, a frame can begin before the compositor has shown the one
     /// before it. With 0, redraws are not throttled to vblank while the
     /// compositor keeps answering callbacks (pauses once a probe callback goes
@@ -687,7 +687,7 @@ impl WindowState {
 
     /// Pointer has left the top-level.
     pub fn pointer_left(&mut self, removed: Weak<ThemedPointer<WinitPointerData>>) {
-        // studbench: a persistent constraint outlives pointer leave. Destroy it
+        // bloxstudio: a persistent constraint outlives pointer leave. Destroy it
         // before losing the pointer, even if keyboard focus leaves later.
         if let Some(pointer) = removed.upgrade() {
             let data = pointer.pointer().winit_data();
@@ -931,7 +931,7 @@ impl WindowState {
 
     /// Set the cursor grabbing state on the top-level.
     pub fn set_cursor_grab(&mut self, mode: CursorGrabMode) -> Result<(), ExternalError> {
-        // studbench: a late Play frame must not arm a grab on a background window.
+        // bloxstudio: a late Play frame must not arm a grab on a background window.
         let mode = if self.has_focus() { mode } else { CursorGrabMode::None };
         if self.cursor_grab_mode.user_grab_mode == mode {
             return Ok(());
@@ -1087,7 +1087,7 @@ impl WindowState {
     /// Remove seat focus from the window.
     #[inline]
     pub fn remove_seat_focus(&mut self, seat: &ObjectId) {
-        // studbench: a hidden window may not get another redraw to release the mouse.
+        // bloxstudio: a hidden window may not get another redraw to release the mouse.
         if self.seat_focus.remove(seat) && !self.has_focus() {
             let _ = self.set_cursor_grab(CursorGrabMode::None);
             if !self.cursor_visible {
@@ -1230,7 +1230,7 @@ impl WindowState {
 
 impl Drop for WindowState {
     fn drop(&mut self) {
-        // studbench: closing a grabbed window can skip pointer leave. The seat's
+        // bloxstudio: closing a grabbed window can skip pointer leave. The seat's
         // pointer survives the surface and must be free to lock the next window.
         let _ = self.set_cursor_grab(CursorGrabMode::None);
 

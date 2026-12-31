@@ -1,4 +1,4 @@
-//! Modular [`NativePlugin`] adapter for Studbench's Animation Editor
+//! Modular [`NativePlugin`] adapter for BloxStudio's Animation Editor
 //! (`AnimationClipEditor` 1:1 port).
 //!
 //! Runs inside [`crate::plugin_host::PluginHost`] using the same dock widget
@@ -17,9 +17,9 @@ use egui::Ui;
 use rbx_dom_weak::types::Ref;
 use serde::{Deserialize, Serialize};
 
-use studbench_core::doc::Document;
-use studbench_core::studbench_settings::BuiltinTool;
-use studbench_render::render::LineVertex;
+use bloxstudio_core::doc::Document;
+use bloxstudio_core::bloxstudio_settings::BuiltinTool;
+use bloxstudio_render::render::LineVertex;
 
 use crate::anim_editor::constants::{AUTOMATIC_SAVE_NAME, DEFAULT_ANIMATION_NAME};
 use crate::anim_editor::model::{AnimationData, KeyframeValue, Track};
@@ -42,7 +42,7 @@ use crate::plugin_host::native::{
 };
 
 /// Stable plugin id under [`crate::plugin_host::PluginHost`].
-pub const PLUGIN_ID: &str = "studbench_AnimationEditor";
+pub const PLUGIN_ID: &str = "bloxstudio_AnimationEditor";
 /// Shell capability / ribbon action id owned by this plugin.
 pub const CAPABILITY: &str = "clip_editor";
 
@@ -58,7 +58,7 @@ const AUTOSAVE_MAX_WAIT_SECS: f64 = 12.0;
 const AUTOSAVE_POLL_SECS: f64 = 0.5;
 /// Crash-recovery storage key (`localStorage` on web).
 #[cfg(target_arch = "wasm32")]
-const ANIM_RECOVERY_STORAGE_KEY: &str = "studbench.anim_autosave.v1";
+const ANIM_RECOVERY_STORAGE_KEY: &str = "bloxstudio.anim_autosave.v1";
 /// Maximum raw `.rbxm` size stored in crash-recovery storage per rig (256 KiB).
 const MAX_RECOVERY_RBXM_BYTES: usize = 256 * 1024;
 /// Maximum number of recent rigs kept in the crash-recovery map.
@@ -89,8 +89,8 @@ fn recovery_key(doc: &Document, rig_name: &str) -> String {
 
 #[cfg(all(not(target_arch = "wasm32"), not(test)))]
 fn recovery_file_path() -> PathBuf {
-    studbench_core::paths::config()
-        .join("studbench")
+    bloxstudio_core::paths::config()
+        .join("bloxstudio")
         .join("anim_autosave.json")
 }
 
@@ -385,8 +385,8 @@ pub(crate) fn animation_fingerprint(data: &AnimationData) -> u64 {
 /// Real wall-clock Unix epoch seconds (used for autosave debounce and
 /// crash-recovery timestamps; compatible with both native and wasm32).
 fn now_secs() -> f64 {
-    studbench_core::time::SystemTime::now()
-        .duration_since(studbench_core::time::UNIX_EPOCH)
+    bloxstudio_core::time::SystemTime::now()
+        .duration_since(bloxstudio_core::time::UNIX_EPOCH)
         .map(|d| d.as_secs_f64())
         .unwrap_or(0.0)
 }
@@ -397,7 +397,7 @@ fn now_secs() -> f64 {
 /// `UNIX_EPOCH` wall-clock timestamp against uptime.
 const TOAST_STAMP_SENTINEL: f64 = 0.0;
 
-/// Static manifest for Studbench's modular Animation Editor plugin.
+/// Static manifest for BloxStudio's modular Animation Editor plugin.
 pub const META: NativePluginMeta = NativePluginMeta {
     id: PLUGIN_ID,
     display_name: "Animation Editor",
@@ -1076,7 +1076,7 @@ impl AnimationEditorPlugin {
                         .cloud
                         .as_ref()
                         .filter(|c| {
-                            c.creator_type == studbench_account::cloud::CreatorKind::Group
+                            c.creator_type == bloxstudio_account::cloud::CreatorKind::Group
                                 && c.creator_id > 0
                         })
                         .map(|c| c.creator_id);
@@ -1689,7 +1689,7 @@ mod tests {
 
         let mut plugin = AnimationEditorPlugin::default();
         let mut doc = Document::new_place();
-        let mut cam = studbench_render::camera::Camera::default();
+        let mut cam = bloxstudio_render::camera::Camera::default();
         let mut requests = Vec::new();
         let mut host_ctx = NativeHostCtx {
             doc: &mut doc,

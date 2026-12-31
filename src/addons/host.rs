@@ -4,11 +4,11 @@
 //! isolated `mlua::Lua` VM with `lua.sandbox(true)`, dangerous stdlib globals
 //! stripped (`os`, `io`, `debug`, `loadfile`, `dofile`, `collectgarbage`),
 //! memory caps, and per-callback execution time budgets enforced via
-//! `lua.set_interrupt` using `studbench_core::time::Instant`.
+//! `lua.set_interrupt` using `bloxstudio_core::time::Instant`.
 //!
 //! Capabilities (`commands`, `ui`, `storage`, `notifications`) strictly gate
-//! the `studbench` global API. Runtime errors and timeouts are isolated per
-//! addon so a buggy script never crashes Studbench.
+//! the `bloxstudio` global API. Runtime errors and timeouts are isolated per
+//! addon so a buggy script never crashes BloxStudio.
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
@@ -21,10 +21,10 @@ use mlua::{
     Error as LuaError, Function, Lua, RegistryKey, Result as LuaResult, Table, UserDataMethods,
     Value, VmState,
 };
-use studbench_addons::{AddonRuntimeFiles, AddonSource, Capability, LoadedAddon};
-use studbench_core::doc::Document;
-use studbench_core::time::{Duration, Instant};
-use studbench_engine::{theme, ti};
+use bloxstudio_addons::{AddonRuntimeFiles, AddonSource, Capability, LoadedAddon};
+use bloxstudio_core::doc::Document;
+use bloxstudio_core::time::{Duration, Instant};
+use bloxstudio_engine::{theme, ti};
 
 use super::AddonsSnapshot;
 use super::doc_bridge::{DocCommand, DocMeta, DocNode, DocSnapshot, DocValue};
@@ -63,7 +63,7 @@ const MAX_ADDON_MEMORY_BYTES: usize = 64 * 1024 * 1024;
 const MAX_ADDON_MEMORY_BYTES: usize = 24 * 1024 * 1024;
 /// Minimum interval between automatic `explorer.on_badges` refreshes during streaming edits.
 const BADGE_REFRESH_DEBOUNCE: Duration = Duration::from_millis(400);
-/// Maximum concurrent in-flight `studbench.http.request` calls per addon.
+/// Maximum concurrent in-flight `bloxstudio.http.request` calls per addon.
 const MAX_CONCURRENT_HTTP: usize = 16;
 /// Maximum HTTP response body size returned to an addon (8 MiB).
 const MAX_HTTP_BODY_BYTES: usize = 8 * 1024 * 1024;
@@ -77,7 +77,7 @@ struct AddonHttpResponse {
     error: Option<String>,
 }
 
-/// Severity / visual style for `studbench.notify(message, kind?)`.
+/// Severity / visual style for `bloxstudio.notify(message, kind?)`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum NotifyKind {
     Info,
@@ -107,7 +107,7 @@ pub struct AddonToast {
     pub created_at: Instant,
 }
 
-/// One diagnostic log line recorded via `studbench.log` / `studbench.warn` / `print`.
+/// One diagnostic log line recorded via `bloxstudio.log` / `bloxstudio.warn` / `print`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AddonLogEntry {
     pub is_warn: bool,
@@ -172,7 +172,7 @@ pub enum EditorCursorStyle {
 
 impl EditorCursorStyle {
     fn configured(key: &str) -> Self {
-        match studbench_core::studbench_settings::performance_value(key) {
+        match bloxstudio_core::bloxstudio_settings::performance_value(key) {
             "block" => Self::Block,
             "underline" => Self::Underline,
             _ => Self::Line,
@@ -196,7 +196,7 @@ pub struct EditorStatusBadge {
     pub color: Option<egui::Color32>,
 }
 
-/// One byte-range text replacement returned by `studbench.editor.on_key`.
+/// One byte-range text replacement returned by `bloxstudio.editor.on_key`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ScriptTextEdit {
     pub start: usize,
@@ -204,7 +204,7 @@ pub struct ScriptTextEdit {
     pub text: String,
 }
 
-/// Key or text event dispatched to `studbench.editor.on_key` handlers.
+/// Key or text event dispatched to `bloxstudio.editor.on_key` handlers.
 #[derive(Clone, Debug, Default)]
 pub struct ScriptKeyEvent<'a> {
     pub script_id: &'a str,
@@ -238,7 +238,7 @@ pub struct ScriptKeyOutcome {
     pub history: i32,
 }
 
-/// Diagnostic contributed by `studbench.editor.on_change`.
+/// Diagnostic contributed by `bloxstudio.editor.on_change`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AddonScriptDiag {
     pub is_error: bool,
@@ -249,7 +249,7 @@ pub struct AddonScriptDiag {
     pub message: String,
 }
 
-/// Line-level gutter/inline decoration contributed by `studbench.editor.on_change`.
+/// Line-level gutter/inline decoration contributed by `bloxstudio.editor.on_change`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AddonLineDecoration {
     pub line: usize,
@@ -259,7 +259,7 @@ pub struct AddonLineDecoration {
     pub tooltip: Option<String>,
 }
 
-/// Completion item contributed by `studbench.editor.on_complete`.
+/// Completion item contributed by `bloxstudio.editor.on_complete`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AddonCompletionItem {
     pub label: String,
@@ -269,7 +269,7 @@ pub struct AddonCompletionItem {
     pub sort_boost: i32,
 }
 
-/// Hover card info contributed by `studbench.editor.on_hover`.
+/// Hover card info contributed by `bloxstudio.editor.on_hover`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AddonHoverInfo {
     pub title: String,
@@ -311,7 +311,7 @@ pub struct PropertiesSection {
     pub default_open: bool,
 }
 
-/// Metadata for a ribbon toolbar icon button registered by an addon (`studbench.ui.register_toolbar_button` / `studbench.ribbon.register_button`).
+/// Metadata for a ribbon toolbar icon button registered by an addon (`bloxstudio.ui.register_toolbar_button` / `bloxstudio.ribbon.register_button`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RegisteredToolbarButton {
     pub full_id: String,
@@ -336,7 +336,7 @@ fn class_matches_filters(class: &str, filters: &[String]) -> bool {
     }
     filters
         .iter()
-        .any(|f| class == f || studbench_core::doc::is_a(class, f))
+        .any(|f| class == f || bloxstudio_core::doc::is_a(class, f))
 }
 
 fn parse_hex_color32(raw: &str) -> Option<egui::Color32> {
@@ -416,7 +416,7 @@ impl Drop for BudgetGuard<'_> {
 
 // ------------------------------------------------------------------ Per-addon persistent KV store
 
-/// Size-capped JSON key-value store backing `studbench.storage.*`.
+/// Size-capped JSON key-value store backing `bloxstudio.storage.*`.
 pub struct AddonKvStore {
     addon_id: String,
     data: BTreeMap<String, serde_json::Value>,
@@ -548,7 +548,7 @@ impl AddonKvStore {
 
     #[cfg(target_arch = "wasm32")]
     fn web_key(&self) -> String {
-        format!("studbench.addon.kv.{}", self.addon_id)
+        format!("bloxstudio.addon.kv.{}", self.addon_id)
     }
 
     #[cfg(target_arch = "wasm32")]
@@ -586,7 +586,7 @@ fn load_persisted_opened_panels(
     #[cfg(not(target_arch = "wasm32"))] storage_dir_override: Option<&Path>,
 ) -> HashSet<String> {
     let store = AddonKvStore::open(
-        "_studbench_host",
+        "_bloxstudio_host",
         #[cfg(not(target_arch = "wasm32"))]
         storage_dir_override,
         true,
@@ -607,7 +607,7 @@ fn save_persisted_opened_panels(
     #[cfg(not(target_arch = "wasm32"))] storage_dir_override: Option<&Path>,
 ) {
     let mut store = AddonKvStore::open(
-        "_studbench_host",
+        "_bloxstudio_host",
         #[cfg(not(target_arch = "wasm32"))]
         storage_dir_override,
         true,
@@ -620,11 +620,11 @@ fn save_persisted_opened_panels(
 
 #[cfg(not(target_arch = "wasm32"))]
 fn default_storage_dir() -> PathBuf {
-    if let Some(dir) = std::env::var_os("STUDBENCH_ADDON_STORAGE_DIR").filter(|v| !v.is_empty()) {
+    if let Some(dir) = std::env::var_os("BLOXSTUDIO_ADDON_STORAGE_DIR").filter(|v| !v.is_empty()) {
         return PathBuf::from(dir);
     }
-    studbench_core::paths::state()
-        .join("studbench")
+    bloxstudio_core::paths::state()
+        .join("bloxstudio")
         .join("addon-storage")
 }
 
@@ -680,7 +680,7 @@ struct AddonTextureCache {
 /// Shared lazy document snapshot cell owned by [`AddonHost`] and borrowed by every [`AddonBridge`].
 ///
 /// Tracks O(1) [`DocMeta`] on every Edit-mode tick and defers building the expensive full
-/// [`DocSnapshot`] tree until a Luau addon actually calls a tree-reading `studbench.doc.*` API
+/// [`DocSnapshot`] tree until a Luau addon actually calls a tree-reading `bloxstudio.doc.*` API
 /// or queues document commands.
 struct DocSnapshotCell {
     meta: DocMeta,
@@ -771,11 +771,11 @@ impl Drop for LiveDocGuard {
     }
 }
 
-/// Host-side snapshot of Studbench's currently signed-in Roblox account.
+/// Host-side snapshot of BloxStudio's currently signed-in Roblox account.
 ///
 /// Shared between [`AddonHost`] and active [`AddonBridge`] instances so addons
 /// granted `Capability::RobloxAuth` can query sign-in metadata and ask
-/// `studbench.http.request({ ..., auth = "roblox" })` to attach Studbench's
+/// `bloxstudio.http.request({ ..., auth = "roblox" })` to attach BloxStudio's
 /// session cookie on the Rust side without exposing the raw `.ROBLOSECURITY`
 /// cookie value to Luau.
 #[derive(Clone, Default)]
@@ -785,7 +785,7 @@ pub struct AddonRobloxAuth {
     pub username: String,
     pub display_name: String,
     #[cfg(not(target_arch = "wasm32"))]
-    pub client: Option<studbench_core::assets::SharedClient>,
+    pub client: Option<bloxstudio_core::assets::SharedClient>,
 }
 
 struct AddonBridge {
@@ -945,8 +945,8 @@ pub struct AddonHost {
 impl Default for AddonHost {
     fn default() -> Self {
         #[cfg(not(target_arch = "wasm32"))]
-        let persist_storage = !studbench_core::deterministic()
-            || std::env::var_os("STUDBENCH_ADDON_STORAGE_DIR").is_some();
+        let persist_storage = !bloxstudio_core::deterministic()
+            || std::env::var_os("BLOXSTUDIO_ADDON_STORAGE_DIR").is_some();
         #[cfg(target_arch = "wasm32")]
         let persist_storage = true;
 
@@ -1442,7 +1442,7 @@ impl AddonHost {
         for id in self.ordered_instance_ids() {
             if let Some(inst) = self.instances.get(&id) {
                 if let Some(style) = inst.bridge.borrow().editor_cursor_style {
-                    if id == studbench_addons::VIM_MODE_ADDON_ID {
+                    if id == bloxstudio_addons::VIM_MODE_ADDON_ID {
                         return EditorCursorStyle::configured(if style == EditorCursorStyle::Block {
                             "vim_cursor"
                         } else {
@@ -1457,18 +1457,18 @@ impl AddonHost {
     }
 
     pub(crate) fn vim_active(&self) -> bool {
-        self.instances.get(studbench_addons::VIM_MODE_ADDON_ID)
+        self.instances.get(bloxstudio_addons::VIM_MODE_ADDON_ID)
             .is_some_and(|vim| vim.builtin_vim)
     }
 
     pub(crate) fn vim_inserting(&self) -> bool {
         // Read the mode signal before user cursor preferences remap it.
-        self.instances.get(studbench_addons::VIM_MODE_ADDON_ID)
+        self.instances.get(bloxstudio_addons::VIM_MODE_ADDON_ID)
             .is_some_and(|vim| vim.builtin_vim && vim.bridge.borrow().editor_cursor_style == Some(EditorCursorStyle::Line))
     }
 
     pub(crate) fn vim_selecting(&self) -> bool {
-        self.instances.get(studbench_addons::VIM_MODE_ADDON_ID)
+        self.instances.get(bloxstudio_addons::VIM_MODE_ADDON_ID)
             .is_some_and(|vim| vim.bridge.borrow().editor_selecting)
     }
 
@@ -1526,7 +1526,7 @@ impl AddonHost {
     /// Stops at the first addon returning `consumed = true`.
     pub fn dispatch_script_key(&mut self, ev: &ScriptKeyEvent<'_>) -> ScriptKeyOutcome {
         let ids = if matches!(ev.key, "MouseSelection" | "HistorySelection") {
-            vec![studbench_addons::VIM_MODE_ADDON_ID.to_owned()]
+            vec![bloxstudio_addons::VIM_MODE_ADDON_ID.to_owned()]
         } else {
             self.ordered_instance_ids()
         };
@@ -2017,7 +2017,7 @@ impl AddonHost {
 
     // ------------------------------------------------------------------ Phase 2C: Document, Explorer & Properties Hooks
 
-    /// Synchronizes Studbench's current signed-in Roblox account state for
+    /// Synchronizes BloxStudio's current signed-in Roblox account state for
     /// addons granted `Capability::RobloxAuth`.
     pub fn sync_roblox_auth(
         &mut self,
@@ -2025,7 +2025,7 @@ impl AddonHost {
         user_id: Option<u64>,
         username: Option<&str>,
         display_name: Option<&str>,
-        #[cfg(not(target_arch = "wasm32"))] client: Option<studbench_core::assets::SharedClient>,
+        #[cfg(not(target_arch = "wasm32"))] client: Option<bloxstudio_core::assets::SharedClient>,
     ) {
         let mut auth = self.roblox_auth.borrow_mut();
         auth.signed_in = signed_in;
@@ -2047,7 +2047,7 @@ impl AddonHost {
     }
 
     /// Scopes an immutable reference to `doc` for synchronous addon callbacks so any
-    /// `studbench.doc.*` tree read can lazily materialize a fresh [`DocSnapshot`] on demand.
+    /// `bloxstudio.doc.*` tree read can lazily materialize a fresh [`DocSnapshot`] on demand.
     pub fn with_doc<R>(&mut self, doc: &Document, f: impl FnOnce(&mut Self) -> R) -> R {
         let _guard = LiveDocGuard::enter(&self.doc_cell, doc);
         f(self)
@@ -2075,7 +2075,7 @@ impl AddonHost {
     /// and debounced `explorer.on_badges` hooks without eagerly cloning the full DOM tree.
     ///
     /// Full [`DocSnapshot`] materialization is deferred until a Luau hook or interactive
-    /// callback (wrapped in [`Self::with_doc`]) actually reads a tree-level `studbench.doc.*` API.
+    /// callback (wrapped in [`Self::with_doc`]) actually reads a tree-level `bloxstudio.doc.*` API.
     pub fn sync_document_lazy(&mut self, doc: &Document) {
         if self.instances.is_empty() {
             return;
@@ -2498,7 +2498,7 @@ impl AddonHost {
         None
     }
 
-    /// Renders all open custom addon modal dialogs (`studbench.ui.register_modal` / `open_modal`).
+    /// Renders all open custom addon modal dialogs (`bloxstudio.ui.register_modal` / `open_modal`).
     pub fn render_modals(&mut self, ctx: &egui::Context) {
         let mut open_modals: Vec<(String, String, String, f32, f32)> = Vec::new();
         for addon_id in self.ordered_instance_ids() {
@@ -2562,8 +2562,8 @@ impl AddonHost {
                 .max_size(max_size)
                 .frame(
                     egui::Frame::window(&ctx.global_style())
-                        .fill(studbench_engine::theme::panel())
-                        .stroke(egui::Stroke::new(1.0, studbench_engine::theme::divider()))
+                        .fill(bloxstudio_engine::theme::panel())
+                        .stroke(egui::Stroke::new(1.0, bloxstudio_engine::theme::divider()))
                         .inner_margin(egui::Margin::same(12)),
                 )
                 .show(ctx, |ui| {
@@ -2602,21 +2602,21 @@ impl AddonHost {
         }
     }
 
-    /// Returns `true` if any active addon registered a 3D viewport overlay (`studbench.viewport.on_overlay`).
+    /// Returns `true` if any active addon registered a 3D viewport overlay (`bloxstudio.viewport.on_overlay`).
     pub fn has_viewport_overlays(&self) -> bool {
         self.instances
             .values()
             .any(|i| i.bridge.borrow().on_viewport_overlay.is_some())
     }
 
-    /// Runs all active `studbench.viewport.on_overlay` callbacks in load order, drawing
+    /// Runs all active `bloxstudio.viewport.on_overlay` callbacks in load order, drawing
     /// 3D world-space gizmos, wireframes, spheres, labels, and HUD widgets into `painter`.
     pub fn render_viewport_overlays(
         &mut self,
         painter: &egui::Painter,
         rect: egui::Rect,
-        cam: &studbench_render::camera::Camera,
-        scene: &studbench_render::scene::Scene,
+        cam: &bloxstudio_render::camera::Camera,
+        scene: &bloxstudio_render::scene::Scene,
     ) {
         if !self.has_viewport_overlays() {
             return;
@@ -2688,7 +2688,7 @@ impl AddonHost {
         None
     }
 
-    /// Deactivates all active custom `Tab::Script` providers (returning to Studbench's built-in editor).
+    /// Deactivates all active custom `Tab::Script` providers (returning to BloxStudio's built-in editor).
     pub fn disable_active_script_provider(&mut self) {
         for inst in self.instances.values() {
             let mut br = inst.bridge.borrow_mut();
@@ -3115,7 +3115,7 @@ impl AddonHost {
         lua.set_app_data(RefCell::new(UiNestingDepth(0)));
         lua.set_app_data(RefCell::new(AddonTextureCache::default()));
 
-        // Install interrupt watchdog using `studbench_core::time::Instant` (Desktop + wasm32).
+        // Install interrupt watchdog using `bloxstudio_core::time::Instant` (Desktop + wasm32).
         lua.set_interrupt(|lua| {
             if let Some(cell) = lua.app_data_ref::<RefCell<CallBudget>>() {
                 let mut b = cell.borrow_mut();
@@ -3234,7 +3234,7 @@ impl AddonHost {
 
         Ok(AddonInstance {
             builtin_vim: matches!(addon.source, AddonSource::BuiltIn)
-                && addon.manifest.id == studbench_addons::VIM_MODE_ADDON_ID,
+                && addon.manifest.id == bloxstudio_addons::VIM_MODE_ADDON_ID,
             lua,
             bridge,
             deactivate_fn,
@@ -3315,7 +3315,7 @@ pub fn show_toasts_overlay(ctx: &egui::Context, toasts: &[AddonToast]) {
         });
 }
 
-// ------------------------------------------------------------------ Sandboxed Globals & `studbench` API
+// ------------------------------------------------------------------ Sandboxed Globals & `bloxstudio` API
 
 fn install_sandboxed_globals(
     lua: &Lua,
@@ -3351,7 +3351,7 @@ fn install_sandboxed_globals(
     // Install sandboxed `require(path)` resolving only relative helper modules inside the addon.
     install_sandboxed_require(lua, addon, rt_files)?;
 
-    // Build `studbench` global API table.
+    // Build `bloxstudio` global API table.
     let rs_tbl = lua.create_table()?;
     rs_tbl.set("addon_id", addon.manifest.id.as_str())?;
     rs_tbl.set("version", addon.manifest.version.as_str())?;
@@ -3364,7 +3364,7 @@ fn install_sandboxed_globals(
         },
     )?;
 
-    // `studbench.has_capability(name) -> bool`
+    // `bloxstudio.has_capability(name) -> bool`
     {
         let br = Rc::clone(bridge);
         rs_tbl.set(
@@ -3377,7 +3377,7 @@ fn install_sandboxed_globals(
         )?;
     }
 
-    // `studbench.log(msg)` & `studbench.warn(msg)` (always allowed)
+    // `bloxstudio.log(msg)` & `bloxstudio.warn(msg)` (always allowed)
     {
         let br = Rc::clone(bridge);
         rs_tbl.set(
@@ -3399,7 +3399,7 @@ fn install_sandboxed_globals(
         )?;
     }
 
-    // `studbench.notify(message, kind?)` (requires `notifications`)
+    // `bloxstudio.notify(message, kind?)` (requires `notifications`)
     {
         let br = Rc::clone(bridge);
         rs_tbl.set(
@@ -3426,7 +3426,7 @@ fn install_sandboxed_globals(
         )?;
     }
 
-    // `studbench.storage` (requires `storage`)
+    // `bloxstudio.storage` (requires `storage`)
     let storage_tbl = lua.create_table()?;
     {
         let br = Rc::clone(bridge);
@@ -3482,7 +3482,7 @@ fn install_sandboxed_globals(
     }
     rs_tbl.set("storage", storage_tbl)?;
 
-    // `studbench.commands` (requires `commands`)
+    // `bloxstudio.commands` (requires `commands`)
     let commands_tbl = lua.create_table()?;
     {
         let br = Rc::clone(bridge);
@@ -3554,7 +3554,7 @@ fn install_sandboxed_globals(
     }
     rs_tbl.set("commands", commands_tbl)?;
 
-    // `studbench.ui` (requires `ui`)
+    // `bloxstudio.ui` (requires `ui`)
     let ui_tbl = lua.create_table()?;
     {
         let br = Rc::clone(bridge);
@@ -3648,7 +3648,7 @@ fn install_sandboxed_globals(
         )?;
     }
 
-    // Ribbon / toolbar buttons (`studbench.ui.register_toolbar_button` & `studbench.ribbon.register_button`)
+    // Ribbon / toolbar buttons (`bloxstudio.ui.register_toolbar_button` & `bloxstudio.ribbon.register_button`)
     let register_toolbar_btn_fn = {
         let br = Rc::clone(bridge);
         lua.create_function(
@@ -3801,7 +3801,7 @@ fn install_sandboxed_globals(
         set_toolbar_btn_state_fn.clone(),
     )?;
 
-    // Custom modal dialogs (`studbench.ui.register_modal` / `open_modal` / `close_modal`)
+    // Custom modal dialogs (`bloxstudio.ui.register_modal` / `open_modal` / `close_modal`)
     {
         let br = Rc::clone(bridge);
         ui_tbl.set(
@@ -3883,7 +3883,7 @@ fn install_sandboxed_globals(
     ribbon_tbl.set("set_button_state", set_toolbar_btn_state_fn)?;
     rs_tbl.set("ribbon", ribbon_tbl)?;
 
-    // `studbench.viewport` (3D viewport gizmos & world-space overlays, gated by `ui`)
+    // `bloxstudio.viewport` (3D viewport gizmos & world-space overlays, gated by `ui`)
     let vp_tbl = lua.create_table()?;
     {
         let br = Rc::clone(bridge);
@@ -3904,7 +3904,7 @@ fn install_sandboxed_globals(
     }
     rs_tbl.set("viewport", vp_tbl)?;
 
-    // `studbench.editor` (Phase 2B: Script Editor extensions, gated by `script_editor.read` / `script_editor.edit`)
+    // `bloxstudio.editor` (Phase 2B: Script Editor extensions, gated by `script_editor.read` / `script_editor.edit`)
     let editor_tbl = lua.create_table()?;
     {
         let br = Rc::clone(bridge);
@@ -4023,7 +4023,7 @@ fn install_sandboxed_globals(
             })?,
         )?;
     }
-    // Custom `Tab::Script` replacement editor provider (`studbench.editor.register_provider`)
+    // Custom `Tab::Script` replacement editor provider (`bloxstudio.editor.register_provider`)
     {
         let br = Rc::clone(bridge);
         editor_tbl.set(
@@ -4091,7 +4091,7 @@ fn install_sandboxed_globals(
     }
     rs_tbl.set("editor", editor_tbl)?;
 
-    // `studbench.doc` (Phase 2C: curated read/write document bridge, gated by `doc.read` / `doc.write`)
+    // `bloxstudio.doc` (Phase 2C: curated read/write document bridge, gated by `doc.read` / `doc.write`)
     let doc_tbl = lua.create_table()?;
     {
         let br = Rc::clone(bridge);
@@ -4236,7 +4236,7 @@ fn install_sandboxed_globals(
                     .filter(|cls_key| {
                         wanted.iter().any(|w| {
                             cls_key.as_str() == w.as_str()
-                                || studbench_core::doc::is_a(cls_key, w)
+                                || bloxstudio_core::doc::is_a(cls_key, w)
                         })
                     })
                     .map(String::as_str)
@@ -4311,7 +4311,7 @@ fn install_sandboxed_globals(
                 let b = br.borrow();
                 require_cap(&b, Capability::DocRead)?;
                 Ok(class_name == base_class
-                    || studbench_core::doc::is_a(&class_name, &base_class))
+                    || bloxstudio_core::doc::is_a(&class_name, &base_class))
             })?,
         )?;
     }
@@ -4659,7 +4659,7 @@ fn install_sandboxed_globals(
     }
     rs_tbl.set("doc", doc_tbl)?;
 
-    // `studbench.http` (non-blocking outbound HTTP(S) gated by `http` + `permissions.http_domains`)
+    // `bloxstudio.http` (non-blocking outbound HTTP(S) gated by `http` + `permissions.http_domains`)
     let http_tbl = lua.create_table()?;
     {
         let br = Rc::clone(bridge);
@@ -4894,7 +4894,7 @@ fn install_sandboxed_globals(
     )?;
     rs_tbl.set("http", http_tbl)?;
 
-    // `studbench.explorer` (Explorer row badges & context-menu contributions)
+    // `bloxstudio.explorer` (Explorer row badges & context-menu contributions)
     let explorer_tbl = lua.create_table()?;
     {
         let br = Rc::clone(bridge);
@@ -4996,7 +4996,7 @@ fn install_sandboxed_globals(
     }
     rs_tbl.set("explorer", explorer_tbl)?;
 
-    // `studbench.properties` (Custom collapsible Properties inspector sections)
+    // `bloxstudio.properties` (Custom collapsible Properties inspector sections)
     let props_tbl = lua.create_table()?;
     {
         let br = Rc::clone(bridge);
@@ -5047,7 +5047,7 @@ fn install_sandboxed_globals(
     }
     rs_tbl.set("properties", props_tbl)?;
 
-    // Metatable for live dynamic `studbench.theme` ("dark" | "light").
+    // Metatable for live dynamic `bloxstudio.theme` ("dark" | "light").
     let mt = lua.create_table()?;
     mt.set(
         "__index",
@@ -5064,7 +5064,7 @@ fn install_sandboxed_globals(
     )?;
     rs_tbl.set_metatable(Some(mt))?;
 
-    globals.set("studbench", rs_tbl)?;
+    globals.set("bloxstudio", rs_tbl)?;
     Ok(())
 }
 
@@ -6113,7 +6113,7 @@ fn register_canvas_type(lua: &Lua) -> LuaResult<()> {
 struct AddonViewportCtx {
     rect: egui::Rect,
     painter: egui::Painter,
-    cam: studbench_render::camera::Camera,
+    cam: bloxstudio_render::camera::Camera,
     part_bounds: Rc<HashMap<String, ([f32; 3], [f32; 3])>>,
     snap: Rc<DocSnapshot>,
 }
@@ -6474,7 +6474,7 @@ fn doc_node_to_lua(lua: &Lua, node: &DocNode) -> LuaResult<Table> {
 fn doc_value_to_lua(lua: &Lua, v: &DocValue) -> LuaResult<Value> {
     match v {
         DocValue::Bool(b) => Ok(Value::Boolean(*b)),
-        DocValue::Int(n) => Ok(studbench_engine::lua_int(*n)),
+        DocValue::Int(n) => Ok(bloxstudio_engine::lua_int(*n)),
         DocValue::Float(f) => Ok(Value::Number(*f)),
         DocValue::String(s) | DocValue::Ref(s) => Ok(Value::String(lua.create_string(s)?)),
         DocValue::Vector3([x, y, z]) => {
@@ -6687,7 +6687,7 @@ fn encode_base64_bytes(input: &[u8]) -> String {
 fn is_roblox_https_url_for_addon(url: &str) -> bool {
     #[cfg(not(target_arch = "wasm32"))]
     {
-        studbench_account::is_roblox_https_url(url)
+        bloxstudio_account::is_roblox_https_url(url)
     }
     #[cfg(target_arch = "wasm32")]
     {
@@ -6721,7 +6721,7 @@ fn spawn_addon_roblox_http_request(
     body: Option<Vec<u8>>,
     headers: Vec<(String, String)>,
     timeout_ms: u64,
-    client: Option<studbench_core::assets::SharedClient>,
+    client: Option<bloxstudio_core::assets::SharedClient>,
     allowed_domains: Vec<String>,
 ) -> std::sync::mpsc::Receiver<AddonHttpResponse> {
     let (tx, rx) = std::sync::mpsc::channel();
@@ -6737,7 +6737,7 @@ fn spawn_addon_roblox_http_request(
             status: 401,
             body: Vec::new(),
             headers: HashMap::new(),
-            error: Some("Studbench is not signed in to a Roblox account".to_string()),
+            error: Some("BloxStudio is not signed in to a Roblox account".to_string()),
         });
         return rx;
     };
@@ -6789,7 +6789,7 @@ fn spawn_addon_roblox_http_request(
         status: 0,
         body: Vec::new(),
         headers: HashMap::new(),
-        error: Some("studbench.http is only available on Desktop/Mobile native builds".to_string()),
+        error: Some("bloxstudio.http is only available on Desktop/Mobile native builds".to_string()),
     });
     rx
 }
@@ -6914,7 +6914,7 @@ fn spawn_addon_http_request(
         status: 0,
         body: Vec::new(),
         headers: HashMap::new(),
-        error: Some("studbench.http is only available on Desktop/Mobile native builds".to_string()),
+        error: Some("bloxstudio.http is only available on Desktop/Mobile native builds".to_string()),
     });
     rx
 }
@@ -7056,7 +7056,7 @@ fn fingerprint_runtime(rt: &AddonRuntimeFiles) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use studbench_addons::{AddonManifest, Contributes, PermissionsSpec, Platform, RuntimeSpec};
+    use bloxstudio_addons::{AddonManifest, Contributes, PermissionsSpec, Platform, RuntimeSpec};
 
     fn make_addon(id: &str, entry_source: &str, modules: &[(&str, &str)], caps: &[&str]) -> LoadedAddon {
         LoadedAddon {
@@ -7067,7 +7067,7 @@ mod tests {
                 version: "1.0.0".into(),
                 author: "Tester".into(),
                 description: "Test programmable addon".into(),
-                min_studbench: None,
+                min_bloxstudio: None,
                 platforms: vec![Platform::Desktop, Platform::Web],
                 contributes: Contributes::default(),
                 runtime: Some(RuntimeSpec {
@@ -7116,10 +7116,10 @@ mod tests {
             assert(debug == nil, "debug must be nil")
             assert(loadfile == nil, "loadfile must be nil")
             assert(dofile == nil, "dofile must be nil")
-            assert(studbench.addon_id == "test.sandbox")
-            assert(studbench.version == "1.0.0")
-            assert(studbench.theme == "dark" or studbench.theme == "light")
-            studbench.log("sandbox verified")
+            assert(bloxstudio.addon_id == "test.sandbox")
+            assert(bloxstudio.version == "1.0.0")
+            assert(bloxstudio.theme == "dark" or bloxstudio.theme == "light")
+            bloxstudio.log("sandbox verified")
             "#,
             &[],
             &[],
@@ -7150,22 +7150,22 @@ mod tests {
         // Without any capabilities, commands / storage / ui / notify must fail.
         let ungranted_src = r#"
             local ok_cmd, err_cmd = pcall(function()
-                studbench.commands.register("hello", { title = "Hi" }, function() end)
+                bloxstudio.commands.register("hello", { title = "Hi" }, function() end)
             end)
             assert(not ok_cmd and string.find(tostring(err_cmd), "commands"))
 
             local ok_st, err_st = pcall(function()
-                studbench.storage.set("k", "v")
+                bloxstudio.storage.set("k", "v")
             end)
             assert(not ok_st and string.find(tostring(err_st), "storage"))
 
             local ok_ui, err_ui = pcall(function()
-                studbench.ui.register_panel("p", { title = "P" }, function() end)
+                bloxstudio.ui.register_panel("p", { title = "P" }, function() end)
             end)
             assert(not ok_ui and string.find(tostring(err_ui), "ui"))
 
             local ok_n, err_n = pcall(function()
-                studbench.notify("blocked")
+                bloxstudio.notify("blocked")
             end)
             assert(not ok_n and string.find(tostring(err_n), "notifications"))
         "#;
@@ -7175,13 +7175,13 @@ mod tests {
 
         // With all capabilities granted, all four APIs succeed.
         let granted_src = r#"
-            studbench.storage.set("greeting", "hello")
-            assert(studbench.storage.get("greeting") == "hello")
-            studbench.notify("hello world", "success")
-            studbench.commands.register("ping", { title = "Ping", shortcut = "Alt+Shift+P" }, function()
-                studbench.log("pong")
+            bloxstudio.storage.set("greeting", "hello")
+            assert(bloxstudio.storage.get("greeting") == "hello")
+            bloxstudio.notify("hello world", "success")
+            bloxstudio.commands.register("ping", { title = "Ping", shortcut = "Alt+Shift+P" }, function()
+                bloxstudio.log("pong")
             end)
-            studbench.ui.register_panel("main", { title = "Test Panel" }, function(ui)
+            bloxstudio.ui.register_panel("main", { title = "Test Panel" }, function(ui)
                 ui:label("hi")
             end)
         "#;
@@ -7202,7 +7202,7 @@ mod tests {
     #[test]
     fn storage_round_trip_persists_across_host_restarts() {
         let dir = std::env::temp_dir().join(format!(
-            "studbench-addon-kv-test-{}-{}",
+            "bloxstudio-addon-kv-test-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
@@ -7214,12 +7214,12 @@ mod tests {
         let writer = make_addon(
             "test.kv",
             r#"
-            studbench.storage.set("count", 42)
-            studbench.storage.set("cfg", { enabled = true, tags = { "a", "b" } })
-            studbench.storage.set("temp", "bye")
-            assert(studbench.storage.delete("temp") == true)
-            assert(studbench.storage.delete("temp") == false)
-            local keys = studbench.storage.keys()
+            bloxstudio.storage.set("count", 42)
+            bloxstudio.storage.set("cfg", { enabled = true, tags = { "a", "b" } })
+            bloxstudio.storage.set("temp", "bye")
+            assert(bloxstudio.storage.delete("temp") == true)
+            assert(bloxstudio.storage.delete("temp") == false)
+            local keys = bloxstudio.storage.keys()
             assert(#keys == 2)
             "#,
             &[],
@@ -7235,11 +7235,11 @@ mod tests {
         let reader = make_addon(
             "test.kv",
             r#"
-            assert(studbench.storage.get("count") == 42)
-            local cfg = studbench.storage.get("cfg")
+            assert(bloxstudio.storage.get("count") == 42)
+            local cfg = bloxstudio.storage.get("cfg")
             assert(cfg.enabled == true)
             assert(cfg.tags[1] == "a" and cfg.tags[2] == "b")
-            assert(studbench.storage.get("temp") == nil)
+            assert(bloxstudio.storage.get("temp") == nil)
             "#,
             &[],
             &["storage"],
@@ -7263,17 +7263,17 @@ mod tests {
             local helper = require("./helper")
             local M = {}
             function M.activate()
-                studbench.commands.register("greet", {
+                bloxstudio.commands.register("greet", {
                     title = "Greet User",
                     category = "Tools",
                     shortcut = "Ctrl+Alt+G",
                     description = "Logs a greeting"
                 }, function()
-                    studbench.log(helper.make_msg("Studbench"))
+                    bloxstudio.log(helper.make_msg("BloxStudio"))
                 end)
             end
             function M.deactivate()
-                studbench.log("deactivated cleanly")
+                bloxstudio.log("deactivated cleanly")
             end
             return M
             "#,
@@ -7297,7 +7297,7 @@ mod tests {
         assert!(
             host.addon_logs("test.cmd")
                 .iter()
-                .any(|l| l.message == "Hello, Studbench")
+                .any(|l| l.message == "Hello, BloxStudio")
         );
 
         host.deactivate_addon("test.cmd");
@@ -7319,7 +7319,7 @@ mod tests {
             local name = "World"
             local val = 5.0
             local renders = 0
-            studbench.ui.register_panel("inspector", { title = "Custom Inspector", default_open = true }, function(ui)
+            bloxstudio.ui.register_panel("inspector", { title = "Custom Inspector", default_open = true }, function(ui)
                 renders += 1
                 ui:heading("My Addon")
                 ui:label("Hello")
@@ -7344,7 +7344,7 @@ mod tests {
                 ui:scroll("list_scroll", function(s)
                     s:label("Row 1")
                 end)
-                studbench.log("rendered:" .. tostring(renders))
+                bloxstudio.log("rendered:" .. tostring(renders))
             end)
             "#,
             &[],
@@ -7392,15 +7392,15 @@ mod tests {
         let ungranted = make_addon(
             "test.ed_caps",
             r#"
-            local ok1 = pcall(function() studbench.editor.on_key(function() end) end)
+            local ok1 = pcall(function() bloxstudio.editor.on_key(function() end) end)
             assert(not ok1)
-            local ok2 = pcall(function() studbench.editor.on_change(function() end) end)
+            local ok2 = pcall(function() bloxstudio.editor.on_change(function() end) end)
             assert(not ok2)
-            local ok3 = pcall(function() studbench.editor.on_complete(function() end) end)
+            local ok3 = pcall(function() bloxstudio.editor.on_complete(function() end) end)
             assert(not ok3)
-            local ok4 = pcall(function() studbench.editor.on_hover(function() end) end)
+            local ok4 = pcall(function() bloxstudio.editor.on_hover(function() end) end)
             assert(not ok4)
-            local ok5 = pcall(function() studbench.editor.on_format(function() end) end)
+            local ok5 = pcall(function() bloxstudio.editor.on_format(function() end) end)
             assert(not ok5)
             "#,
             &[],
@@ -7413,10 +7413,10 @@ mod tests {
         let ext = make_addon(
             "test.ed_ext",
             r##"
-            studbench.editor.on_key(function()
+            bloxstudio.editor.on_key(function()
                 return { consumed = true, open_vim_command = true }
             end)
-            studbench.editor.on_change(function(doc)
+            bloxstudio.editor.on_change(function(doc)
                 local diags = {}
                 local decor = {}
                 if string.find(doc.source, "TODO") then
@@ -7425,18 +7425,18 @@ mod tests {
                 end
                 return { diagnostics = diags, decorations = decor }
             end)
-            studbench.editor.on_complete(function(ctx)
+            bloxstudio.editor.on_complete(function(ctx)
                 return {
                     { label = "myCustomHelper", insert_text = "myCustomHelper()", detail = "Addon helper", kind = "function", sort_boost = 50 }
                 }
             end)
-            studbench.editor.on_hover(function(ctx)
+            bloxstudio.editor.on_hover(function(ctx)
                 if ctx.word == "MagicConst" then
                     return { title = "MagicConst: number", detail = "Provided by test addon" }
                 end
                 return nil
             end)
-            studbench.editor.on_format(function(doc)
+            bloxstudio.editor.on_format(function(doc)
                 return "-- formatted\n" .. doc.source
             end)
             "##,
@@ -7482,12 +7482,12 @@ mod tests {
 
     #[test]
     fn builtin_vim_mode_addon_handles_motions_operators_registers_and_modes() {
-        let reg = studbench_addons::AddonRegistry::discover(
-            &studbench_addons::DiscoveryConfig::builtins_only(),
+        let reg = bloxstudio_addons::AddonRegistry::discover(
+            &bloxstudio_addons::DiscoveryConfig::builtins_only(),
         );
         let vim_addon = reg
-            .find_addon(studbench_addons::VIM_MODE_ADDON_ID)
-            .expect("built-in studbench.vim-mode must exist");
+            .find_addon(bloxstudio_addons::VIM_MODE_ADDON_ID)
+            .expect("built-in bloxstudio.vim-mode must exist");
         assert!(vim_addon.manifest.is_luau_runtime());
         assert!(vim_addon.runtime_files.is_some());
 
@@ -7598,7 +7598,7 @@ mod tests {
             Some("NORMAL".into())
         );
 
-        // `/` requests opening Studbench's Find bar!
+        // `/` requests opening BloxStudio's Find bar!
         let find = apply_key(&mut host, &mut src, &mut cursor, &mut anchor, true, "", "/");
         assert!(find.consumed && find.open_find);
 
@@ -7799,12 +7799,12 @@ mod tests {
 
     #[test]
     fn vim_local_registers_ignore_stale_clipboard_and_insert_ctrl_r_guards() {
-        let reg = studbench_addons::AddonRegistry::discover(
-            &studbench_addons::DiscoveryConfig::builtins_only(),
+        let reg = bloxstudio_addons::AddonRegistry::discover(
+            &bloxstudio_addons::DiscoveryConfig::builtins_only(),
         );
         let vim_addon = reg
-            .find_addon(studbench_addons::VIM_MODE_ADDON_ID)
-            .expect("built-in studbench.vim-mode must exist");
+            .find_addon(bloxstudio_addons::VIM_MODE_ADDON_ID)
+            .expect("built-in bloxstudio.vim-mode must exist");
         let (caps, _) = vim_addon.manifest.permissions.parse_capabilities();
         let mut host = AddonHost::in_memory();
         host.activate_addon_direct(vim_addon, caps).unwrap();
@@ -7937,12 +7937,12 @@ mod tests {
 
     #[test]
     fn vim_end_insert_validates_utf8_boundaries_and_surrounding_text() {
-        let reg = studbench_addons::AddonRegistry::discover(
-            &studbench_addons::DiscoveryConfig::builtins_only(),
+        let reg = bloxstudio_addons::AddonRegistry::discover(
+            &bloxstudio_addons::DiscoveryConfig::builtins_only(),
         );
         let vim_addon = reg
-            .find_addon(studbench_addons::VIM_MODE_ADDON_ID)
-            .expect("built-in studbench.vim-mode must exist");
+            .find_addon(bloxstudio_addons::VIM_MODE_ADDON_ID)
+            .expect("built-in bloxstudio.vim-mode must exist");
         let (caps, _) = vim_addon.manifest.permissions.parse_capabilities();
         let mut host = AddonHost::in_memory();
         host.activate_addon_direct(vim_addon, caps).unwrap();
@@ -7992,7 +7992,7 @@ mod tests {
         let addon_no_read = make_addon(
             "test.doc.noread",
             r#"
-            local _ = studbench.doc.descendants()
+            local _ = bloxstudio.doc.descendants()
             "#,
             &[],
             &[],
@@ -8006,7 +8006,7 @@ mod tests {
         let addon_no_write = make_addon(
             "test.doc.nowrite",
             r#"
-            studbench.doc.rename("x", "NewName")
+            bloxstudio.doc.rename("x", "NewName")
             "#,
             &[],
             &["doc.read"],
@@ -8023,7 +8023,7 @@ mod tests {
     fn doc_read_and_undoable_write_commands_round_trip() {
         use rbx_dom_weak::InstanceBuilder;
         use rbx_dom_weak::types::Variant;
-        use studbench_core::doc::Document;
+        use bloxstudio_core::doc::Document;
 
         let mut doc = Document::new_place();
         let ws = doc.default_parent();
@@ -8042,39 +8042,39 @@ mod tests {
             r#"
             local place_events = 0
             local sel_events = 0
-            studbench.doc.on_place_opened(function(_title) place_events += 1 end)
-            studbench.doc.on_selection_changed(function(_sel) sel_events += 1 end)
+            bloxstudio.doc.on_place_opened(function(_title) place_events += 1 end)
+            bloxstudio.doc.on_selection_changed(function(_sel) sel_events += 1 end)
 
-            studbench.commands.register("mutate", { title = "Mutate" }, function()
-                local parts = studbench.doc.find_by_class("BasePart")
+            bloxstudio.commands.register("mutate", { title = "Mutate" }, function()
+                local parts = bloxstudio.doc.find_by_class("BasePart")
                 assert(#parts >= 1, "expected BasePart via is_a")
                 local hero = nil
                 for _, p in ipairs(parts) do
                     if p.name == "HeroPart" then hero = p end
                 end
                 assert(hero ~= nil, "HeroPart must be found")
-                assert(studbench.doc.is_a(hero.class_name, "BasePart"))
-                assert(studbench.doc.get_prop(hero.id, "Name") == "HeroPart")
+                assert(bloxstudio.doc.is_a(hero.class_name, "BasePart"))
+                assert(bloxstudio.doc.get_prop(hero.id, "Name") == "HeroPart")
 
-                studbench.doc.rename(hero.id, "RenamedHero")
-                studbench.doc.set_prop(hero.id, "Transparency", 0.5)
-                studbench.doc.add_tag(hero.id, "Collectible")
-                studbench.doc.set_attribute(hero.id, "Power", 42)
+                bloxstudio.doc.rename(hero.id, "RenamedHero")
+                bloxstudio.doc.set_prop(hero.id, "Transparency", 0.5)
+                bloxstudio.doc.add_tag(hero.id, "Collectible")
+                bloxstudio.doc.set_attribute(hero.id, "Power", 42)
 
-                local folders = studbench.doc.find_by_class("Folder")
+                local folders = bloxstudio.doc.find_by_class("Folder")
                 local bucket = nil
                 for _, f in ipairs(folders) do
                     if f.name == "Bucket" then bucket = f end
                 end
                 assert(bucket ~= nil)
-                studbench.doc.create("Part", bucket.id, "SpawnedPart")
-                studbench.doc.reparent({ hero.id }, bucket.id)
+                bloxstudio.doc.create("Part", bucket.id, "SpawnedPart")
+                bloxstudio.doc.reparent({ hero.id }, bucket.id)
 
-                local scripts = studbench.doc.find_by_class("Script")
+                local scripts = bloxstudio.doc.find_by_class("Script")
                 assert(#scripts >= 1)
-                studbench.doc.open_script(scripts[1].id, 3)
-                studbench.doc.set_selection({ bucket.id })
-                studbench.log("events:" .. tostring(place_events) .. "," .. tostring(sel_events))
+                bloxstudio.doc.open_script(scripts[1].id, 3)
+                bloxstudio.doc.set_selection({ bucket.id })
+                bloxstudio.log("events:" .. tostring(place_events) .. "," .. tostring(sel_events))
             end)
             "#,
             &[],
@@ -8125,7 +8125,7 @@ mod tests {
     #[test]
     fn explorer_badges_context_actions_and_properties_sections() {
         use rbx_dom_weak::InstanceBuilder;
-        use studbench_core::doc::Document;
+        use bloxstudio_core::doc::Document;
 
         let mut doc = Document::new_place();
         let ws = doc.default_parent();
@@ -8135,24 +8135,24 @@ mod tests {
         let addon = make_addon(
             "test.decor",
             r##"
-            studbench.explorer.on_badges(function()
+            bloxstudio.explorer.on_badges(function()
                 local out = {}
-                for _, p in ipairs(studbench.doc.find_by_class("BasePart")) do
+                for _, p in ipairs(bloxstudio.doc.find_by_class("BasePart")) do
                     out[p.id] = { text = "PART", color = "#4ade80", tooltip = "BasePart badge" }
                 end
                 return out
             end)
 
-            studbench.explorer.register_context_action("rename_it", {
+            bloxstudio.explorer.register_context_action("rename_it", {
                 title = "Prefix with [X]",
                 class_filter = { "BasePart" },
                 min_selection = 1,
             }, function(ctx)
-                studbench.doc.rename(ctx.target_id, "[X] " .. ctx.target_name)
-                studbench.ui.open_panel("inspector")
+                bloxstudio.doc.rename(ctx.target_id, "[X] " .. ctx.target_name)
+                bloxstudio.ui.open_panel("inspector")
             end)
 
-            studbench.properties.register_section("extra", {
+            bloxstudio.properties.register_section("extra", {
                 title = "Custom Inspector",
                 class_filter = { "BasePart" },
                 default_open = true,
@@ -8219,7 +8219,7 @@ mod tests {
             r##"
             local choice = "Alpha"
             local code = "local x = 1"
-            studbench.ui.register_panel("demo", { title = "Widgets" }, function(ui)
+            bloxstudio.ui.register_panel("demo", { title = "Widgets" }, function(ui)
                 ui:colored_label("Hello", "#4ade80")
                 ui:pill("LIVE", "#60a5fa")
                 ui:selectable(true, "Selected Item")
@@ -8274,7 +8274,7 @@ mod tests {
             "test.ribbon",
             r##"
             local clicks = 0
-            studbench.ribbon.register_button("ping", {
+            bloxstudio.ribbon.register_button("ping", {
                 label = "Ping",
                 icon = "sparkles",
                 tabs = { "home", "model" },
@@ -8282,13 +8282,13 @@ mod tests {
                 tooltip = "Ping action",
             }, function()
                 clicks += 1
-                studbench.ribbon.set_button_state("ping", {
+                bloxstudio.ribbon.set_button_state("ping", {
                     active = (clicks % 2 == 1),
                     label = "Ping " .. tostring(clicks),
                 })
             end)
 
-            studbench.ui.register_toolbar_button("toggle_panel", {
+            bloxstudio.ui.register_toolbar_button("toggle_panel", {
                 label = "Tool",
                 icon = "tools",
                 tab = "all",
@@ -8331,7 +8331,7 @@ mod tests {
     fn viewport_overlay_api_projects_and_draws_3d_primitives() {
         use rbx_dom_weak::InstanceBuilder;
         use rbx_dom_weak::types::{CFrame, Matrix3, Variant, Vector3};
-        use studbench_core::doc::Document;
+        use bloxstudio_core::doc::Document;
 
         let mut doc = Document::new_place();
         let ws = doc.default_parent();
@@ -8350,14 +8350,14 @@ mod tests {
         let addon = make_addon(
             "test.vp",
             r##"
-            studbench.viewport.on_overlay(function(vp)
+            bloxstudio.viewport.on_overlay(function(vp)
                 local w = vp:width()
                 local h = vp:height()
                 local cx, cy, cz = vp:camera_pos()
                 local fx, fy, fz = vp:camera_forward()
                 assert(w > 0 and h > 0)
                 assert(type(cx) == "number" and type(fx) == "number")
-                local sel = studbench.doc.selection()
+                local sel = bloxstudio.doc.selection()
                 for _, id in ipairs(sel) do
                     local cx, cy, cz, sx, sy, sz = vp:part_bounds(id)
                     if cx then
@@ -8371,7 +8371,7 @@ mod tests {
                 end
                 vp:rect2d(8, 8, 120, 24, 4, "#0f172acc", "#38bdf8", 1.0)
                 vp:text2d(16, 14, "HUD OK", 12, "#ffffff")
-                studbench.log("vp_ok")
+                bloxstudio.log("vp_ok")
             end)
             "##,
             &[],
@@ -8383,9 +8383,9 @@ mod tests {
         host.sync_document(&doc);
         assert!(host.has_viewport_overlays());
 
-        let mut scene = studbench_render::scene::Scene::default();
+        let mut scene = bloxstudio_render::scene::Scene::default();
         scene.sync(&mut doc);
-        let cam = studbench_render::camera::Camera::default();
+        let cam = bloxstudio_render::camera::Camera::default();
         let ctx = egui::Context::default();
         let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
             egui::CentralPanel::default().show(ui, |ui| {
@@ -8416,17 +8416,17 @@ mod tests {
             local col = "#38bdf8"
             local num = 4.5
 
-            studbench.ui.register_modal("info", { title = "Info Modal", width = 360, height = 220 }, function(ui)
+            bloxstudio.ui.register_modal("info", { title = "Info Modal", width = 360, height = 220 }, function(ui)
                 ui:heading("Modal Works")
                 ui:progress_bar(0.75, "75%")
-                studbench.log("modal_rendered")
+                bloxstudio.log("modal_rendered")
             end)
 
-            studbench.commands.register("open", { title = "Open Modal" }, function()
-                studbench.ui.open_modal("info")
+            bloxstudio.commands.register("open", { title = "Open Modal" }, function()
+                bloxstudio.ui.open_modal("info")
             end)
 
-            studbench.ui.register_panel("main", { title = "Widgets" }, function(ui)
+            bloxstudio.ui.register_panel("main", { title = "Widgets" }, function(ui)
                 ui:frame({ padding = 6 }, function(box)
                     col = box:color_picker("Accent", col)
                     box:color_swatch(col, 18, true)
@@ -8437,7 +8437,7 @@ mod tests {
                         c:draw_rgba("canvas_tex", 0, 0, 64, 64, 4, 4, raw, true)
                     end)
                 end)
-                studbench.log("panel_rendered")
+                bloxstudio.log("panel_rendered")
             end)
             "##,
             &[],
@@ -8468,7 +8468,7 @@ mod tests {
         let addon = make_addon(
             "test.custom_ed",
             r##"
-            studbench.editor.register_provider("custom", { title = "Custom Ed", active = true }, function(ui, script)
+            bloxstudio.editor.register_provider("custom", { title = "Custom Ed", active = true }, function(ui, script)
                 ui:label("Editing " .. script.name)
                 if not string.find(script.source, "edited") then
                     script:set_source(script.source .. "\n-- edited")
@@ -8536,29 +8536,29 @@ mod tests {
             &format!(
                 r##"
                 local req_id = nil
-                studbench.commands.register("check", {{ title = "Check" }}, function()
+                bloxstudio.commands.register("check", {{ title = "Check" }}, function()
                     local blocked_ok = pcall(function()
-                        studbench.http.request({{ method = "GET", url = "https://evil.example/data" }})
+                        bloxstudio.http.request({{ method = "GET", url = "https://evil.example/data" }})
                     end)
                     assert(not blocked_ok, "non-allowlisted domain must be rejected")
 
-                    local enc = studbench.http.json_encode({{ ids = {{ 1111111, 2222222 }} }})
+                    local enc = bloxstudio.http.json_encode({{ ids = {{ 1111111, 2222222 }} }})
                     assert(enc == '{{"ids":[1111111,2222222]}}', "integer JSON expected, got: " .. enc)
 
-                    req_id = studbench.http.request({{
+                    req_id = bloxstudio.http.request({{
                         method = "GET",
                         url = "http://127.0.0.1:{port}/",
                     }})
                 end)
-                studbench.commands.register("poll", {{ title = "Poll" }}, function()
+                bloxstudio.commands.register("poll", {{ title = "Poll" }}, function()
                     if not req_id then return end
-                    local r = studbench.http.poll(req_id)
+                    local r = bloxstudio.http.poll(req_id)
                     if r then
                         req_id = nil
                         assert(r.ok == true and r.status == 200)
-                        local parsed = studbench.http.json_decode(r.body)
+                        local parsed = bloxstudio.http.json_decode(r.body)
                         assert(parsed[1].oldId == 1111111 and parsed[1].newId == 2222222)
-                        studbench.log("http_ok")
+                        bloxstudio.log("http_ok")
                     end
                 end)
                 "##
@@ -8601,20 +8601,20 @@ mod tests {
     fn doc_batch_set_props_preserves_content_variants_and_cloud_info() {
         use rbx_dom_weak::types::{Content, ContentId, Variant};
         use rbx_dom_weak::InstanceBuilder;
-        use studbench_account::cloud::{CloudOrigin, CreatorKind};
+        use bloxstudio_account::cloud::{CloudOrigin, CreatorKind};
 
         let addon = make_addon(
             "test.batch_doc",
             r##"
-            studbench.commands.register("run", { title = "Run" }, function()
-                local info = studbench.doc.cloud_info()
+            bloxstudio.commands.register("run", { title = "Run" }, function()
+                local info = bloxstudio.doc.cloud_info()
                 assert(info ~= nil and info.place_id == 55667788 and info.is_group == true)
-                local anims = studbench.doc.find_by_class("Animation")
-                local meshes = studbench.doc.find_by_class("MeshPart")
-                local scripts = studbench.doc.find_by_class("Script")
+                local anims = bloxstudio.doc.find_by_class("Animation")
+                local meshes = bloxstudio.doc.find_by_class("MeshPart")
+                local scripts = bloxstudio.doc.find_by_class("Script")
                 assert(#anims == 1 and #meshes == 1 and #scripts == 1)
-                assert(studbench.doc.get_prop(meshes[1].id, "MeshContent") == "rbxassetid://23456789")
-                studbench.doc.batch_set_props("Test Batch Replace", {
+                assert(bloxstudio.doc.get_prop(meshes[1].id, "MeshContent") == "rbxassetid://23456789")
+                bloxstudio.doc.batch_set_props("Test Batch Replace", {
                     { id = anims[1].id, prop = "AnimationId", value = "rbxassetid://87654321" },
                     { id = meshes[1].id, prop = "MeshId", value = "rbxassetid://98765432" },
                     { id = meshes[1].id, prop = "MeshContent", value = "rbxassetid://98765432" },
@@ -8713,17 +8713,17 @@ mod tests {
             r##"
             local opened = 0
             local scanned = 0
-            studbench.doc.on_place_opened(function(info)
+            bloxstudio.doc.on_place_opened(function(info)
                 opened += 1
                 assert(info.title == "LazyPlace")
             end)
-            studbench.commands.register("meta_only", { title = "Meta Only" }, function()
-                assert(studbench.doc.place_title() == "LazyPlace")
-                assert(studbench.doc.root() ~= nil)
-                assert(#studbench.doc.selection() == 1)
+            bloxstudio.commands.register("meta_only", { title = "Meta Only" }, function()
+                assert(bloxstudio.doc.place_title() == "LazyPlace")
+                assert(bloxstudio.doc.root() ~= nil)
+                assert(#bloxstudio.doc.selection() == 1)
             end)
-            studbench.commands.register("scan_tree", { title = "Scan Tree" }, function()
-                local parts = studbench.doc.find_by_class("Part")
+            bloxstudio.commands.register("scan_tree", { title = "Scan Tree" }, function()
+                local parts = bloxstudio.doc.find_by_class("Part")
                 local names = {}
                 for _, p in ipairs(parts) do names[p.name] = true end
                 assert(names["P1"] and names["P2b"], "expected P1 and P2b in snapshot")
@@ -8733,7 +8733,7 @@ mod tests {
             &["commands", "doc.read"],
         );
 
-        let mut doc = studbench_core::doc::Document::new_place();
+        let mut doc = bloxstudio_core::doc::Document::new_place();
         doc.title = "LazyPlace".into();
         let ws = doc.workspace().unwrap();
         let p1 = doc.insert(ws, InstanceBuilder::new("Part").with_name("P1"));
@@ -8786,8 +8786,8 @@ mod tests {
         let addon = make_addon(
             "test.doc_pagination",
             r##"
-            studbench.commands.register("check", { title = "Check" }, function()
-                local folders = studbench.doc.find_by_class("Folder")
+            bloxstudio.commands.register("check", { title = "Check" }, function()
+                local folders = bloxstudio.doc.find_by_class("Folder")
                 local box = nil
                 for _, f in ipairs(folders) do
                     if f.name == "BigBox" then box = f.id end
@@ -8795,24 +8795,24 @@ mod tests {
                 assert(box ~= nil, "BigBox folder missing")
 
                 -- Paginated children() slices.
-                local c1 = studbench.doc.children(box, 0, 2)
-                local c2 = studbench.doc.children(box, 2, 2)
-                local c3 = studbench.doc.children(box, 4, 2)
-                local c4 = studbench.doc.children(box, 5, 2)
+                local c1 = bloxstudio.doc.children(box, 0, 2)
+                local c2 = bloxstudio.doc.children(box, 2, 2)
+                local c3 = bloxstudio.doc.children(box, 4, 2)
+                local c4 = bloxstudio.doc.children(box, 5, 2)
                 assert(#c1 == 2 and c1[1].name == "Item1" and c1[2].name == "Item2")
                 assert(#c2 == 2 and c2[1].name == "Item3" and c2[2].name == "Item4")
                 assert(#c3 == 1 and c3[1].name == "Item5")
                 assert(#c4 == 0)
 
                 -- Unpaginated children() still returns all 5.
-                local call_all = studbench.doc.children(box)
+                local call_all = bloxstudio.doc.children(box)
                 assert(#call_all == 5)
 
                 -- Paginated find_by_class() slices.
-                local p1 = studbench.doc.find_by_class("Animation", 0, 2)
-                local p2 = studbench.doc.find_by_class("Animation", 2, 2)
-                local p3 = studbench.doc.find_by_class("Animation", 4, 2)
-                local p4 = studbench.doc.find_by_class("Animation", 10, 2)
+                local p1 = bloxstudio.doc.find_by_class("Animation", 0, 2)
+                local p2 = bloxstudio.doc.find_by_class("Animation", 2, 2)
+                local p3 = bloxstudio.doc.find_by_class("Animation", 4, 2)
+                local p4 = bloxstudio.doc.find_by_class("Animation", 10, 2)
                 assert(#p1 == 2 and #p2 == 2 and #p3 == 1 and #p4 == 0)
                 local seen = {}
                 for _, list in ipairs({ p1, p2, p3 }) do
@@ -8825,16 +8825,16 @@ mod tests {
                 end
 
                 -- Unpaginated find_by_class() still returns all 5.
-                assert(#studbench.doc.find_by_class("Animation") == 5)
+                assert(#bloxstudio.doc.find_by_class("Animation") == 5)
 
                 -- Empty class returns 0 in O(1), and multi-class / base-class queries paginate cleanly.
-                assert(#studbench.doc.find_by_class("Sound") == 0)
-                local all_bp = studbench.doc.find_by_class("BasePart")
+                assert(#bloxstudio.doc.find_by_class("Sound") == 0)
+                local all_bp = bloxstudio.doc.find_by_class("BasePart")
                 assert(#all_bp >= 2, "expected at least 2 BaseParts")
-                local bp1 = studbench.doc.find_by_class("BasePart", 0, 1)
-                local bp2 = studbench.doc.find_by_class("BasePart", 1, #all_bp)
+                local bp1 = bloxstudio.doc.find_by_class("BasePart", 0, 1)
+                local bp2 = bloxstudio.doc.find_by_class("BasePart", 1, #all_bp)
                 assert(#bp1 == 1 and #bp2 == #all_bp - 1 and bp1[1].id ~= bp2[1].id)
-                local multi = studbench.doc.find_by_classes({ "Animation", "MeshPart" })
+                local multi = bloxstudio.doc.find_by_classes({ "Animation", "MeshPart" })
                 assert(#multi == 6, "expected 5 Animations + 1 MeshPart")
             end)
             "##,
@@ -8842,7 +8842,7 @@ mod tests {
             &["commands", "doc.read"],
         );
 
-        let mut doc = studbench_core::doc::Document::new_place();
+        let mut doc = bloxstudio_core::doc::Document::new_place();
         let ws = doc.workspace().unwrap();
         let folder = doc.insert(ws, InstanceBuilder::new("Folder").with_name("BigBox"));
         for i in 1..=5 {
@@ -8871,13 +8871,13 @@ mod tests {
             "test.panel_timeout",
             r#"
             local frame = 0
-            studbench.ui.register_panel("main", { title = "Timeout Test" }, function(ui)
+            bloxstudio.ui.register_panel("main", { title = "Timeout Test" }, function(ui)
                 frame += 1
                 if frame == 1 then
                     while true do end
                 end
                 ui:label("recovered:" .. tostring(frame))
-                studbench.log("recovered:" .. tostring(frame))
+                bloxstudio.log("recovered:" .. tostring(frame))
             end)
             "#,
             &[],
@@ -8922,7 +8922,7 @@ mod tests {
         let runaway = make_addon(
             "test.panel_runaway",
             r#"
-            studbench.ui.register_panel("main", { title = "Runaway" }, function(_ui)
+            bloxstudio.ui.register_panel("main", { title = "Runaway" }, function(_ui)
                 while true do end
             end)
             "#,
@@ -8949,20 +8949,20 @@ mod tests {
         let mut unprivileged = make_addon(
             "test.http_no_roblox_auth",
             r#"
-            studbench.commands.register("check", { title = "Check" }, function()
+            bloxstudio.commands.register("check", { title = "Check" }, function()
                 local ok1, err1 = pcall(function()
-                    return studbench.http.roblox_auth_status()
+                    return bloxstudio.http.roblox_auth_status()
                 end)
                 assert(not ok1 and tostring(err1):find("roblox.auth", 1, true))
                 local ok2, err2 = pcall(function()
-                    return studbench.http.request({
+                    return bloxstudio.http.request({
                         method = "GET",
                         url = "https://users.roblox.com/v1/users/authenticated",
                         auth = "roblox",
                     })
                 end)
                 assert(not ok2 and tostring(err2):find("roblox.auth", 1, true))
-                studbench.log("denied_ok")
+                bloxstudio.log("denied_ok")
             end)
             "#,
             &[],
@@ -8985,16 +8985,16 @@ mod tests {
 
         // 2. Addon WITH `roblox.auth` sees signed-out vs signed-in metadata, cannot send
         //    `auth = "roblox"` to non-`https://*.roblox.com` hosts, and gets a clean 401
-        //    when Studbench is signed out.
+        //    when BloxStudio is signed out.
         let mut authed = make_addon(
             "test.http_with_roblox_auth",
             r#"
             local pending_id = nil
-            studbench.commands.register("check_signed_out", { title = "Check Out" }, function()
-                local st = studbench.http.roblox_auth_status()
+            bloxstudio.commands.register("check_signed_out", { title = "Check Out" }, function()
+                local st = bloxstudio.http.roblox_auth_status()
                 assert(st.signed_in == false and st.user_id == nil)
                 local ok_bad_host, err_bad_host = pcall(function()
-                    return studbench.http.request({
+                    return bloxstudio.http.request({
                         method = "GET",
                         url = "https://evil.example.com/steal",
                         auth = "roblox",
@@ -9002,29 +9002,29 @@ mod tests {
                 end)
                 assert(not ok_bad_host and tostring(err_bad_host):find("https://*.roblox.com", 1, true))
                 local ok_http, err_http = pcall(function()
-                    return studbench.http.request({
+                    return bloxstudio.http.request({
                         method = "GET",
                         url = "http://users.roblox.com/v1/users/authenticated",
                         auth = "roblox",
                     })
                 end)
                 assert(not ok_http and tostring(err_http):find("https://*.roblox.com", 1, true))
-                pending_id = studbench.http.request({
+                pending_id = bloxstudio.http.request({
                     method = "GET",
                     url = "https://users.roblox.com/v1/users/authenticated",
                     auth = "roblox",
                 })
-                local resp = studbench.http.poll(pending_id)
+                local resp = bloxstudio.http.poll(pending_id)
                 assert(resp ~= nil and resp.ok == false and resp.status == 401)
-                studbench.log("signed_out_ok")
+                bloxstudio.log("signed_out_ok")
             end)
-            studbench.commands.register("check_signed_in", { title = "Check In" }, function()
-                local st = studbench.http.roblox_auth_status()
+            bloxstudio.commands.register("check_signed_in", { title = "Check In" }, function()
+                local st = bloxstudio.http.roblox_auth_status()
                 assert(st.signed_in == true)
                 assert(st.user_id == 12345678)
                 assert(st.username == "BuilderBob")
                 assert(st.display_name == "Bob")
-                studbench.log("signed_in_ok")
+                bloxstudio.log("signed_in_ok")
             end)
             "#,
             &[],

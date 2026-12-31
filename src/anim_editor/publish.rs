@@ -1,4 +1,4 @@
-//! Publish-to-Roblox backend for Studbench's native Animation Editor.
+//! Publish-to-Roblox backend for BloxStudio's native Animation Editor.
 //!
 //! Uploads serialized `KeyframeSequence` / `CurveAnimation` `.rbxm` clips to
 //! Roblox via `CloudApi::upload_asset_ex` (`assetType: "Animation"`,
@@ -9,12 +9,12 @@
 use std::collections::HashMap;
 use std::sync::mpsc::Sender;
 
-use studbench_account::cloud::{AssetUploadRequest, UploadedAsset};
+use bloxstudio_account::cloud::{AssetUploadRequest, UploadedAsset};
 #[cfg(not(target_arch = "wasm32"))]
-use studbench_account::{AccountConfig, Client};
-use studbench_account::{CloudApi, Endpoints, Session};
+use bloxstudio_account::{AccountConfig, Client};
+use bloxstudio_account::{CloudApi, Endpoints, Session};
 #[cfg(not(target_arch = "wasm32"))]
-use studbench_core::assets::AssetRef;
+use bloxstudio_core::assets::AssetRef;
 
 /// A creator entry in the Publish to Roblox dialog (`Me` or a Roblox Group).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -68,7 +68,7 @@ pub fn parse_animation_asset_id(text: &str) -> Option<u64> {
     if let Ok(id) = trimmed.parse::<u64>() {
         return (id > 0).then_some(id);
     }
-    if let Some(a) = studbench_core::assets::asset_ref(trimmed) {
+    if let Some(a) = bloxstudio_core::assets::asset_ref(trimmed) {
         return (a.id > 0).then_some(a.id);
     }
     for marker in ["/asset/", "/library/", "/catalog/", "?id=", "&id="] {
@@ -87,7 +87,7 @@ pub fn parse_animation_asset_id(text: &str) -> Option<u64> {
 
 /// Non-blocking label for the currently signed-in account, if any.
 pub fn default_creator_label() -> Option<String> {
-    let shared = studbench_core::assets::session_client()?;
+    let shared = bloxstudio_core::assets::session_client()?;
     let guard = shared.lock().ok()?;
     let client = guard.as_ref()?;
     let p = &client.session.profile;
@@ -105,7 +105,7 @@ fn format_me_label(display_name: &str, name: &str) -> String {
 }
 
 fn open_session() -> Result<Session, String> {
-    if let Some(shared) = studbench_core::assets::session_client() {
+    if let Some(shared) = bloxstudio_core::assets::session_client() {
         if let Ok(guard) = shared.lock() {
             if let Some(client) = guard.as_ref() {
                 return Ok(client.session.downloader());
@@ -118,7 +118,7 @@ fn open_session() -> Result<Session, String> {
     }
     #[cfg(not(target_arch = "wasm32"))]
     {
-        if std::env::var_os("STUDBENCH_NO_SESSION").is_some() {
+        if std::env::var_os("BLOXSTUDIO_NO_SESSION").is_some() {
             return Err("Sign in to your Roblox account to publish animations.".into());
         }
         let config = AccountConfig::load().map_err(|e| e.0)?;
@@ -279,12 +279,12 @@ pub async fn upload_animation_async(
             .grant_universe_asset_permissions_async_report(uid, &[out.asset_id], None)
             .await;
     }
-    studbench_core::studio_vfs::insert_rbx_asset(
+    bloxstudio_core::studio_vfs::insert_rbx_asset(
         out.asset_id,
         std::sync::Arc::new(req.rbxm_bytes.clone()),
     );
-    studbench_core::assets::forget_refusals();
-    studbench_core::assets::content_track(&format!("rbxassetid://{}", out.asset_id), 2);
+    bloxstudio_core::assets::forget_refusals();
+    bloxstudio_core::assets::content_track(&format!("rbxassetid://{}", out.asset_id), 2);
     Ok(out)
 }
 
@@ -420,7 +420,7 @@ pub fn upload_animation_with(
         let _ = api.grant_universe_asset_permissions_report(uid, &[out.asset_id], None);
     }
 
-    let cache_path = studbench_core::assets::cache_path(AssetRef {
+    let cache_path = bloxstudio_core::assets::cache_path(AssetRef {
         id: out.asset_id,
         version: None,
     });
@@ -428,8 +428,8 @@ pub fn upload_animation_with(
         let _ = std::fs::create_dir_all(parent);
     }
     if std::fs::write(&cache_path, &req.rbxm_bytes).is_ok() {
-        studbench_core::assets::forget_refusals();
-        studbench_core::assets::content_track(&format!("rbxassetid://{}", out.asset_id), 2);
+        bloxstudio_core::assets::forget_refusals();
+        bloxstudio_core::assets::content_track(&format!("rbxassetid://{}", out.asset_id), 2);
     }
     Ok(out)
 }
@@ -551,8 +551,8 @@ pub fn download_animation_bytes(asset_id: u64) -> Result<Vec<u8>, String> {
     if asset_id == 0 {
         return Err("Enter a valid Roblox Animation ID.".into());
     }
-    studbench_core::assets::forget_refusals();
-    studbench_core::assets::public_cached(asset_id)
+    bloxstudio_core::assets::forget_refusals();
+    bloxstudio_core::assets::public_cached(asset_id)
         .map(|b| (*b).clone())
         .map_err(|e| format_import_error(asset_id, e))
 }
@@ -563,7 +563,7 @@ pub async fn download_animation_bytes_async(asset_id: u64) -> Result<Vec<u8>, St
     if asset_id == 0 {
         return Err("Enter a valid Roblox Animation ID.".into());
     }
-    if let Some(b) = studbench_core::studio_vfs::read_rbx_asset(asset_id) {
+    if let Some(b) = bloxstudio_core::studio_vfs::read_rbx_asset(asset_id) {
         return Ok((*b).clone());
     }
     let res = match open_session() {
@@ -607,8 +607,8 @@ pub fn spawn_import_from_roblox(asset_id: u64, tx: Sender<PublishMsg>) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use studbench_account::mock::{MockReply, MockServer};
-    use studbench_account::{Cookie, Profile};
+    use bloxstudio_account::mock::{MockReply, MockServer};
+    use bloxstudio_account::{Cookie, Profile};
     use std::sync::{Arc, Mutex};
 
     fn mock_api(server: &MockServer) -> CloudApi {
@@ -692,7 +692,7 @@ mod tests {
         assert_eq!(created.revision_id, Some(1));
 
         // Verify local cache write-through.
-        let cached = std::fs::read(studbench_core::assets::cache_path(AssetRef {
+        let cached = std::fs::read(bloxstudio_core::assets::cache_path(AssetRef {
             id: 99110011,
             version: None,
         }))

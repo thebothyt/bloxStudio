@@ -1,6 +1,6 @@
 //! Asset thumbnails for the Toolbox: thumbnails.roblox.com in batches,
 //! the PNGs from the CDN, decoded on worker threads, kept on disk
-//! (`<cache>/studbench/toolbox-thumbs/<id>_<size>.png`, a day) and in
+//! (`<cache>/bloxstudio/toolbox-thumbs/<id>_<size>.png`, a day) and in
 //! memory as egui textures (least recently used dropped past a cap). The
 //! UI thread only asks (`get`) and uploads a few decoded images a frame.
 
@@ -12,7 +12,7 @@ use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::{Arc, Condvar, Mutex};
 #[cfg(target_arch = "wasm32")]
 use std::sync::Arc;
-use studbench_core::time::{Duration, Instant};
+use bloxstudio_core::time::{Duration, Instant};
 #[cfg(not(target_arch = "wasm32"))]
 use std::time::SystemTime;
 
@@ -105,7 +105,7 @@ impl Default for Thumbs {
             retry: Vec::new(),
             inflight: HashSet::new(),
             #[cfg(not(target_arch = "wasm32"))]
-            dir: studbench_core::paths::cache().join("studbench").join("toolbox-thumbs"),
+            dir: bloxstudio_core::paths::cache().join("bloxstudio").join("toolbox-thumbs"),
             ready: VecDeque::new(),
             uploaded_last_frame: 0,
             pending_tries: HashMap::new(),

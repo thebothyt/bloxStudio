@@ -30,7 +30,7 @@ use std::sync::{Arc, Condvar, Mutex};
 #[cfg(target_arch = "wasm32")]
 use std::sync::{Arc, Mutex};
 use rustc_hash::{FxHashMap, FxHashSet};
-use studbench_core::time::{Duration, Instant};
+use bloxstudio_core::time::{Duration, Instant};
 
 /// The longest the In-Experience list lags edits (`step_experience_scan`).
 const EXPERIENCE_RESCAN: Duration = Duration::from_secs(1);
@@ -41,8 +41,8 @@ const SCAN_CLOCK_STRIDE: usize = 1024;
 
 use rbx_dom_weak::types::{Ref, Variant};
 use rbx_dom_weak::{PropMap, Ustr};
-use studbench_account::cloud::CloudPlace;
-use studbench_core::doc::{Document, Mark, UNSAVED_SERVICES};
+use bloxstudio_account::cloud::CloudPlace;
+use bloxstudio_core::doc::{Document, Mark, UNSAVED_SERVICES};
 use serde::{Deserialize, Serialize};
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -899,7 +899,7 @@ pub struct AssetManager {
     pub http: Arc<dyn Http>,
     #[cfg(target_arch = "wasm32")]
     pub http: Arc<WebHttp>,
-    pub session: Option<studbench_account::session::Session>,
+    pub session: Option<bloxstudio_account::session::Session>,
     pub user_id: u64,
     pub user_name: String,
     pub signed_in: bool,
@@ -985,7 +985,7 @@ impl ImportModal {
             let bytes_opt: Option<&[u8]> = item.bytes.as_deref();
 
             item.missing_companions = match bytes_opt {
-                Some(b) => studbench_core::asset_import::missing_gltf_buffers(b, base_dir, siblings),
+                Some(b) => bloxstudio_core::asset_import::missing_gltf_buffers(b, base_dir, siblings),
                 None => Vec::new(),
             };
         }
@@ -1152,9 +1152,9 @@ impl AssetManager {
         save_persist(&self.persist);
     }
 
-    pub fn set_session(&mut self, session: Option<(studbench_account::session::Session, u64)>) {
+    pub fn set_session(&mut self, session: Option<(bloxstudio_account::session::Session, u64)>) {
         #[cfg(not(target_arch = "wasm32"))]
-        let offline = std::env::var_os("STUDBENCH_TOOLBOX_OFFLINE").is_some();
+        let offline = std::env::var_os("BLOXSTUDIO_TOOLBOX_OFFLINE").is_some();
         let new_uid = session.as_ref().map(|(_, u)| *u).unwrap_or(0);
         let new_signed = session.is_some();
         if new_uid == self.user_id && new_signed == self.signed_in {
@@ -2304,7 +2304,7 @@ fn now_iso() -> String {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn persist_path() -> Option<PathBuf> {
-    Some(dirs::config_dir()?.join("studbench").join("asset_manager.json"))
+    Some(dirs::config_dir()?.join("bloxstudio").join("asset_manager.json"))
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -2318,7 +2318,7 @@ fn load_persist() -> Persist {
 
 #[cfg(target_arch = "wasm32")]
 fn load_persist() -> Persist {
-    studbench_account::store::load_str("studbench_asset_manager")
+    bloxstudio_account::store::load_str("bloxstudio_asset_manager")
         .and_then(|s| serde_json::from_str(&s).ok())
         .unwrap_or_default()
 }
@@ -2337,7 +2337,7 @@ fn save_persist(p: &Persist) {
 #[cfg(target_arch = "wasm32")]
 fn save_persist(p: &Persist) {
     if let Ok(json) = serde_json::to_string(p) {
-        studbench_account::store::save_str("studbench_asset_manager", &json);
+        bloxstudio_account::store::save_str("bloxstudio_asset_manager", &json);
     }
 }
 

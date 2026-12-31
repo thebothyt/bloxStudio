@@ -1,5 +1,5 @@
 #!/bin/sh
-# Install studbench for the current user on Linux: uses a bundled binary or builds,
+# Install bloxstudio for the current user on Linux: uses a bundled binary or builds,
 # then adds it to your PATH, your app launcher and your icon theme.
 #
 #   ./install.sh                    install bundle (or build source) into ~/.local
@@ -9,12 +9,12 @@
 #   ./install.sh --uninstall        remove everything this script installed
 #
 # Your places, settings, sign-in and the downloaded Studio content
-# (~/.local/share/studbench, ~/.config/studbench) are never touched.
+# (~/.local/share/bloxstudio, ~/.config/bloxstudio) are never touched.
 set -eu
 
 if [ "$(uname -s)" = Darwin ]; then
     echo "On macOS, build the app instead: tools/macos/bundle.sh (then move" >&2
-    echo "target/macos/studbench.app to Applications)." >&2
+    echo "target/macos/bloxstudio.app to Applications)." >&2
     exit 1
 fi
 
@@ -22,7 +22,7 @@ prefix="$HOME/.local"
 profile="release"
 build=1
 repo=$(cd "$(dirname "$0")" && pwd)
-[ ! -f "$repo/studbench" ] || build=0
+[ ! -f "$repo/bloxstudio" ] || build=0
 uninstall=0
 
 while [ $# -gt 0 ]; do
@@ -53,7 +53,7 @@ case "$prefix" in
 '*) echo "unsupported character in installation prefix" >&2; exit 1 ;;
 esac
 bindir="$prefix/bin"
-libdir="$prefix/lib/studbench"
+libdir="$prefix/lib/bloxstudio"
 appdir="$prefix/share/applications"
 icondir="$prefix/share/icons/hicolor"
 sizes="16 24 32 48 64 128 256 512"
@@ -69,14 +69,14 @@ refresh() {
 }
 
 if [ "$uninstall" = 1 ]; then
-    rm -f "$bindir/studbench" "$appdir/studbench.desktop"
-    rm -f "$libdir/studbench" "$libdir/api-dump.json"
+    rm -f "$bindir/bloxstudio" "$appdir/bloxstudio.desktop"
+    rm -f "$libdir/bloxstudio" "$libdir/api-dump.json"
     rm -rf "$libdir/plugins"
     rmdir "$libdir" 2>/dev/null || true
-    for s in $sizes; do rm -f "$icondir/${s}x${s}/apps/studbench.png"; done
-    rm -f "$icondir/scalable/apps/studbench.svg"
+    for s in $sizes; do rm -f "$icondir/${s}x${s}/apps/bloxstudio.png"; done
+    rm -f "$icondir/scalable/apps/bloxstudio.svg"
     refresh
-    echo "studbench uninstalled from $prefix"
+    echo "bloxstudio uninstalled from $prefix"
     exit 0
 fi
 
@@ -88,11 +88,11 @@ if [ "$build" = 1 ]; then
         exit 1
     fi
     if [ "$profile" = "release" ]; then
-        (cd "$repo" && "$cargo" build --release --locked --bin studbench)
+        (cd "$repo" && "$cargo" build --release --locked --bin bloxstudio)
     elif [ "$profile" = "debug" ] || [ "$profile" = "dev" ]; then
-        (cd "$repo" && "$cargo" build --locked --bin studbench)
+        (cd "$repo" && "$cargo" build --locked --bin bloxstudio)
     else
-        (cd "$repo" && "$cargo" build --profile "$profile" --locked --bin studbench)
+        (cd "$repo" && "$cargo" build --profile "$profile" --locked --bin bloxstudio)
     fi
 fi
 
@@ -103,8 +103,8 @@ case "$target" in
 esac
 profile_dir="$profile"
 [ "$profile_dir" != "dev" ] || profile_dir="debug"
-bin="$target/$profile_dir/studbench"
-[ ! -f "$repo/studbench" ] || bin="$repo/studbench"
+bin="$target/$profile_dir/bloxstudio"
+[ ! -f "$repo/bloxstudio" ] || bin="$repo/bloxstudio"
 if [ ! -x "$bin" ]; then
     echo "no build found at $bin (run without --no-build)" >&2
     exit 1
@@ -113,43 +113,43 @@ fi
 # The binary and the API dump it reads at runtime live together, so the
 # install keeps working after this folder is moved or deleted.
 mkdir -p "$bindir" "$libdir" "$appdir"
-install -m 755 "$bin" "$libdir/studbench.new"
-mv -f "$libdir/studbench.new" "$libdir/studbench"
+install -m 755 "$bin" "$libdir/bloxstudio.new"
+mv -f "$libdir/bloxstudio.new" "$libdir/bloxstudio"
 install -m 644 "$repo/api-dump.json" "$libdir/api-dump.json"
 rm -rf "$libdir/plugins"
 if [ -d "$repo/plugins" ]; then
     cp -R "$repo/plugins" "$libdir/plugins"
 fi
 
-cat > "$bindir/studbench" <<EOF
+cat > "$bindir/bloxstudio" <<EOF
 #!/bin/sh
-# Installed by studbench's install.sh; ./install.sh --uninstall removes it.
-: "\${STUDBENCH_API_DUMP:=$libdir/api-dump.json}"
-: "\${STUDBENCH_SUITE_PLUGINS_DIR:=$libdir/plugins}"
-export STUDBENCH_API_DUMP STUDBENCH_SUITE_PLUGINS_DIR
-exec "$libdir/studbench" "\$@"
+# Installed by bloxstudio's install.sh; ./install.sh --uninstall removes it.
+: "\${BLOXSTUDIO_API_DUMP:=$libdir/api-dump.json}"
+: "\${BLOXSTUDIO_SUITE_PLUGINS_DIR:=$libdir/plugins}"
+export BLOXSTUDIO_API_DUMP BLOXSTUDIO_SUITE_PLUGINS_DIR
+exec "$libdir/bloxstudio" "\$@"
 EOF
-chmod 755 "$bindir/studbench"
+chmod 755 "$bindir/bloxstudio"
 
 for s in $sizes; do
-    install -D -m 644 "$repo/assets/icons/studbench-$s.png" "$icondir/${s}x${s}/apps/studbench.png"
+    install -D -m 644 "$repo/assets/icons/bloxstudio-$s.png" "$icondir/${s}x${s}/apps/bloxstudio.png"
 done
-install -D -m 644 "$repo/assets/icons/studbench.svg" "$icondir/scalable/apps/studbench.svg"
+install -D -m 644 "$repo/assets/icons/bloxstudio.svg" "$icondir/scalable/apps/bloxstudio.svg"
 
 # Point the launcher at the full path, so it works even when $bindir
 # isn't on the desktop session's PATH.
 while IFS= read -r line; do
     case "$line" in
-        Exec=studbench*) printf 'Exec="%s/studbench"%s\n' "$bindir" "${line#Exec=studbench}" ;;
+        Exec=bloxstudio*) printf 'Exec="%s/bloxstudio"%s\n' "$bindir" "${line#Exec=bloxstudio}" ;;
         *) printf '%s\n' "$line" ;;
     esac
-done < "$repo/assets/linux/studbench.desktop" > "$appdir/studbench.desktop"
-chmod 644 "$appdir/studbench.desktop"
+done < "$repo/assets/linux/bloxstudio.desktop" > "$appdir/bloxstudio.desktop"
+chmod 644 "$appdir/bloxstudio.desktop"
 
 refresh
 
-echo "studbench installed to $prefix"
+echo "bloxstudio installed to $prefix"
 case ":$PATH:" in
-    *":$bindir:"*) echo "run it from your app launcher, or type: studbench" ;;
-    *) echo "run it from your app launcher, or add $bindir to your PATH to type: studbench" ;;
+    *":$bindir:"*) echo "run it from your app launcher, or type: bloxstudio" ;;
+    *) echo "run it from your app launcher, or add $bindir to your PATH to type: bloxstudio" ;;
 esac

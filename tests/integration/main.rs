@@ -1,4 +1,4 @@
-//! Consolidated integration tests for `studbench` (1 linked binary instead of 5).
+//! Consolidated integration tests for `bloxstudio` (1 linked binary instead of 5).
 
 mod autosave;
 mod drag_parity;

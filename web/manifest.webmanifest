@@ -1,6 +1,6 @@
 {
-  "name": "Studbench",
-  "short_name": "Studbench",
+  "name": "BloxStudio",
+  "short_name": "BloxStudio",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#191a1f",
@@ -12,7 +12,7 @@
       "type": "image/png"
     },
     {
-      "src": "./studbench-512.png",
+      "src": "./bloxstudio-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"

@@ -3,7 +3,7 @@ use egui::{
     pos2, vec2, Align2, Color32, CornerRadius, FontId, Frame, Rect, RichText, Sense, Stroke,
     StrokeKind, Ui,
 };
-use studbench_engine::{theme, ti};
+use bloxstudio_engine::{theme, ti};
 
 fn surface() -> Frame {
     Frame::new()
@@ -490,7 +490,7 @@ impl DevicePlay {
                         theme::accent().gamma_multiply(pulse),
                     );
                     ui.label(
-                        RichText::new("Listening for nearby Studbench hosts on LAN")
+                        RichText::new("Listening for nearby BloxStudio hosts on LAN")
                             .size(12.5)
                             .color(theme::text_dim()),
                     );
@@ -629,7 +629,7 @@ impl DevicePlay {
 
 #[cfg(target_os = "ios")]
 pub(super) fn discovery_pref() -> std::path::PathBuf {
-    studbench_core::paths::config().join("studbench/device-discovery")
+    bloxstudio_core::paths::config().join("bloxstudio/device-discovery")
 }
 
 impl DevicePlay {
@@ -986,7 +986,7 @@ impl DevicePlay {
                         });
                     });
                     for (idx, step) in [
-                        "Open Studbench on another device on the same Wi-Fi.",
+                        "Open BloxStudio on another device on the same Wi-Fi.",
                         "Open Devices on the Start Page, choose Find computers, and pick this computer.",
                     ]
                     .into_iter()
@@ -1540,7 +1540,7 @@ impl DevicePlay {
             Phase::Verify(code) => {
                 let guest = self.peer.is_some();
                 let right_glyph = if guest {
-                    if studbench_core::studbench_settings::mobile_ui() {
+                    if bloxstudio_core::bloxstudio_settings::mobile_ui() {
                         "device-mobile"
                     } else {
                         discovery::local_device_info().1.icon()
@@ -1619,7 +1619,7 @@ impl DevicePlay {
             | Phase::AwaitEditor(_)
             | Phase::Joining(_)
             | Phase::Running => {
-                let right_glyph = if studbench_core::studbench_settings::mobile_ui() {
+                let right_glyph = if bloxstudio_core::bloxstudio_settings::mobile_ui() {
                     "device-mobile"
                 } else {
                     discovery::local_device_info().1.icon()
@@ -2113,7 +2113,7 @@ impl Editor {
     }
 }
 
-/// Visual preview fixtures used by `STUDBENCH_UI_SHOTS=device_play*` to screenshot
+/// Visual preview fixtures used by `BLOXSTUDIO_UI_SHOTS=device_play*` to screenshot
 /// every Device Play state deterministically without requiring two live devices.
 #[cfg(not(any(target_os = "ios", target_os = "android")))]
 impl DevicePlay {
@@ -2178,13 +2178,13 @@ impl DevicePlay {
         self.devices_refreshed_at = Some(Instant::now());
         self.cached_devices = vec![
             Computer {
-                name: "Studbench - Dev-Workstation (49152)".into(),
+                name: "BloxStudio - Dev-Workstation (49152)".into(),
                 addr: ([192, 168, 1, 42], 49152).into(),
                 addrs: vec![Ipv4Addr::new(192, 168, 1, 42)],
                 lobby: "preview1".into(),
             },
             Computer {
-                name: "Studbench - MacBook-Pro (49153)".into(),
+                name: "BloxStudio - MacBook-Pro (49153)".into(),
                 addr: ([192, 168, 1, 88], 49153).into(),
                 addrs: vec![Ipv4Addr::new(192, 168, 1, 88)],
                 lobby: "preview2".into(),

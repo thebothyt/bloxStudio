@@ -261,7 +261,7 @@ impl AppState {
         if !self.has_launched() || self.has_terminated() {
             return None;
         }
-        // studbench: Under `kCFRunLoopCommonModes`, nested UIKit runloops (alerts,
+        // bloxstudio: Under `kCFRunLoopCommonModes`, nested UIKit runloops (alerts,
         // tracking modes, sheets) can fire `kCFRunLoopAfterWaiting` while the
         // outer loop is already processing events/redraws. Treat that as a no-op
         // instead of panicking.
@@ -333,7 +333,7 @@ impl AppState {
                 };
             },
 
-            // studbench: UIScene lifecycle notifications and UIKit callbacks can
+            // bloxstudio: UIScene lifecycle notifications and UIKit callbacks can
             // fire while `AppState` is `Waiting` or `PollFinished` (early launch,
             // permission alerts, app switcher, or private runloop modes). Queue
             // the events and wake the runloop instead of panicking.

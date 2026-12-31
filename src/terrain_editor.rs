@@ -17,16 +17,16 @@ use rbx_dom_weak::types::{BinaryString, Ref, Variant};
 use serde::{Deserialize, Serialize};
 
 #[cfg(any(target_os = "ios", target_os = "android"))]
-use studbench_core::ios_dialog as rfd;
+use bloxstudio_core::ios_dialog as rfd;
 use rbx_dom_weak::ustr;
 
 use crate::app::Editor;
-use studbench_core::terrain::{self, Voxels, VOXEL, WATER};
+use bloxstudio_core::terrain::{self, Voxels, VOXEL, WATER};
 use crate::terrain_brush::{self as brush, BrushOp, FlattenMode, Pivot, PlaneLock, Shape};
 use crate::terrain_gen::{self as gen, Biome};
-use studbench_core::terrain_region::{self as region, Region, Rot};
+use bloxstudio_core::terrain_region::{self as region, Region, Rot};
 use crate::terrain_ui::{self as tui, Seg, TileIcon};
-use studbench_engine::theme;
+use bloxstudio_engine::theme;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tool {
@@ -216,7 +216,7 @@ struct BrushStroke {
     plane: Option<(Vec3, Vec3)>,
     plane_y: f32,
     snapshot: Option<Voxels>,
-    last: studbench_core::time::Instant,
+    last: bloxstudio_core::time::Instant,
     state: brush::StrokeState,
     applied: bool,
 }
@@ -493,11 +493,11 @@ impl Default for TerrainEditor {
 }
 
 impl TerrainEditor {
-    /// Loads persisted Terrain Editor settings from `studbench_settings`
-    /// (only in interactive runs where `studbench_settings::init(true)` loaded them).
+    /// Loads persisted Terrain Editor settings from `bloxstudio_settings`
+    /// (only in interactive runs where `bloxstudio_settings::init(true)` loaded them).
     pub fn load() -> Self {
         let mut te = Self::default();
-        if let Some(v) = studbench_core::studbench_settings::saved_value(SETTINGS_KEY) {
+        if let Some(v) = bloxstudio_core::bloxstudio_settings::saved_value(SETTINGS_KEY) {
             if let Ok(saved) = serde_json::from_value::<SavedSettings>(v) {
                 te.apply_settings(saved.sanitized());
             }
@@ -579,9 +579,9 @@ impl TerrainEditor {
         let current = self.saved_settings().sanitized();
         let v = serde_json::to_value(&current).ok();
         let default = serde_json::to_value(SavedSettings::default()).ok();
-        studbench_core::studbench_settings::set(SETTINGS_KEY, v.filter(|v| Some(v) != default.as_ref()));
+        bloxstudio_core::bloxstudio_settings::set(SETTINGS_KEY, v.filter(|v| Some(v) != default.as_ref()));
         if flush_now {
-            studbench_core::studbench_settings::flush();
+            bloxstudio_core::bloxstudio_settings::flush();
             self.settings_dirty = false;
         } else {
             self.settings_dirty = true;
@@ -685,7 +685,7 @@ impl Editor {
     }
 
     fn terrain_editing_allowed(&self) -> bool {
-        self.game.play.is_none() && self.game.doc.kind == studbench_core::doc::DocKind::Place
+        self.game.play.is_none() && self.game.doc.kind == bloxstudio_core::doc::DocKind::Place
     }
 
     /// A box for Select / Generate / Import when there is none: Studio
@@ -706,7 +706,7 @@ impl Editor {
         let Some(Ok(bytes)) = Voxels::smooth_grid_bytes(&self.game.doc.dom) else {
             return false;
         };
-        if let Some(shared) = studbench_core::terrain_store::resolve(bytes) {
+        if let Some(shared) = bloxstudio_core::terrain_store::resolve(bytes) {
             return shared.is_ok_and(|s| s.read(|v| v.count() > 0));
         }
         // Valid SmoothGrid header is 2 bytes (version, chunk_exp); chunks follow.
@@ -722,7 +722,7 @@ impl Editor {
             && self.terrain_editing_allowed()
             && self.native_tool_loaded(crate::plugin_host::builtin_suite::TERRAIN_EDITOR_ID)
             && !cfg!(any(target_os = "android", target_os = "ios"))
-            && !studbench_core::studbench_settings::mobile_ui()
+            && !bloxstudio_core::bloxstudio_settings::mobile_ui()
     }
 
     /// Picking a ribbon tool (Select, Move, …) ends the terrain tool, as it
@@ -803,7 +803,7 @@ impl Editor {
                     action = settings_panel(ui, te, tool, has_terrain);
                 }
                 let mobile_pad = cfg!(target_os = "android")
-                    || studbench_core::studbench_settings::mobile_ui();
+                    || bloxstudio_core::bloxstudio_settings::mobile_ui();
                 ui.add_space(if mobile_pad { 56.0 } else { 12.0 });
             });
         });
@@ -840,7 +840,7 @@ impl Editor {
             if self.terrain_ed.saved_settings() != settings_before {
                 self.terrain_ed.persist_settings(!pointer_down);
             } else if self.terrain_ed.settings_dirty && !pointer_down {
-                studbench_core::studbench_settings::flush();
+                bloxstudio_core::bloxstudio_settings::flush();
                 self.terrain_ed.settings_dirty = false;
             }
         }
@@ -915,7 +915,7 @@ impl Editor {
         let done = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
         let (tx, rx) = std::sync::mpsc::channel();
         let worker_done = done.clone();
-        let spawned = studbench_core::task::spawn_named("terrain-generate", move || {
+        let spawned = bloxstudio_core::task::spawn_named("terrain-generate", move || {
             let mut v = Voxels::decode(&bytes).unwrap_or_else(|_| Voxels::empty());
             gen::generate_with_progress(&mut v, b.lo, b.size, &opts, Some(&worker_done));
             let _ = tx.send(v.encode());
@@ -1100,7 +1100,7 @@ impl Editor {
             && self.terrain_ed.settings_dirty
             && crate::layout_store::enabled(&self.harness)
         {
-            studbench_core::studbench_settings::flush();
+            bloxstudio_core::bloxstudio_settings::flush();
             self.terrain_ed.settings_dirty = false;
         }
         let mut params = self.brush_params(op);
@@ -1189,9 +1189,9 @@ impl Editor {
                 plane,
                 plane_y,
                 snapshot,
-                last: studbench_core::time::Instant::now()
+                last: bloxstudio_core::time::Instant::now()
                     .checked_sub(std::time::Duration::from_secs(1))
-                    .unwrap_or_else(studbench_core::time::Instant::now),
+                    .unwrap_or_else(bloxstudio_core::time::Instant::now),
                 state: brush::StrokeState::default(),
                 applied: false,
             });
@@ -1211,7 +1211,7 @@ impl Editor {
             let ticks = (stroke.last.elapsed().as_secs_f32() / brush::INTERVAL_S).floor().min(4.0) as usize;
             let ticks = if just_started { ticks.max(1) } else { ticks };
             if let (true, Some((p, _))) = (ticks > 0, hit) {
-                stroke.last = studbench_core::time::Instant::now();
+                stroke.last = bloxstudio_core::time::Instant::now();
                 params.plane_y = stroke.plane_y;
                 let steps = if op == BrushOp::Flatten { ticks * brush::FLATTEN_STEPS_PER_FRAME } else { ticks.min(1) };
                 if let Some((mut v, mut prev_dirty, prev_water)) = self.game.terrain_brushed.take() {
@@ -1234,7 +1234,7 @@ impl Editor {
                             ),
                         });
                         let water = prev_water || params.material == WATER || !params.ignore_water;
-                        for chunk in studbench_core::terrain::dirty_box(lo, hi) {
+                        for chunk in bloxstudio_core::terrain::dirty_box(lo, hi) {
                             if !prev_dirty.contains(&chunk) {
                                 prev_dirty.push(chunk);
                             }
@@ -1264,7 +1264,7 @@ impl Editor {
                             ),
                         });
                         let water = params.material == WATER || !params.ignore_water;
-                        self.game.terrain_brushed = Some((v, studbench_core::terrain::dirty_box(lo, hi), water));
+                        self.game.terrain_brushed = Some((v, bloxstudio_core::terrain::dirty_box(lo, hi), water));
                         self.game.terrain_drawn = Some((id, r, Voxels::empty()));
                         self.game.scene.terrain_dirty = true;
                     } else {
@@ -1553,7 +1553,7 @@ fn selection_rows(ui: &mut egui::Ui, te: &mut TerrainEditor, transform: bool) {
     tui::row(ui, "Snap to Voxels", tui::ROW_H, |ui| tui::checkbox(ui, &mut te.snap_selection, None));
     if changed {
         // Whole voxels (the box snaps outward to the grid either way:
-        // studbench's regions are voxel boxes).
+        // bloxstudio's regions are voxel boxes).
         if te.snap_selection {
             size = size.map(snap4);
         }
@@ -1884,7 +1884,7 @@ pub fn ray_voxels(v: &Voxels, origin: Vec3, dir: Vec3, max: f32, ignore_water: b
 // ------------------------------------------------------------ region tools
 
 /// The box's twelve edges, on screen.
-fn box_edges(cam: &studbench_render::camera::Camera, rect: Rect, b: &RegionBox) -> Vec<[Pos2; 2]> {
+fn box_edges(cam: &bloxstudio_render::camera::Camera, rect: Rect, b: &RegionBox) -> Vec<[Pos2; 2]> {
     let (lo, hi) = (b.min(), b.max());
     let corner = |i: usize| Vec3::new(if i & 1 != 0 { hi.x } else { lo.x }, if i & 2 != 0 { hi.y } else { lo.y }, if i & 4 != 0 { hi.z } else { lo.z });
     let mut out = Vec::new();
@@ -2169,7 +2169,7 @@ impl Editor {
         for axis in 0..3 {
             let dir = Vec3::AXES[axis];
             if tool == Tool::Transform {
-                let radius = (half.length() + 12.0 * wpp).max(studbench_core::mech::GIZMO_RING_PX * wpp);
+                let radius = (half.length() + 12.0 * wpp).max(bloxstudio_core::mech::GIZMO_RING_PX * wpp);
                 let (u, v) = (Vec3::AXES[(axis + 1) % 3], Vec3::AXES[(axis + 2) % 3]);
                 let pts: Vec<Pos2> = (0..=96)
                     .filter_map(|i| {
@@ -2185,7 +2185,7 @@ impl Editor {
                 let face = c + dir * sign as f32 * half[axis];
                 if tool == Tool::Transform {
                     let base = face + dir * sign as f32 * 12.0 * wpp;
-                    let tip = base + dir * sign as f32 * studbench_core::mech::GIZMO_ARROW_PX * 0.55 * wpp;
+                    let tip = base + dir * sign as f32 * bloxstudio_core::mech::GIZMO_ARROW_PX * 0.55 * wpp;
                     if let (Some(a), Some(t)) = (self.game.cam.project(rect, base), self.game.cam.project(rect, tip)) {
                         out.push((RegionHandle::Arrow(axis, sign), vec![a, t]));
                     }
@@ -2214,10 +2214,10 @@ impl Editor {
         };
         let sea = tool == Tool::SeaLevel;
         let touch_ui = cfg!(target_os = "android")
-            || studbench_core::studbench_settings::mobile_ui()
-            || studbench_core::studbench_settings::touch_device()
+            || bloxstudio_core::bloxstudio_settings::mobile_ui()
+            || bloxstudio_core::bloxstudio_settings::touch_device()
             || ctx.input(|i| i.has_touch_screen());
-        let hit_px = if touch_ui { 28.0 } else { studbench_core::mech::GIZMO_HIT_PX };
+        let hit_px = if touch_ui { 28.0 } else { bloxstudio_core::mech::GIZMO_HIT_PX };
         let multi_touch = ctx.input(|i| i.multi_touch().is_some());
         let on_pad = self.mobile_ui.joystick_active
             || self.mobile_ui.joystick_touch.is_some()
@@ -2455,11 +2455,11 @@ mod tests {
 
     /// An editor with a Part and two voxels of terrain in the region box, the
     /// Terrain Editor open and Select picked in it (#188).
-    fn region_editor(ctx: &egui::Context) -> (crate::app::StudbenchApp, Ref) {
+    fn region_editor(ctx: &egui::Context) -> (crate::app::BloxStudioApp, Ref) {
         let mut harness = crate::app::Harness::test_empty();
         harness.no_plugins = true;
         harness.no_addons = true;
-        let mut app = crate::app::StudbenchApp::new_in(ctx, None, None, None, harness, false);
+        let mut app = crate::app::BloxStudioApp::new_in(ctx, None, None, None, harness, false);
         let ed = &mut app.ed;
         let ws = ed.game.doc.workspace().unwrap();
         let part = ed.game.doc.dom.insert(ws, rbx_dom_weak::InstanceBuilder::new("Part").with_name("Tower"));
@@ -2532,10 +2532,10 @@ mod tests {
             })
         };
         ed.run_action("copy");
-        assert_eq!(copied_text(ed).as_deref(), Some("studbench: terrain region copied"));
+        assert_eq!(copied_text(ed).as_deref(), Some("bloxstudio: terrain region copied"));
         ed.select(vec![part]);
         ed.run_action("copy");
-        assert_eq!(copied_text(ed).as_deref(), Some("studbench: 1 object(s) copied"));
+        assert_eq!(copied_text(ed).as_deref(), Some("bloxstudio: 1 object(s) copied"));
     }
 
     #[test]
@@ -2650,7 +2650,7 @@ mod tests {
         let mut harness = crate::app::Harness::test_empty();
         harness.no_plugins = true;
         harness.no_addons = true;
-        let mut app = crate::app::StudbenchApp::new_in(&ctx, None, None, None, harness, false);
+        let mut app = crate::app::BloxStudioApp::new_in(&ctx, None, None, None, harness, false);
         let ed = &mut app.ed;
         let terrain = ed.terrain_ref().unwrap();
         ed.game.doc.set_props("Seed", vec![(terrain, ustr("Decoration"), Variant::Bool(true))], None);
@@ -2687,7 +2687,7 @@ mod tests {
     #[test]
     fn terrain_preview_survives_ui_updates_but_cannot_overwrite_new_edits() {
         let ctx = egui::Context::default();
-        let mut app = crate::app::StudbenchApp::new_in(
+        let mut app = crate::app::BloxStudioApp::new_in(
             &ctx, None, None, None, crate::app::Harness::test_empty(), false,
         );
         let ed = &mut app.ed;
@@ -2872,7 +2872,7 @@ mod tests {
     }
 
     #[test]
-    fn terrain_editor_settings_persist_through_studbench_settings() {
+    fn terrain_editor_settings_persist_through_bloxstudio_settings() {
         let mut te = TerrainEditor::default();
         te.subtract = true;
         te.shape = Shape::Cube;
@@ -2897,6 +2897,6 @@ mod tests {
         // Restoring defaults removes the key cleanly from settings storage.
         let mut back = TerrainEditor::default();
         back.persist_settings(false);
-        assert!(studbench_core::studbench_settings::saved_value(SETTINGS_KEY).is_none());
+        assert!(bloxstudio_core::bloxstudio_settings::saved_value(SETTINGS_KEY).is_none());
     }
 }

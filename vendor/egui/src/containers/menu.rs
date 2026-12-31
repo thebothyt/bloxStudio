@@ -340,7 +340,7 @@ impl<'a> MenuButton<'a> {
         config.bar = false;
         config.bar_id = None;
 
-        // studbench: Standard desktop menu bar behavior — while any dropdown in
+        // bloxstudio: Standard desktop menu bar behavior — while any dropdown in
         // this MenuBar is open, hovering another MenuButton in the same bar
         // immediately switches to open it (disabled for touch input).
         let popup_id = Popup::default_response_id(&response);

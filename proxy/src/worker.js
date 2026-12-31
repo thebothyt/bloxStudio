@@ -1,5 +1,5 @@
 /**
- * Cloudflare Worker proxy for Studbench Web (`/__rbx/<host>/<path>`).
+ * Cloudflare Worker proxy for BloxStudio Web (`/__rbx/<host>/<path>`).
  *
  * Mirrors `handleRbxProxy` in `scripts/serve-web.mjs` so browser sessions can
  * reach `*.roblox.com` and `*.rbxcdn.com` without CORS blocks while keeping
@@ -15,8 +15,8 @@ const REALTIME_HOST_RE = /^realtime[a-z0-9-]*\.roblox\.com$/i;
 const MAX_PROXY_REDIRECTS = 5;
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 const DEFAULT_ALLOWED_ORIGINS = [
-  "https://web.studbench.invalid",
-  "https://studbench.invalid",
+  "https://web.bloxstudio.invalid",
+  "https://bloxstudio.invalid",
 ];
 
 function isAllowedProxyTarget(url, method) {
@@ -162,7 +162,7 @@ export async function handleRequest(request, env = {}, fetchImpl = fetch) {
     return new Response("Not found", { status: 404 });
   }
 
-  // Handle CORS preflight when served on a separate origin (e.g. proxy.studbench.invalid)
+  // Handle CORS preflight when served on a separate origin (e.g. proxy.bloxstudio.invalid)
   if (request.method === "OPTIONS") {
     if (!isOriginAllowed(origin, url.origin, allowedOrigins)) {
       return new Response("Forbidden origin", { status: 403, headers: { Vary: "Origin" } });
@@ -221,7 +221,7 @@ export async function handleRequest(request, env = {}, fetchImpl = fetch) {
   // Quick Login (`auth-token-service` + `auth.roblox.com`) and authenticated
   // `.ROBLOSECURITY` requests require a consistent egress IP (Roblox binds
   // AuthToken, CSRF tokens, and Account Session Protection cookies to source IP).
-  // When mounted on the same host as the origin server (e.g. web.studbench.invalid),
+  // When mounted on the same host as the origin server (e.g. web.bloxstudio.invalid),
   // pass those requests straight through to the static-IP origin while keeping
   // all unauthenticated / *.rbxcdn.com asset traffic on Cloudflare's edge.
   const passthroughHost = typeof env?.PASSTHROUGH_AUTH_HOST === "string" ? env.PASSTHROUGH_AUTH_HOST.trim().toLowerCase() : "";

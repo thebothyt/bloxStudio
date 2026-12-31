@@ -17,8 +17,8 @@
 //! "" when unbound), and pressing it fires Triggered. Defaults: no
 //! shortcut. A PluginMenu shows a bound action's shortcut on the right.
 //!
-//! studbench keeps the bindings in `<config>/studbench/plugin-shortcuts.json`
-//! under the same keys. studbench's own menu commands are listed with their
+//! bloxstudio keeps the bindings in `<config>/bloxstudio/plugin-shortcuts.json`
+//! under the same keys. bloxstudio's own menu commands are listed with their
 //! fixed shortcuts (not rebindable here).
 
 use std::collections::{BTreeMap, HashMap};
@@ -37,10 +37,10 @@ pub struct Shortcuts {
 }
 
 pub fn file() -> PathBuf {
-    if let Some(p) = std::env::var_os("STUDBENCH_PLUGIN_SHORTCUTS") {
+    if let Some(p) = std::env::var_os("BLOXSTUDIO_PLUGIN_SHORTCUTS") {
         return PathBuf::from(p);
     }
-    studbench_core::paths::config().join("studbench").join("plugin-shortcuts.json")
+    bloxstudio_core::paths::config().join("bloxstudio").join("plugin-shortcuts.json")
 }
 
 impl Shortcuts {
@@ -48,7 +48,7 @@ impl Shortcuts {
         self.bindings.get_or_insert_with(|| {
             #[cfg(target_arch = "wasm32")]
             {
-                crate::plugin_store::web_fs::local_storage_get("studbench.plugin_shortcuts.v1")
+                crate::plugin_store::web_fs::local_storage_get("bloxstudio.plugin_shortcuts.v1")
                     .and_then(|t| serde_json::from_str::<BTreeMap<String, String>>(&t).ok())
                     .unwrap_or_default()
             }
@@ -89,7 +89,7 @@ impl Shortcuts {
         #[cfg(target_arch = "wasm32")]
         {
             let text = serde_json::to_string(&map).map_err(|e| e.to_string())?;
-            return crate::plugin_store::web_fs::local_storage_set("studbench.plugin_shortcuts.v1", &text);
+            return crate::plugin_store::web_fs::local_storage_set("bloxstudio.plugin_shortcuts.v1", &text);
         }
         #[cfg(not(target_arch = "wasm32"))]
         {

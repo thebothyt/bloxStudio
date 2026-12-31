@@ -38,7 +38,7 @@ Compared with Windows Studio 0.751.0.7511605, in Play, at noon with
 | 18 | 916 | 1070 |
 | 19 to 21 | 1200 | 1200 |
 
-Distances are in studs. The 1200 is the value studbench already used at every
+Distances are in studs. The 1200 is the value bloxstudio already used at every
 level, and the others were measured relative to it.
 
 ## Reproducing it
@@ -48,8 +48,8 @@ Pin the quality level, start Play and run
 `SCALE` at 0 and 1. The difference at each part is its reflection. To get the
 fade, compare that with level 21 at several values of `SCALE`.
 
-In studbench, set `STUDBENCH_PERF_QUALITY=automatic` and
-`STUDBENCH_AUTO_QUALITY_LEVEL` to the level, and run the script at 12 seconds or
+In bloxstudio, set `BLOXSTUDIO_PERF_QUALITY=automatic` and
+`BLOXSTUDIO_AUTO_QUALITY_LEVEL` to the level, and run the script at 12 seconds or
 later (`--luau client sky-reflections.luau@12`).
 
 ## Results
@@ -59,23 +59,23 @@ Brightness a black part gains from the sky, as the sum of its RGB values:
 | Depth in studs | 10 | 100 | 270 | 400 | 560 | 750 | 950 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Studio, level 21 | 68 | 46 | 44 | 50 | 31 | 19 | 12 |
-| studbench, level 21 | 67 | 46 | 44 | 50 | 32 | 19 | 12 |
+| bloxstudio, level 21 | 67 | 46 | 44 | 50 | 32 | 19 | 12 |
 | Studio, level 17 without PrioritizeLightingQuality | 67 | 43 | 35 | 31 | 0 | 0 | 0 |
-| studbench, level 17 without PrioritizeLightingQuality | 67 | 43 | 35 | 32 | 12 | 0 | 0 |
+| bloxstudio, level 17 without PrioritizeLightingQuality | 67 | 43 | 35 | 32 | 12 | 0 | 0 |
 
 Shaded side of a mid-gray SmoothPlastic part, without PrioritizeLightingQuality
 and with `EnvironmentSpecularScale` 0. It shows the sky's diffuse light alone.
 
-| Level | Studio | studbench |
+| Level | Studio | bloxstudio |
 | ---: | --- | --- |
 | 7, 10 and 14 | 84 130 157 | 85 130 154 |
 
 ## Remaining differences
 
-- studbench draws no sky reflections on most parts and terrain below level 15,
+- bloxstudio draws no sky reflections on most parts and terrain below level 15,
   where it uses its cheaper shading.
 - At some levels Studio drops a part's reflection a little before the end of the
-  fade. studbench fades it all the way, which is the 12 at 560 studs above.
-- Under a roof with open sides, studbench's reflections are brighter than
+  fade. bloxstudio fades it all the way, which is the 12 at 560 studs above.
+- Under a roof with open sides, bloxstudio's reflections are brighter than
   Studio's, with or without `PrioritizeLightingQuality`.
-- At levels 6 and below, some studbench parts miss the sky's diffuse light.
+- At levels 6 and below, some bloxstudio parts miss the sky's diffuse light.

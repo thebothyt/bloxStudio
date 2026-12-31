@@ -19,7 +19,7 @@ use std::sync::Arc;
 
 use rbx_dom_weak::types::Ref;
 use rbx_dom_weak::{InstanceBuilder, WeakDom};
-use studbench_core::core_scripts::Bytecode;
+use bloxstudio_core::core_scripts::Bytecode;
 
 /// A decoded plugin model: its instance tree plus any ProtectedString Luau
 /// bytecode extracted from `Source` properties (built-in plugins ship compiled
@@ -44,7 +44,7 @@ pub enum PluginSource {
     /// A Roblox Studio built-in plugin from
     /// `<Studio>/BuiltInPlugins/Optimized_Embedded_Signature/<Name>.rbxm`.
     BuiltIn(PathBuf),
-    /// A Studbench-shipped Luau/Vide built-in plugin from `plugins/` (a single
+    /// A BloxStudio-shipped Luau/Vide built-in plugin from `plugins/` (a single
     /// `.luau`/`.lua`/`.rbxm`/`.rbxmx` file or a plugin directory with
     /// `init.server.luau` / `init.luau` + `ModuleScript`s and shared `_packages/`).
     Bundled(PathBuf),
@@ -58,14 +58,14 @@ pub enum PluginSource {
 }
 
 impl PluginSource {
-    /// Whether this is a built-in plugin (Roblox Studio's or Studbench's own
+    /// Whether this is a built-in plugin (Roblox Studio's or BloxStudio's own
     /// bundled suite: higher security identity 6, RobloxPluginGuiService
     /// widgets, not copied into Play DataModels).
     pub fn is_builtin(&self) -> bool {
         matches!(self, PluginSource::BuiltIn(_) | PluginSource::Bundled(_) | PluginSource::Native(_))
     }
 
-    /// Whether this is a Studbench-bundled Luau plugin.
+    /// Whether this is a BloxStudio-bundled Luau plugin.
     pub fn is_bundled(&self) -> bool {
         matches!(self, PluginSource::Bundled(_))
     }
@@ -87,7 +87,7 @@ impl PluginSource {
                     .or_else(|| p.file_name())
                     .map(|f| f.to_string_lossy().into_owned())
                     .unwrap_or_default();
-                format!("studbench_{stem}")
+                format!("bloxstudio_{stem}")
             }
             PluginSource::Native(id) => id.clone(),
             PluginSource::Tree { name, .. } => name.clone(),
@@ -145,7 +145,7 @@ impl PluginSource {
 /// Decodes a Studio built-in plugin `.rbxm` (ProtectedString Luau bytecode
 /// sources, embedded HASH / SIGN signature chunks stripped).
 pub fn read_builtin_file(path: &Path) -> Result<PluginModel, String> {
-    let patch = studbench_core::core_scripts::read(path)?;
+    let patch = bloxstudio_core::core_scripts::read(path)?;
     Ok(PluginModel {
         dom: Arc::new(patch.dom),
         bytecode: Arc::new(patch.bytecode),
@@ -194,11 +194,11 @@ pub fn builtin_dir_order(dir: &Path, filter: Option<&[String]>) -> Result<Vec<Pl
 /// preserving any `ProtectedString` Luau bytecode in binary `.rbxm` files.
 fn decode_model_parts(bytes: &[u8]) -> Result<(WeakDom, HashMap<Ref, Bytecode>), String> {
     if bytes.starts_with(b"<roblox!") {
-        if let Ok(patch) = studbench_core::core_scripts::decode(bytes) {
+        if let Ok(patch) = bloxstudio_core::core_scripts::decode(bytes) {
             return Ok((patch.dom, patch.bytecode));
         }
     }
-    let dom = studbench_core::doc::Document::decode(bytes)?;
+    let dom = bloxstudio_core::doc::Document::decode(bytes)?;
     Ok((dom, HashMap::new()))
 }
 
@@ -331,21 +331,21 @@ const WEB_BUNDLED_PLUGINS: &[(&str, &[(&str, &str)])] = &[
     ("WindControl", &[("init.server.luau", include_str!("../../plugins/WindControl/init.server.luau"))]),
 ];
 
-/// Discovers Studbench's bundled Luau/Vide built-in plugin suite directory, if
+/// Discovers BloxStudio's bundled Luau/Vide built-in plugin suite directory, if
 /// present on disk:
-/// 1. `STUDBENCH_SUITE_PLUGINS_DIR` env override
+/// 1. `BLOXSTUDIO_SUITE_PLUGINS_DIR` env override
 /// 2. `<exe_dir>/plugins`, `<exe_dir>/../Resources/plugins` (macOS `.app`),
-///    or `<exe_dir>/../share/studbench/plugins`
-/// 3. `<data_dir>/studbench/plugins`
+///    or `<exe_dir>/../share/bloxstudio/plugins`
+/// 3. `<data_dir>/bloxstudio/plugins`
 /// 4. `<CARGO_MANIFEST_DIR>/plugins` (dev checkout fallback)
-pub fn studbench_suite_plugins_dir() -> Option<PathBuf> {
+pub fn bloxstudio_suite_plugins_dir() -> Option<PathBuf> {
     #[cfg(target_arch = "wasm32")]
     {
         return Some(PathBuf::from(WEB_BUNDLED_ROOT));
     }
     #[cfg(not(target_arch = "wasm32"))]
     {
-        if let Some(env) = std::env::var_os("STUDBENCH_SUITE_PLUGINS_DIR") {
+        if let Some(env) = std::env::var_os("BLOXSTUDIO_SUITE_PLUGINS_DIR") {
             let p = PathBuf::from(env);
             if p.is_dir() {
                 return Some(p);
@@ -357,7 +357,7 @@ pub fn studbench_suite_plugins_dir() -> Option<PathBuf> {
                 for p in [
                     dir.join("plugins"),
                     dir.join("../Resources/plugins"),
-                    dir.join("../share/studbench/plugins"),
+                    dir.join("../share/bloxstudio/plugins"),
                 ] {
                     if p.is_dir() {
                         return Some(p);
@@ -365,7 +365,7 @@ pub fn studbench_suite_plugins_dir() -> Option<PathBuf> {
                 }
             }
         }
-        let data = studbench_core::paths::data().join("studbench").join("plugins");
+        let data = bloxstudio_core::paths::data().join("bloxstudio").join("plugins");
         if data.is_dir() {
             return Some(data);
         }
@@ -377,7 +377,7 @@ pub fn studbench_suite_plugins_dir() -> Option<PathBuf> {
     }
 }
 
-/// Lists Studbench bundled Luau plugins in `dir`, sorted case-insensitively.
+/// Lists BloxStudio bundled Luau plugins in `dir`, sorted case-insensitively.
 /// Each top-level `.luau` / `.lua` / `.rbxm` / `.rbxmx` file or subdirectory
 /// (ignoring hidden entries and `_packages`) becomes a `PluginSource::Bundled`.
 pub fn bundled_dir_order(dir: &Path) -> Result<Vec<PluginSource>, String> {
@@ -425,7 +425,7 @@ fn has_directory_entry_script(dir: &Path) -> bool {
         .any(|n| dir.join(n).is_file())
 }
 
-/// Decodes a Studbench bundled Luau plugin from a single file or a directory.
+/// Decodes a BloxStudio bundled Luau plugin from a single file or a directory.
 ///
 /// Directory layout:
 /// - `init.server.luau` / `init.luau` / `Main.server.luau` becomes the root

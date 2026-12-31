@@ -11,8 +11,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 
 use rustc_hash::FxHashSet;
-use studbench_account::cloud::{AssetUploadRequest, CloudApi, CloudPlace, Endpoints, UploadedAsset};
-use studbench_account::session::Session;
+use bloxstudio_account::cloud::{AssetUploadRequest, CloudApi, CloudPlace, Endpoints, UploadedAsset};
+use bloxstudio_account::session::Session;
 
 #[cfg(not(target_arch = "wasm32"))]
 const INVENTORY_CONCURRENCY: usize = 4;
@@ -507,7 +507,7 @@ pub fn extract_dom_asset_ids(dom: &rbx_dom_weak::WeakDom) -> (Vec<u64>, Vec<u64>
                 _ => None,
             };
             let Some(uri) = uri else { continue };
-            let Some(a) = studbench_core::assets::asset_ref(uri) else { continue };
+            let Some(a) = bloxstudio_core::assets::asset_ref(uri) else { continue };
             if a.id != 0 {
                 if seen_ids.insert(a.id) {
                     ids.push(a.id);
@@ -551,7 +551,7 @@ impl<'a> ImportUpload<'a> {
             }
             // Roblox rejects raw OBJ. Use the same axis and scale conversion
             // as Local Assets, without reading or uploading sibling files.
-            let mesh = studbench_core::mesh::parse_obj(&bytes)?;
+            let mesh = bloxstudio_core::mesh::parse_obj(&bytes)?;
             let glb = crate::mesh_export::local_mesh_pack_glb(&[(&item.display_name, &mesh)])?;
             return Ok(Self {
                 item,
@@ -643,7 +643,7 @@ mod tests {
 
     #[test]
     fn obj_upload_converts_in_memory_geometry_and_preserves_source() {
-        use studbench_core::asset_import::{import_local_bytes, TargetKind};
+        use bloxstudio_core::asset_import::{import_local_bytes, TargetKind};
 
         let mut item = classify_import_bytes("prop.v1.OBJ", OBJ.to_vec()).unwrap();
         item.display_name = "Triangle".into();
@@ -685,9 +685,9 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn obj_upload_from_disk_sends_glb_multipart_to_cloud() {
-        use studbench_account::{mock::{MockReply, MockServer}, Cookie, Profile};
+        use bloxstudio_account::{mock::{MockReply, MockServer}, Cookie, Profile};
 
-        let path = std::env::temp_dir().join(format!("studbench-upload-{}.obj", std::process::id()));
+        let path = std::env::temp_dir().join(format!("bloxstudio-upload-{}.obj", std::process::id()));
         std::fs::write(&path, OBJ).unwrap();
         let item = classify_import_file(&path).unwrap();
         let upload = ImportUpload::prepare(&item);

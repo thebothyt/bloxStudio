@@ -15,7 +15,7 @@ mod orbital;
 mod web;
 #[cfg(windows_platform)]
 mod windows;
-// studbench: pure Windows undecorated frame / WM_NCCALCSIZE helpers (tested on all targets).
+// bloxstudio: pure Windows undecorated frame / WM_NCCALCSIZE helpers (tested on all targets).
 #[cfg(any(windows_platform, test))]
 pub(crate) mod windows_frame;
 

@@ -21,8 +21,8 @@ use rbx_dom_weak::types::{
 use rbx_dom_weak::ustr;
 
 use crate::app::Editor;
-use studbench_core::doc;
-use studbench_core::math::Xform;
+use bloxstudio_core::doc;
+use bloxstudio_core::math::Xform;
 use crate::props_layout::{Category, Frame, Row};
 
 pub(crate) const ROW_H: f32 = 21.0;
@@ -41,7 +41,7 @@ const LABEL_RIGHT_PAD: f32 = 6.0;
 
 #[inline]
 fn is_dark_theme() -> bool {
-    studbench_engine::theme::appearance() == studbench_engine::theme::Appearance::Dark
+    bloxstudio_engine::theme::appearance() == bloxstudio_engine::theme::Appearance::Dark
 }
 
 fn contrast_ratio(a: Color32, b: Color32) -> f32 {
@@ -75,7 +75,7 @@ fn row_sel_fg(base: Color32) -> Color32 {
         row_sel(),
         base,
         text(),
-        studbench_engine::theme::selection_text(),
+        bloxstudio_engine::theme::selection_text(),
     )
 }
 
@@ -104,7 +104,7 @@ fn grid_line() -> Color32 {
     if is_dark_theme() {
         band()
     } else {
-        studbench_engine::theme::divider()
+        bloxstudio_engine::theme::divider()
     }
 }
 
@@ -137,8 +137,8 @@ fn layout_elided_label(
 /// Property row primary text colour, derived dynamically from the active UI theme.
 #[inline]
 pub fn text() -> Color32 {
-    let t = studbench_engine::theme::text();
-    if is_dark_theme() && t == studbench_engine::theme::defaults::TEXT {
+    let t = bloxstudio_engine::theme::text();
+    if is_dark_theme() && t == bloxstudio_engine::theme::defaults::TEXT {
         Color32::from_rgb(188, 190, 200)
     } else {
         t
@@ -148,8 +148,8 @@ pub fn text() -> Color32 {
 /// Property row read-only text colour, derived dynamically from the active UI theme.
 #[inline]
 pub fn read_only() -> Color32 {
-    let d = studbench_engine::theme::text_dim();
-    if is_dark_theme() && d == studbench_engine::theme::defaults::TEXT_DIM {
+    let d = bloxstudio_engine::theme::text_dim();
+    if is_dark_theme() && d == bloxstudio_engine::theme::defaults::TEXT_DIM {
         Color32::from_rgb(73, 77, 90)
     } else {
         d
@@ -159,30 +159,30 @@ pub fn read_only() -> Color32 {
 /// Category header band and row grid separator colour.
 #[inline]
 pub fn band() -> Color32 {
-    studbench_engine::theme::panel_dark()
+    bloxstudio_engine::theme::panel_dark()
 }
 
 /// Unchecked checkbox / placeholder swatch background.
 #[inline]
 fn box_off() -> Color32 {
-    studbench_engine::theme::panel_alt()
+    bloxstudio_engine::theme::panel_alt()
 }
 
 #[inline]
 fn row_sel() -> Color32 {
-    if is_dark_theme() && studbench_engine::theme::select_bg() == studbench_engine::theme::defaults::SELECT_BG {
+    if is_dark_theme() && bloxstudio_engine::theme::select_bg() == bloxstudio_engine::theme::defaults::SELECT_BG {
         Color32::from_rgb(19, 35, 93)
     } else {
-        studbench_engine::theme::select_bg()
+        bloxstudio_engine::theme::select_bg()
     }
 }
 
 #[inline]
 fn dropdown_bg(hovered: bool) -> Color32 {
     if hovered {
-        studbench_engine::theme::active_tab()
+        bloxstudio_engine::theme::active_tab()
     } else {
-        studbench_engine::theme::panel_alt()
+        bloxstudio_engine::theme::panel_alt()
     }
 }
 pub(crate) const FONT: f32 = 12.5;
@@ -239,7 +239,7 @@ pub struct PropertiesState {
     /// A slider being dragged: the property and the values before.
     pub slider_drag: Option<SliderDrag>,
     /// The ranged row last clicked: its editor stays shown (Studio shows it
-    /// on the selected row; studbench also on hover).
+    /// on the selected row; bloxstudio also on hover).
     pub active_row: Option<String>,
     active_for: Option<Ref>,
     /// Each drawn row's rect, by property name (the self-test reads them).
@@ -276,7 +276,7 @@ pub struct PropertiesState {
 struct PendingDecalReplace {
     doc_id: u64,
     prop: rbx_dom_weak::Ustr,
-    asset: studbench_core::assets::AssetRef,
+    asset: bloxstudio_core::assets::AssetRef,
     expected: Variant,
     targets: Vec<Ref>,
     merge_key: Option<String>,
@@ -288,7 +288,7 @@ struct PendingDecalReplace {
 struct PendingMesh {
     doc_id: u64,
     uri: String,
-    asset: studbench_core::assets::AssetRef,
+    asset: bloxstudio_core::assets::AssetRef,
     /// The parts, and whether each had stored collision data to build again.
     targets: Vec<(Ref, bool)>,
 }
@@ -425,10 +425,10 @@ fn validate_attribute_name(name: &str) -> Result<(), String> {
     if name.starts_with("RBX") {
         return Err("Attribute names cannot start with \"RBX\".".into());
     }
-    if name.len() > studbench_core::mech::ATTRIBUTE_NAME_MAX {
+    if name.len() > bloxstudio_core::mech::ATTRIBUTE_NAME_MAX {
         return Err(format!(
             "Name exceeds {} character limit.",
-            studbench_core::mech::ATTRIBUTE_NAME_MAX
+            bloxstudio_core::mech::ATTRIBUTE_NAME_MAX
         ));
     }
     if let Some(ch) = name
@@ -444,8 +444,8 @@ fn validate_attribute_name(name: &str) -> Result<(), String> {
 
 #[inline]
 fn is_touch_properties_input() -> bool {
-    studbench_core::studbench_settings::mobile_ui()
-        || (studbench_core::studbench_settings::touch_device()
+    bloxstudio_core::bloxstudio_settings::mobile_ui()
+        || (bloxstudio_core::bloxstudio_settings::touch_device()
             && !crate::virtual_mouse::is_physical_mouse_active())
 }
 
@@ -511,8 +511,8 @@ const TERRAIN_MATERIAL_COLORS: &[(&str, TerrainMaterials)] = &[
 fn default_terrain_material_colors() -> MaterialColors {
     let mut mc = MaterialColors::new();
     for &(name, mat) in TERRAIN_MATERIAL_COLORS {
-        if let Some(slot) = studbench_core::terrain::material_index(name) {
-            let [r, g, b] = studbench_core::terrain::material_color(slot);
+        if let Some(slot) = bloxstudio_core::terrain::material_index(name) {
+            let [r, g, b] = bloxstudio_core::terrain::material_color(slot);
             mc.set_color(mat, Color3uint8::new(r, g, b));
         }
     }
@@ -522,7 +522,7 @@ fn default_terrain_material_colors() -> MaterialColors {
 fn decode_material_colors(v: Option<&Variant>) -> MaterialColors {
     match v {
         Some(Variant::MaterialColors(mc)) => mc.clone(),
-        Some(other) => studbench_core::terrain_mat::material_colors_bytes(other)
+        Some(other) => bloxstudio_core::terrain_mat::material_colors_bytes(other)
             .and_then(|bytes| MaterialColors::decode(&bytes).ok())
             .unwrap_or_else(default_terrain_material_colors),
         None => default_terrain_material_colors(),
@@ -569,12 +569,12 @@ fn has_prop(class: &str, name: &str) -> bool {
     }
     // Fall back to the Studio API dump for newer properties omitted from
     // rbx_reflection_database (e.g. MaterialService.<Material>Name).
-    if let Some(api) = studbench_core::api::get() {
+    if let Some(api) = bloxstudio_core::api::get() {
         let mut cur = Some(class);
         while let Some(c) = cur {
             let Some(k) = api.classes.get(c) else { break };
             if let Some(m) = k.members.get(name) {
-                if m.kind == studbench_core::api::Kind::Property {
+                if m.kind == bloxstudio_core::api::Kind::Property {
                     return true;
                 }
             }
@@ -684,18 +684,18 @@ pub fn panel_title(ed: &Editor) -> String {
         .game
         .play
         .as_ref()
-        .filter(|p| p.mode == studbench_engine::runtime::RunMode::Play && p.multi_window)
+        .filter(|p| p.mode == bloxstudio_engine::runtime::RunMode::Play && p.multi_window)
         .and_then(|p| p.inspected_client)
         .filter(|&i| ed.game.play.as_ref().is_some_and(|p| i < p.client_windows.len()));
     let side = ed
         .game
         .play
         .as_ref()
-        .filter(|p| p.mode == studbench_engine::runtime::RunMode::Play)
+        .filter(|p| p.mode == bloxstudio_engine::runtime::RunMode::Play)
         .map(|p| {
             if let Some(idx) = inspected_idx {
                 format!(" [{}]", p.client_label(idx))
-            } else if p.showing == studbench_engine::runtime::Side::Server {
+            } else if p.showing == bloxstudio_engine::runtime::Side::Server {
                 " [Server]".to_string()
             } else {
                 format!(" [{}]", p.client_label(p.viewed_client))
@@ -719,7 +719,7 @@ pub fn expected_ref_class(class: &str, prop: &str) -> String {
     if prop == "Parent" {
         return "Instance".into();
     }
-    studbench_core::api::get()
+    bloxstudio_core::api::get()
         .and_then(|api| api.prop_value_class(class, prop))
         .unwrap_or("Instance")
         .to_string()
@@ -778,7 +778,7 @@ pub(crate) fn nearest_brick(rgb: [u8; 3]) -> BrickColor {
     (1..=1032u16)
         .filter_map(BrickColor::from_number)
         .min_by_key(|b| {
-            let c = studbench_render::scene::brick_rgb(*b);
+            let c = bloxstudio_render::scene::brick_rgb(*b);
             (0..3).map(|i| (c[i] as i32 - rgb[i] as i32).pow(2)).sum::<i32>()
         })
         .unwrap_or(BrickColor::MediumStoneGrey)
@@ -788,7 +788,7 @@ pub(crate) fn nearest_brick(rgb: [u8; 3]) -> BrickColor {
 fn brick_name(rgb: [u8; 3]) -> Option<String> {
     (1..=1032u16)
         .filter_map(BrickColor::from_number)
-        .find(|b| studbench_render::scene::brick_rgb(*b) == rgb)
+        .find(|b| bloxstudio_render::scene::brick_rgb(*b) == rgb)
         .map(|b| b.to_string())
 }
 
@@ -877,18 +877,18 @@ fn edit_assembly_info_with_links(
 /// Edit/Play-mode `Active` for joints and constraints (never called for
 /// `NoCollisionConstraint`, which has no `.Active` property).
 fn edit_joint_active(doc: &doc::Document, r: Ref, class: &str, playing: bool) -> bool {
-    if !studbench_core::body::joint_enabled(doc, r) {
+    if !bloxstudio_core::body::joint_enabled(doc, r) {
         return false;
     }
     let in_ws = |x: Ref| doc.workspace().map_or(true, |ws| doc.is_ancestor(ws, x));
     if !in_ws(r) {
         return false;
     }
-    let is_rigid = studbench_core::body::is_rigid_joint(class)
+    let is_rigid = bloxstudio_core::body::is_rigid_joint(class)
         && (class != "AnimationConstraint"
             || !matches!(doc.prop(r, "IsKinematic"), Some(Variant::Bool(false))));
     if is_rigid {
-        let Some((p0, p1)) = studbench_core::body::joint_parts(doc, r) else {
+        let Some((p0, p1)) = bloxstudio_core::body::joint_parts(doc, r) else {
             return false;
         };
         return p0 != p1
@@ -902,7 +902,7 @@ fn edit_joint_active(doc: &doc::Document, r: Ref, class: &str, playing: bool) ->
         return false;
     }
     let att_part = |k: &str| match doc.prop(r, k) {
-        Some(Variant::Ref(a)) if a.is_some() => studbench_core::body::attachment_part(doc, a),
+        Some(Variant::Ref(a)) if a.is_some() => bloxstudio_core::body::attachment_part(doc, a),
         _ => None,
     };
     let one_att = matches!(
@@ -911,7 +911,7 @@ fn edit_joint_active(doc: &doc::Document, r: Ref, class: &str, playing: bool) ->
     ) || (matches!(class, "AlignPosition" | "AlignOrientation")
         && doc::enum_u32(doc.prop(r, "Mode")) == Some(0));
     if doc::is_a(class, "JointInstance") {
-        let Some((p0, p1)) = studbench_core::body::joint_parts(doc, r) else {
+        let Some((p0, p1)) = bloxstudio_core::body::joint_parts(doc, r) else {
             return false;
         };
         p0 != p1 && in_ws(p0) && in_ws(p1) && !(part_is_anchored(doc, p0) && part_is_anchored(doc, p1))
@@ -935,8 +935,8 @@ fn constraint_current_readout(doc: &doc::Document, r: Ref, class: &str, prop: &s
         _ => None,
     };
     let (Some(a0), Some(a1)) = (
-        refp("Attachment0").and_then(|a| studbench_core::attachment::world(doc, a, true)),
-        refp("Attachment1").and_then(|a| studbench_core::attachment::world(doc, a, true)),
+        refp("Attachment0").and_then(|a| bloxstudio_core::attachment::world(doc, a, true)),
+        refp("Attachment1").and_then(|a| bloxstudio_core::attachment::world(doc, a, true)),
     ) else {
         return 0.0;
     };
@@ -1018,7 +1018,7 @@ fn value_text(doc: &doc::Document, v: &Variant) -> String {
         Variant::Int64(i) => i.to_string(),
         Variant::Float32(f) => fmt_num(*f as f64),
         Variant::Float64(f) => fmt_num(*f),
-        Variant::Vector3(v) => fmt_v3(studbench_core::math::v3(*v)),
+        Variant::Vector3(v) => fmt_v3(bloxstudio_core::math::v3(*v)),
         Variant::Vector2(v) => format!("{}, {}", fmt_num(v.x as f64), fmt_num(v.y as f64)),
         Variant::Vector3int16(v) => format!("{}, {}, {}", v.x, v.y, v.z),
         Variant::Vector2int16(v) => format!("{}, {}", v.x, v.y),
@@ -1072,8 +1072,8 @@ fn value_text(doc: &doc::Document, v: &Variant) -> String {
         Variant::Axes(a) => fmt_axes(*a),
         Variant::Ray(ray) => format!(
             "{{{}}}, {{{}}}",
-            fmt_v3(studbench_core::math::v3(ray.origin)),
-            fmt_v3(studbench_core::math::v3(ray.direction)),
+            fmt_v3(bloxstudio_core::math::v3(ray.origin)),
+            fmt_v3(bloxstudio_core::math::v3(ray.direction)),
         ),
         Variant::UniqueId(u) => u.to_string(),
         Variant::PhysicalProperties(_) => String::new(),
@@ -1167,16 +1167,16 @@ fn paint_checkbox(painter: &egui::Painter, v: Rect, checked: bool, mixed: bool, 
     let br = Rect::from_min_size(Pos2::new(v.min.x + 2.0, v.center().y - 7.0), Vec2::splat(14.0));
     if mixed {
         // Studio tri-state indeterminate checkbox when multi-selected values differ.
-        painter.rect_filled(br, 2.0, if ro { read_only() } else { studbench_engine::theme::text_dim() });
+        painter.rect_filled(br, 2.0, if ro { read_only() } else { bloxstudio_engine::theme::text_dim() });
         let dash = Rect::from_center_size(br.center(), Vec2::new(8.0, 2.0));
-        painter.rect_filled(dash, 0.5, studbench_engine::theme::panel());
+        painter.rect_filled(dash, 0.5, bloxstudio_engine::theme::panel());
     } else if checked {
-        painter.rect_filled(br, 2.0, if ro { read_only() } else { studbench_engine::theme::text() });
-        studbench_engine::ti::paint(painter, br.shrink(1.0), "check", studbench_engine::theme::panel());
+        painter.rect_filled(br, 2.0, if ro { read_only() } else { bloxstudio_engine::theme::text() });
+        bloxstudio_engine::ti::paint(painter, br.shrink(1.0), "check", bloxstudio_engine::theme::panel());
     } else {
         painter.rect_filled(br, 2.0, box_off());
         if !is_dark_theme() {
-            painter.rect_stroke(br, 2.0, Stroke::new(1.0, studbench_engine::theme::divider()), egui::StrokeKind::Inside);
+            painter.rect_stroke(br, 2.0, Stroke::new(1.0, bloxstudio_engine::theme::divider()), egui::StrokeKind::Inside);
         }
     }
 }
@@ -1206,7 +1206,7 @@ fn studio_font_families() -> &'static Vec<String> {
     static FAMILIES: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
     FAMILIES.get_or_init(|| {
         let mut out = Vec::new();
-        if let Some(dir) = studbench_core::default_scripts::studio_dir() {
+        if let Some(dir) = bloxstudio_core::default_scripts::studio_dir() {
             if let Ok(entries) = std::fs::read_dir(dir.join("content/fonts/families")) {
                 for entry in entries.flatten() {
                     let path = entry.path();
@@ -1354,7 +1354,7 @@ impl SubEdit {
                 Variant::Axes(Axes::from_bits(bits).unwrap_or(*a))
             }
             (SubEdit::RayOrigin(v), Variant::Ray(r)) => {
-                Variant::Ray(Ray::new(studbench_core::math::rv3(*v), r.direction))
+                Variant::Ray(Ray::new(bloxstudio_core::math::rv3(*v), r.direction))
             }
             (SubEdit::RayOriginAxis(i, x), Variant::Ray(r)) => {
                 let mut a = [r.origin.x, r.origin.y, r.origin.z];
@@ -1362,7 +1362,7 @@ impl SubEdit {
                 Variant::Ray(Ray::new(Vector3::new(a[0], a[1], a[2]), r.direction))
             }
             (SubEdit::RayDir(v), Variant::Ray(r)) => {
-                Variant::Ray(Ray::new(r.origin, studbench_core::math::rv3(*v)))
+                Variant::Ray(Ray::new(r.origin, bloxstudio_core::math::rv3(*v)))
             }
             (SubEdit::RayDirAxis(i, x), Variant::Ray(r)) => {
                 let mut a = [r.direction.x, r.direction.y, r.direction.z];
@@ -1389,7 +1389,7 @@ enum Edit {
 }
 
 fn part_phys_array(doc: &doc::Document, r: Ref) -> [f32; 6] {
-    let p = studbench_physics::physics::phys_props(doc, r);
+    let p = bloxstudio_physics::physics::phys_props(doc, r);
     let acoustic = match doc.prop(r, "CustomPhysicalProperties") {
         Some(Variant::PhysicalProperties(PhysicalProperties::Custom(c))) => c.acoustic_absorption(),
         _ => 1.0,
@@ -1504,7 +1504,7 @@ impl PropertiesState {
         let Some(uri) = content_uri_of(expected) else {
             return;
         };
-        let Some(asset) = studbench_core::assets::cloud_asset_ref(uri) else {
+        let Some(asset) = bloxstudio_core::assets::cloud_asset_ref(uri) else {
             return;
         };
         self.pending_decal_replaces.push(PendingDecalReplace {
@@ -1526,7 +1526,7 @@ impl PropertiesState {
             }
         }
         self.pending_meshes.retain(|p| !p.targets.is_empty());
-        let Some(asset) = studbench_core::assets::cloud_asset_ref(uri) else { return };
+        let Some(asset) = bloxstudio_core::assets::cloud_asset_ref(uri) else { return };
         if !waiting.is_empty() {
             self.pending_meshes.push(PendingMesh { doc_id, uri: uri.to_string(), asset, targets: waiting });
         }
@@ -1539,7 +1539,7 @@ impl PropertiesState {
         &mut self,
         doc: &mut doc::Document,
         keep_other_docs: bool,
-        mut fetch: impl FnMut(studbench_core::assets::AssetRef) -> studbench_core::assets::Fetch,
+        mut fetch: impl FnMut(bloxstudio_core::assets::AssetRef) -> bloxstudio_core::assets::Fetch,
     ) {
         for mut item in std::mem::take(&mut self.pending_meshes) {
             if item.doc_id != doc.id {
@@ -1556,9 +1556,9 @@ impl PropertiesState {
                 continue;
             }
             match fetch(item.asset) {
-                studbench_core::assets::Fetch::Pending => self.pending_meshes.push(item),
-                studbench_core::assets::Fetch::Unavailable(_) => {}
-                studbench_core::assets::Fetch::Ready(bytes) => {
+                bloxstudio_core::assets::Fetch::Pending => self.pending_meshes.push(item),
+                bloxstudio_core::assets::Fetch::Unavailable(_) => {}
+                bloxstudio_core::assets::Fetch::Ready(bytes) => {
                     let Some(mesh) = SizedMesh::parse(&bytes) else { continue };
                     let mut deferred = Vec::new();
                     for (r, collision) in item.targets {
@@ -1585,7 +1585,7 @@ impl PropertiesState {
         &mut self,
         doc: &mut doc::Document,
         keep_other_docs: bool,
-        mut fetch: impl FnMut(studbench_core::assets::AssetRef) -> studbench_core::assets::Fetch,
+        mut fetch: impl FnMut(bloxstudio_core::assets::AssetRef) -> bloxstudio_core::assets::Fetch,
     ) -> Vec<String> {
         if self.pending_decal_replaces.is_empty() {
             return Vec::new();
@@ -1612,18 +1612,18 @@ impl PropertiesState {
                 continue;
             }
             match fetch(item.asset) {
-                studbench_core::assets::Fetch::Pending => {
+                bloxstudio_core::assets::Fetch::Pending => {
                     still_pending.push(item);
                 }
-                studbench_core::assets::Fetch::Unavailable(_) => {}
-                studbench_core::assets::Fetch::Ready(bytes) => {
-                    let Some(target) = studbench_core::assets::extract_wrapper_image_ref(&bytes) else {
+                bloxstudio_core::assets::Fetch::Unavailable(_) => {}
+                bloxstudio_core::assets::Fetch::Ready(bytes) => {
+                    let Some(target) = bloxstudio_core::assets::extract_wrapper_image_ref(&bytes) else {
                         continue;
                     };
                     if target.id == item.asset.id {
                         continue;
                     }
-                    let new_uri = studbench_core::assets::texture_asset_uri(target);
+                    let new_uri = bloxstudio_core::assets::texture_asset_uri(target);
                     let Some(new_val) = replace_variant_uri(&item.expected, new_uri.clone()) else {
                         continue;
                     };
@@ -1700,14 +1700,14 @@ impl Editor {
     }
 
     fn properties_ui_inner(&mut self, ui: &mut egui::Ui) {
-        let _p = studbench_core::bench::scope("properties_build");
+        let _p = bloxstudio_core::bench::scope("properties_build");
         self.props.enum_popup_open = false;
         let ime_h = crate::android_bridge::ime_height_for(ui.ctx());
         self.props.ime_grew_this_frame = ime_h > self.props.last_ime_h + 1.0;
         self.props.last_ime_h = ime_h;
         // Studio: the filter field always, its shortcut in the hint; the
         // selection's class and name are in the panel's title.
-        let filter_hint = if cfg!(target_os = "android") || studbench_core::studbench_settings::mobile_ui() {
+        let filter_hint = if cfg!(target_os = "android") || bloxstudio_core::bloxstudio_settings::mobile_ui() {
             "Filter Properties".to_string()
         } else {
             format!("Filter Properties ({})", crate::studio_ui::shortcut_label("Ctrl+Shift+P"))
@@ -1907,12 +1907,12 @@ impl Editor {
         let mut resp = p.ui.interact(band_rect, p.ui.id().with(("prop_band", name)), Sense::click());
         resp.set_intrinsic_size(size);
         let painter = p.ui.painter();
-        if !crate::editor_chrome::paint(painter, r, studbench_addons::chrome::Role::Band) {
+        if !crate::editor_chrome::paint(painter, r, bloxstudio_addons::chrome::Role::Band) {
             painter.rect_filled(r, 0.0, band());
         }
         let indent = prop_indent(r.width());
         let tri = Rect::from_center_size(Pos2::new(r.min.x + indent * 0.45, r.center().y), Vec2::splat(11.0));
-        studbench_engine::ti::paint(painter, tri, if folded { "caret-right-filled" } else { "caret-down-filled" }, text());
+        bloxstudio_engine::ti::paint(painter, tri, if folded { "caret-right-filled" } else { "caret-down-filled" }, text());
         painter.text(
             Pos2::new(r.min.x + indent, r.center().y),
             egui::Align2::LEFT_CENTER,
@@ -1936,9 +1936,9 @@ impl Editor {
                 .on_hover_cursor(egui::CursorIcon::PointingHand)
                 .on_hover_text(plus_tip);
             let btn_bg = if plus_resp.is_pointer_button_down_on() {
-                studbench_engine::theme::active_tab()
+                bloxstudio_engine::theme::active_tab()
             } else if plus_resp.hovered() {
-                studbench_engine::theme::hover_bg()
+                bloxstudio_engine::theme::hover_bg()
             } else {
                 Color32::TRANSPARENT
             };
@@ -1946,7 +1946,7 @@ impl Editor {
                 p.ui.painter().rect_filled(hit_r.shrink(2.0), 4.0, btn_bg);
             }
             let pr = Rect::from_center_size(hit_r.center(), Vec2::splat(14.0));
-            studbench_engine::ti::paint(p.ui.painter(), pr, "plus", text());
+            bloxstudio_engine::ti::paint(p.ui.painter(), pr, "plus", text());
             self.ui_rects.insert(
                 match name {
                     "Tags" => "props.tags_plus",
@@ -1966,7 +1966,7 @@ impl Editor {
 
     /// The two-column cell frame of a row: (row rect, name right edge, value rect).
     fn cells(p: &mut Painter, key: &str) -> (Rect, Rect, egui::Response) {
-        let row_h = if studbench_core::studbench_settings::mobile_ui() { 28.0 } else { ROW_H };
+        let row_h = if bloxstudio_core::bloxstudio_settings::mobile_ui() { 28.0 } else { ROW_H };
         let (r, resp) = p.row(key, row_h + 1.0);
         let painter = p.ui.painter();
         let line_col = grid_line();
@@ -1997,7 +1997,7 @@ impl Editor {
         if let Some(open) = arrow {
             let tri_off = if r.width() < 240.0 { 10.0 } else { 15.0 };
             let tri = Rect::from_center_size(Pos2::new(x - tri_off, r.center().y), Vec2::splat(11.0));
-            studbench_engine::ti::paint(&painter, tri, if open { "caret-down-filled" } else { "caret-right-filled" }, color);
+            bloxstudio_engine::ti::paint(&painter, tri, if open { "caret-down-filled" } else { "caret-right-filled" }, color);
         }
         let font = if bold {
             FontId::new(FONT, egui::FontFamily::Name("bold".into()))
@@ -2292,15 +2292,15 @@ impl Editor {
             "DiagonalFieldOfView" if class == "Camera" && self.edit_camera() == Some(r) => {
                 let aspect = self.game.viewport_rect.width().max(1.0) / self.game.viewport_rect.height().max(1.0);
                 let vrad = self.game.cam.vertical_fov_rad(aspect);
-                Some(Variant::Float32(studbench_render::camera::diagonal_fov_deg(vrad, aspect)))
+                Some(Variant::Float32(bloxstudio_render::camera::diagonal_fov_deg(vrad, aspect)))
             }
             "MaxAxisFieldOfView" if class == "Camera" && self.edit_camera() == Some(r) => {
                 let aspect = self.game.viewport_rect.width().max(1.0) / self.game.viewport_rect.height().max(1.0);
                 let vrad = self.game.cam.vertical_fov_rad(aspect);
-                Some(Variant::Float32(studbench_render::camera::max_axis_fov_deg(vrad, aspect)))
+                Some(Variant::Float32(bloxstudio_render::camera::max_axis_fov_deg(vrad, aspect)))
             }
             "NearPlaneZ" if class == "Camera" && self.edit_camera() == Some(r) => {
-                Some(Variant::Float32(-studbench_core::mech::NEAR))
+                Some(Variant::Float32(-bloxstudio_core::mech::NEAR))
             }
             "ViewportSize" if class == "Camera" && self.edit_camera() == Some(r) => Some(Variant::Vector2(Vector2::new(
                 self.game.viewport_rect.width().max(1.0),
@@ -2330,20 +2330,20 @@ impl Editor {
                 let links = self.cached_rigid_links();
                 if !links.contains_key(&r) {
                     return Some(match name {
-                        "Mass" => Variant::Float32(studbench_physics::physics::part_mass(doc, r).mass),
+                        "Mass" => Variant::Float32(bloxstudio_physics::physics::part_mass(doc, r).mass),
                         "AssemblyRootPart" => Variant::Ref(r),
                         "AssemblyMass" => {
                             if part_is_anchored(doc, r) {
                                 Variant::String("inf".into())
                             } else {
-                                Variant::Float32(studbench_physics::physics::part_mass(doc, r).mass)
+                                Variant::Float32(bloxstudio_physics::physics::part_mass(doc, r).mass)
                             }
                         }
                         _ => {
-                            let pm = studbench_physics::physics::part_mass(doc, r);
-                            let xf = studbench_render::scene::xform_of(doc, r)
+                            let pm = bloxstudio_physics::physics::part_mass(doc, r);
+                            let xf = bloxstudio_render::scene::xform_of(doc, r)
                                 .unwrap_or(Xform { pos: Vec3::ZERO, rot: Mat3::IDENTITY });
-                            Variant::Vector3(studbench_core::math::rv3(xf.apply(pm.com)))
+                            Variant::Vector3(bloxstudio_core::math::rv3(xf.apply(pm.com)))
                         }
                     });
                 }
@@ -2353,7 +2353,7 @@ impl Editor {
                     if massless && p != root && !part_is_anchored(doc, p) {
                         0.0
                     } else {
-                        studbench_physics::physics::part_mass(doc, p).mass
+                        bloxstudio_physics::physics::part_mass(doc, p).mass
                     }
                 };
                 Some(match name {
@@ -2368,10 +2368,10 @@ impl Editor {
                         let mut total_m = 0.0f32;
                         let mut weighted = Vec3::ZERO;
                         for &p in &members {
-                            let pm = studbench_physics::physics::part_mass(doc, p);
+                            let pm = bloxstudio_physics::physics::part_mass(doc, p);
                             let em = eff_mass(p);
                             if em > 0.0 {
-                                let xf = studbench_render::scene::xform_of(doc, p)
+                                let xf = bloxstudio_render::scene::xform_of(doc, p)
                                     .unwrap_or(Xform { pos: Vec3::ZERO, rot: Mat3::IDENTITY });
                                 weighted += xf.apply(pm.com) * em;
                                 total_m += em;
@@ -2380,18 +2380,18 @@ impl Editor {
                         let com = if total_m > 0.0 {
                             weighted / total_m
                         } else {
-                            studbench_render::scene::xform_of(doc, root)
+                            bloxstudio_render::scene::xform_of(doc, root)
                                 .map(|x| x.pos)
                                 .unwrap_or_default()
                         };
-                        Variant::Vector3(studbench_core::math::rv3(com))
+                        Variant::Vector3(bloxstudio_core::math::rv3(com))
                     }
                 })
             }
             // Constraint & rigid joint `Active` readout (NoCollisionConstraint has no `.Active`).
             "Active"
                 if class != "NoCollisionConstraint"
-                    && (studbench_core::body::is_rigid_joint(class)
+                    && (bloxstudio_core::body::is_rigid_joint(class)
                         || doc::is_a(class, "JointInstance")
                         || doc::is_a(class, "Constraint")) =>
             {
@@ -2526,19 +2526,19 @@ impl Editor {
                 let doc = &self.game.doc;
                 let world = name.starts_with("World");
                 let xf = if world {
-                    studbench_core::attachment::world(doc, r, false)?
+                    bloxstudio_core::attachment::world(doc, r, false)?
                 } else {
-                    studbench_core::attachment::local(doc, r, false)
+                    bloxstudio_core::attachment::local(doc, r, false)
                 };
                 let axis = if name.ends_with("SecondaryAxis") { xf.rot.y_axis } else { xf.rot.x_axis };
-                Some(Variant::Vector3(studbench_core::math::rv3(axis)))
+                Some(Variant::Vector3(bloxstudio_core::math::rv3(axis)))
             }
             // WorldCFrame is computed from the attachment's CFrame and its
             // parent part, so it moves with the part and is never a stored
             // property. (The row itself is a Position / Orientation frame;
             // this covers reads outside the row, such as multi-selection.)
             "WorldCFrame" if doc::is_a(class, "Attachment") => {
-                studbench_core::attachment::world(&self.game.doc, r, false).map(|xf| Variant::CFrame(xf.to_cframe()))
+                bloxstudio_core::attachment::world(&self.game.doc, r, false).map(|xf| Variant::CFrame(xf.to_cframe()))
             }
             "MeshSize" if doc::is_a(class, "TriangleMeshPart") => {
                 let stored = self.game.doc.prop(r, "MeshSize");
@@ -2549,8 +2549,8 @@ impl Editor {
                 if nonzero {
                     stored
                 } else if doc::is_a(class, "PartOperation") {
-                    studbench_core::mesh::union_mesh_extent(&self.game.doc, r)
-                        .map(|ext| Variant::Vector3(studbench_core::math::rv3(ext)))
+                    bloxstudio_core::mesh::union_mesh_extent(&self.game.doc, r)
+                        .map(|ext| Variant::Vector3(bloxstudio_core::math::rv3(ext)))
                         .or(stored)
                 } else {
                     stored
@@ -2727,7 +2727,7 @@ impl Editor {
                         (rgb, None)
                     }
                     Variant::Color3uint8(c) => ([c.r, c.g, c.b], None),
-                    Variant::BrickColor(b) => (studbench_render::scene::brick_rgb(*b), Some(b.to_string())),
+                    Variant::BrickColor(b) => (bloxstudio_render::scene::brick_rgb(*b), Some(b.to_string())),
                     _ => unreachable!(),
                 };
                 let sw = Rect::from_min_size(Pos2::new(v.min.x + 2.0, v.center().y - 6.0), Vec2::splat(12.0));
@@ -2817,7 +2817,7 @@ impl Editor {
                     let tv = Rect::from_min_max(Pos2::new(sw.max.x + 6.0, v.min.y), v.max);
                     Self::value_label(p, tv, &text, color);
                 } else {
-                    let mobile = studbench_core::studbench_settings::mobile_ui();
+                    let mobile = bloxstudio_core::bloxstudio_settings::mobile_ui();
                     let btn_w = if mobile { 32.0 } else { 20.0 };
                     let has_btn = v.width() > if mobile { 68.0 } else { 56.0 };
                     let (text_max_x, btn_clicked) = if has_btn {
@@ -2983,7 +2983,7 @@ impl Editor {
                                         let (r, resp) = ui.allocate_exact_size(egui::vec2(ui.available_width(), ITEM_H), Sense::click());
                                         let is_sel = !effective_mixed && *n == effective_cur;
                                         if is_sel || resp.hovered() {
-                                            let bg = if is_sel { row_sel() } else { studbench_engine::theme::panel_alt() };
+                                            let bg = if is_sel { row_sel() } else { bloxstudio_engine::theme::panel_alt() };
                                             ui.painter().rect_filled(r, 0.0, bg);
                                         }
                                         let fg = if is_sel { row_sel_fg(text()) } else { text() };
@@ -3130,8 +3130,8 @@ impl Editor {
                 }
             }
             Variant::Ray(ray) => {
-                let origin = studbench_core::math::v3(ray.origin);
-                let dir = studbench_core::math::v3(ray.direction);
+                let origin = bloxstudio_core::math::v3(ray.origin);
+                let dir = bloxstudio_core::math::v3(ray.direction);
                 let shown = if mixed { String::new() } else { value_text(&self.game.doc, &value) };
                 if let Some(t) = self.text_cell(p, name, v, &shown, ro, clicked_value && !ro) {
                     if let Some(nv) = parse_like(&value, &t) {
@@ -3146,8 +3146,8 @@ impl Editor {
                             let c = self.game.doc.class_of(r)?;
                             match self.prop_value(r, &c, name)? {
                                 Variant::Ray(oray) => Some((
-                                    studbench_core::math::v3(oray.origin),
-                                    studbench_core::math::v3(oray.direction),
+                                    bloxstudio_core::math::v3(oray.origin),
+                                    bloxstudio_core::math::v3(oray.direction),
                                 )),
                                 _ => None,
                             }
@@ -3268,11 +3268,11 @@ impl Editor {
                 }
             }
             Variant::Vector3(v3) => {
-                let g = studbench_core::math::v3(*v3);
+                let g = bloxstudio_core::math::v3(*v3);
                 let shown = if mixed { String::new() } else { fmt_v3(g) };
                 if let Some(t) = self.text_cell(p, name, v, &shown, ro, clicked_value) {
                     if let Some(n) = parse_v3(&t) {
-                        edits.push(Edit::Prop(name.to_string(), Variant::Vector3(studbench_core::math::rv3(n))));
+                        edits.push(Edit::Prop(name.to_string(), Variant::Vector3(bloxstudio_core::math::rv3(n))));
                     }
                 }
                 if open {
@@ -3464,7 +3464,7 @@ impl Editor {
             // right-aligned `...` button opening the curve editor.
             Variant::NumberSequence(_) => {
                 let shown = if mixed { String::new() } else { value_text(&self.game.doc, &value) };
-                let mobile = studbench_core::studbench_settings::mobile_ui();
+                let mobile = bloxstudio_core::bloxstudio_settings::mobile_ui();
                 let btn_w = if mobile { 32.0 } else { 20.0 };
                 let has_btn = !ro && v.width() > if mobile { 48.0 } else { 36.0 };
                 let (text_v, btn_clicked) = if has_btn {
@@ -3542,7 +3542,7 @@ impl Editor {
                                         let (r, resp) = ui.allocate_exact_size(egui::vec2(ui.available_width(), ITEM_H), Sense::click());
                                         let is_sel = !fam_mixed && *fam == cur_fam;
                                         if is_sel || resp.hovered() {
-                                            let bg = if is_sel { row_sel() } else { studbench_engine::theme::panel_alt() };
+                                            let bg = if is_sel { row_sel() } else { bloxstudio_engine::theme::panel_alt() };
                                             ui.painter().rect_filled(r, 0.0, bg);
                                         }
                                         let fg = if is_sel { row_sel_fg(text()) } else { text() };
@@ -3607,7 +3607,7 @@ impl Editor {
                                     let (r, resp) = ui.allocate_exact_size(egui::vec2(ui.available_width(), ITEM_H), Sense::click());
                                     let is_sel = !w_mixed && *w == f.weight;
                                     if is_sel || resp.hovered() {
-                                        let bg = if is_sel { row_sel() } else { studbench_engine::theme::panel_alt() };
+                                        let bg = if is_sel { row_sel() } else { bloxstudio_engine::theme::panel_alt() };
                                         ui.painter().rect_filled(r, 0.0, bg);
                                     }
                                     let fg = if is_sel { row_sel_fg(text()) } else { text() };
@@ -3655,7 +3655,7 @@ impl Editor {
                                     let (r, resp) = ui.allocate_exact_size(egui::vec2(ui.available_width(), ITEM_H), Sense::click());
                                     let is_sel = !s_mixed && *st == f.style;
                                     if is_sel || resp.hovered() {
-                                        let bg = if is_sel { row_sel() } else { studbench_engine::theme::panel_alt() };
+                                        let bg = if is_sel { row_sel() } else { bloxstudio_engine::theme::panel_alt() };
                                         ui.painter().rect_filled(r, 0.0, bg);
                                     }
                                     let fg = if is_sel { row_sel_fg(text()) } else { text() };
@@ -3683,11 +3683,11 @@ impl Editor {
                             && self.ref_value_accepts(name, sel, &expected, payload.0[0]);
                         dnd_valid = Some(valid);
                         if valid {
-                            p.ui.painter().rect_filled(v, 2.0, studbench_engine::theme::select_bg());
+                            p.ui.painter().rect_filled(v, 2.0, bloxstudio_engine::theme::select_bg());
                             p.ui.painter().rect_stroke(
                                 v,
                                 2.0,
-                                egui::Stroke::new(1.0, studbench_engine::theme::select()),
+                                egui::Stroke::new(1.0, bloxstudio_engine::theme::select()),
                                 egui::StrokeKind::Inside,
                             );
                             p.ui.ctx().set_cursor_icon(egui::CursorIcon::Copy);
@@ -3695,7 +3695,7 @@ impl Editor {
                             p.ui.painter().rect_stroke(
                                 v,
                                 2.0,
-                                egui::Stroke::new(1.0, studbench_engine::theme::error()),
+                                egui::Stroke::new(1.0, bloxstudio_engine::theme::error()),
                                 egui::StrokeKind::Inside,
                             );
                             p.ui.ctx().set_cursor_icon(egui::CursorIcon::NotAllowed);
@@ -3724,8 +3724,8 @@ impl Editor {
                     }
                 }
                 if picking_this && dnd_valid.is_none() {
-                    p.ui.painter().rect_filled(v, 2.0, studbench_engine::theme::select_bg());
-                    p.ui.painter().rect_stroke(v, 2.0, egui::Stroke::new(1.0, studbench_engine::theme::select()), egui::StrokeKind::Inside);
+                    p.ui.painter().rect_filled(v, 2.0, bloxstudio_engine::theme::select_bg());
+                    p.ui.painter().rect_stroke(v, 2.0, egui::Stroke::new(1.0, bloxstudio_engine::theme::select()), egui::StrokeKind::Inside);
                 }
                 let can_clear = !ro && !dragging_any && name != "Parent" && (mixed || cur.is_some());
                 let (label_v, clear_clicked) = if can_clear && v.width() > 36.0 {
@@ -3761,7 +3761,7 @@ impl Editor {
                         value_text(&self.game.doc, &value)
                     };
                     let text_col = if picking_this || dnd_valid == Some(true) {
-                        if is_dark_theme() { Color32::from_rgb(180, 215, 255) } else { studbench_engine::theme::accent() }
+                        if is_dark_theme() { Color32::from_rgb(180, 215, 255) } else { bloxstudio_engine::theme::accent() }
                     } else {
                         color
                     };
@@ -3850,7 +3850,7 @@ impl Editor {
                                 let (r, resp) = ui.allocate_exact_size(egui::vec2(ui.available_width(), ITEM_H), Sense::click());
                                 let is_sel = !mixed && cur_s.is_empty();
                                 if is_sel || resp.hovered() {
-                                    let bg = if is_sel { row_sel() } else { studbench_engine::theme::panel_alt() };
+                                    let bg = if is_sel { row_sel() } else { bloxstudio_engine::theme::panel_alt() };
                                     ui.painter().rect_filled(r, 0.0, bg);
                                 }
                                 let fg = if is_sel { row_sel_fg(read_only()) } else { read_only() };
@@ -3862,7 +3862,7 @@ impl Editor {
                                     let (r, resp) = ui.allocate_exact_size(egui::vec2(ui.available_width(), ITEM_H), Sense::click());
                                     let is_sel = !mixed && cur_s == vname;
                                     if is_sel || resp.hovered() {
-                                        let bg = if is_sel { row_sel() } else { studbench_engine::theme::panel_alt() };
+                                        let bg = if is_sel { row_sel() } else { bloxstudio_engine::theme::panel_alt() };
                                         ui.painter().rect_filled(r, 0.0, bg);
                                     }
                                     let fg = if is_sel { row_sel_fg(text()) } else { text() };
@@ -3878,7 +3878,7 @@ impl Editor {
                                         let lbl = format!("{vname} ({bm_name})");
                                         let (r, resp) = ui.allocate_exact_size(egui::vec2(ui.available_width(), ITEM_H), Sense::click());
                                         if resp.hovered() {
-                                            ui.painter().rect_filled(r, 0.0, studbench_engine::theme::panel_alt());
+                                            ui.painter().rect_filled(r, 0.0, bloxstudio_engine::theme::panel_alt());
                                         }
                                         ui.painter().text(Pos2::new(r.min.x + 6.0, r.center().y), egui::Align2::LEFT_CENTER, &lbl, FontId::proportional(FONT), text());
                                         if resp.clicked() {
@@ -3973,19 +3973,19 @@ impl Editor {
                         Stroke::new(
                             1.0,
                             if just_copied {
-                                studbench_engine::theme::success()
+                                bloxstudio_engine::theme::success()
                             } else {
                                 grid_line()
                             },
                         ),
                         egui::StrokeKind::Inside,
                     );
-                    studbench_engine::ti::paint(
+                    bloxstudio_engine::ti::paint(
                         painter,
                         Rect::from_center_size(copy_rect.center(), Vec2::splat(13.0)),
                         if just_copied { "check" } else { "copy" },
                         if just_copied {
-                            studbench_engine::theme::success()
+                            bloxstudio_engine::theme::success()
                         } else {
                             text()
                         },
@@ -4091,11 +4091,11 @@ impl Editor {
         );
         let painter = p.ui.painter().clone();
         if btn_resp.hovered() {
-            painter.rect_filled(btn, 2.0, studbench_engine::theme::panel_alt());
+            painter.rect_filled(btn, 2.0, bloxstudio_engine::theme::panel_alt());
         }
         if playing {
             // Studio 0.748 Pause icon: two yellow vertical bars with dark outline.
-            let yellow = studbench_engine::theme::warn();
+            let yellow = bloxstudio_engine::theme::warn();
             let edge = Stroke::new(1.0, band());
             let c = btn.center();
             let left_bar = Rect::from_min_size(Pos2::new(c.x - 4.5, c.y - 5.0), Vec2::new(3.5, 10.0));
@@ -4107,7 +4107,7 @@ impl Editor {
         } else {
             // Studio 0.748 Play icon: green right-pointing triangle.
             let green = if len > 0.0 {
-                studbench_engine::theme::success()
+                bloxstudio_engine::theme::success()
             } else {
                 Color32::from_rgb(65, 118, 78)
             };
@@ -4186,13 +4186,13 @@ impl Editor {
         self.ui_rects.insert("props.slider", slider);
         self.ui_rects.insert("props.spin", spin);
         let painter = p.ui.painter().clone();
-        let spin_bg = if is_dark_theme() { ps::SPIN_BG } else { studbench_engine::theme::panel_alt() };
+        let spin_bg = if is_dark_theme() { ps::SPIN_BG } else { bloxstudio_engine::theme::panel_alt() };
         painter.rect_filled(cell, 0.0, spin_bg);
         let arrows = Rect::from_min_max(Pos2::new(spin.max.x - 12.0, spin.min.y), spin.max);
         let up = Rect::from_min_max(arrows.min, Pos2::new(arrows.max.x, arrows.center().y));
         let down = Rect::from_min_max(Pos2::new(arrows.min.x, arrows.center().y), arrows.max);
-        studbench_engine::ti::paint(&painter, Rect::from_center_size(up.center() + Vec2::new(0.0, 1.5), Vec2::splat(9.0)), "chevron-up", text());
-        studbench_engine::ti::paint(&painter, Rect::from_center_size(down.center() - Vec2::new(0.0, 1.5), Vec2::splat(9.0)), "chevron-down", text());
+        bloxstudio_engine::ti::paint(&painter, Rect::from_center_size(up.center() + Vec2::new(0.0, 1.5), Vec2::splat(9.0)), "chevron-up", text());
+        bloxstudio_engine::ti::paint(&painter, Rect::from_center_size(down.center() - Vec2::new(0.0, 1.5), Vec2::splat(9.0)), "chevron-down", text());
         let text_rect = Rect::from_min_max(spin.min + Vec2::new(4.0, 0.0), Pos2::new(arrows.min.x - 2.0, spin.max.y));
         let on_text = resp.interact_pointer_pos().is_some_and(|q| text_rect.contains(q));
         if let Some(t) = self.text_cell(p, name, text_rect, &text_val, false, clicked_value && on_text) {
@@ -4578,7 +4578,7 @@ impl Editor {
                 BrickPick::MoreColors => {
                     if attr_name.is_none() {
                         // Studio's More Colors opens the colour dialog on Color.
-                        let rgb = current.map(studbench_render::scene::brick_rgb).unwrap_or([163, 162, 165]);
+                        let rgb = current.map(bloxstudio_render::scene::brick_rgb).unwrap_or([163, 162, 165]);
                         let prop = if first.and_then(|r| self.game.doc.class_of(r)).is_some_and(|c| doc::is_a(&c, "BasePart")) { "Color" } else { pop.prop.as_str() };
                         let prop = prop.to_string();
                         self.open_color_dialog(&prop, rgb);
@@ -4735,7 +4735,7 @@ impl Editor {
             Frame::ModelOrigin | Frame::WorldPivot => crate::part_drag::editor_model_pivot(&self.game.doc, r),
             // An Attachment's CFrame defaults to identity, as Roblox's does.
             Frame::AttachmentCFrame => Some(cf_of(self.game.doc.prop(r, "CFrame")).unwrap_or(Xform { pos: Vec3::ZERO, rot: Mat3::IDENTITY })),
-            Frame::AttachmentWorldCFrame => studbench_core::attachment::world(&self.game.doc, r, false),
+            Frame::AttachmentWorldCFrame => bloxstudio_core::attachment::world(&self.game.doc, r, false),
         }
     }
 
@@ -4770,11 +4770,11 @@ impl Editor {
         };
         if self.props.editing.as_ref().is_some_and(|(k, _)| k == "tag:new") {
             let (r, v, _) = Self::cells(p, "tag:new");
-            Self::name_text(p, r, 0.0, "New Tag", studbench_engine::theme::accent(), None);
+            Self::name_text(p, r, 0.0, "New Tag", bloxstudio_engine::theme::accent(), None);
             p.ui.painter().rect_stroke(
                 v.shrink(1.0),
                 3.0,
-                Stroke::new(1.0, studbench_engine::theme::accent().gamma_multiply(0.75)),
+                Stroke::new(1.0, bloxstudio_engine::theme::accent().gamma_multiply(0.75)),
                 egui::StrokeKind::Inside,
             );
             if plus {
@@ -4806,10 +4806,10 @@ impl Editor {
                 .on_hover_cursor(egui::CursorIcon::PointingHand)
                 .on_hover_text("Remove Tag");
             if del_resp.hovered() {
-                p.ui.painter().rect_filled(del_r.shrink(2.0), 3.0, studbench_engine::theme::hover_bg());
+                p.ui.painter().rect_filled(del_r.shrink(2.0), 3.0, bloxstudio_engine::theme::hover_bg());
             }
             let x = Rect::from_center_size(del_r.center(), Vec2::splat(12.0));
-            studbench_engine::ti::paint(p.ui.painter(), x, "x", text());
+            bloxstudio_engine::ti::paint(p.ui.painter(), x, "x", text());
             if del_resp.clicked() {
                 edits.push(Edit::RemoveTag(t));
             }
@@ -4897,10 +4897,10 @@ impl Editor {
                 .on_hover_cursor(egui::CursorIcon::PointingHand)
                 .on_hover_text("Delete Attribute");
             if del_resp.hovered() {
-                p.ui.painter().rect_filled(del_r.shrink(2.0), 3.0, studbench_engine::theme::hover_bg());
+                p.ui.painter().rect_filled(del_r.shrink(2.0), 3.0, bloxstudio_engine::theme::hover_bg());
             }
             let x = Rect::from_center_size(del_r.center(), Vec2::splat(12.0));
-            studbench_engine::ti::paint(p.ui.painter(), x, "x", text());
+            bloxstudio_engine::ti::paint(p.ui.painter(), x, "x", text());
             if del_resp.clicked() {
                 if self.props.editing.as_ref().is_some_and(|(ek, _)| ek == &key) {
                     self.props.editing = None;
@@ -4923,7 +4923,7 @@ impl Editor {
                         box_r,
                         2.0,
                         if checked {
-                            studbench_engine::theme::accent()
+                            bloxstudio_engine::theme::accent()
                         } else if mixed {
                             box_off()
                         } else {
@@ -4933,15 +4933,15 @@ impl Editor {
                     painter.rect_stroke(
                         box_r,
                         2.0,
-                        Stroke::new(1.0, if checked { studbench_engine::theme::accent() } else { grid_line() }),
+                        Stroke::new(1.0, if checked { bloxstudio_engine::theme::accent() } else { grid_line() }),
                         egui::StrokeKind::Inside,
                     );
                     if checked {
-                        studbench_engine::ti::paint(
+                        bloxstudio_engine::ti::paint(
                             painter,
                             box_r.shrink(2.0),
                             "check",
-                            studbench_engine::theme::text_on(studbench_engine::theme::accent()),
+                            bloxstudio_engine::theme::text_on(bloxstudio_engine::theme::accent()),
                         );
                     }
                     if clicked_val {
@@ -4951,7 +4951,7 @@ impl Editor {
                 Variant::BrickColor(bc) => {
                     let mut label_r = val_r;
                     if val_r.width() > 24.0 {
-                        let rgb = studbench_render::scene::brick_rgb(*bc);
+                        let rgb = bloxstudio_render::scene::brick_rgb(*bc);
                         let sw = Rect::from_min_size(
                             Pos2::new(val_r.min.x, val_r.center().y - 6.0),
                             Vec2::splat(12.0),
@@ -5107,8 +5107,8 @@ impl Editor {
         let mut save_btn_rect = None;
 
         let frame = egui::Frame::popup(&ctx.global_style())
-            .fill(studbench_engine::theme::panel())
-            .stroke(Stroke::new(1.0, studbench_engine::theme::divider()))
+            .fill(bloxstudio_engine::theme::panel())
+            .stroke(Stroke::new(1.0, bloxstudio_engine::theme::divider()))
             .corner_radius(6.0)
             .inner_margin(egui::Margin::same(10))
             .shadow(egui::Shadow {
@@ -5143,9 +5143,9 @@ impl Editor {
                                 .on_hover_cursor(egui::CursorIcon::PointingHand)
                                 .on_hover_text("Close");
                             if cresp.hovered() {
-                                ui.painter().rect_filled(cr, 3.0, studbench_engine::theme::hover_bg());
+                                ui.painter().rect_filled(cr, 3.0, bloxstudio_engine::theme::hover_bg());
                             }
-                            studbench_engine::ti::paint(
+                            bloxstudio_engine::ti::paint(
                                 ui.painter(),
                                 Rect::from_center_size(cr.center(), Vec2::splat(12.0)),
                                 "x",
@@ -5216,7 +5216,7 @@ impl Editor {
                             ui.label(
                                 egui::RichText::new(msg)
                                     .size(11.5)
-                                    .color(studbench_engine::theme::error()),
+                                    .color(bloxstudio_engine::theme::error()),
                             );
                         }
                     }
@@ -5431,9 +5431,9 @@ impl Editor {
                         let aspect = self.game.viewport_rect.width().max(1.0)
                             / self.game.viewport_rect.height().max(1.0);
                         let vrad = if name == "DiagonalFieldOfView" {
-                            studbench_render::camera::vertical_rad_from_diagonal_deg(deg, aspect)
+                            bloxstudio_render::camera::vertical_rad_from_diagonal_deg(deg, aspect)
                         } else {
-                            studbench_render::camera::vertical_rad_from_max_axis_deg(deg, aspect)
+                            bloxstudio_render::camera::vertical_rad_from_max_axis_deg(deg, aspect)
                         };
                         let fov = (vrad * (180.0 / std::f32::consts::PI)).clamp(1.0, 120.0);
                         let changes: Vec<_> = sel
@@ -5476,7 +5476,7 @@ impl Editor {
                 }
                 // A part's BrickColor sets its Color (the colour it is drawn with).
                 Edit::Prop(name, Variant::BrickColor(b)) if name == "BrickColor" && self.game.doc.class_of(first).is_some_and(|c| doc::is_a(&c, "BasePart")) => {
-                    let rgb = studbench_render::scene::brick_rgb(b);
+                    let rgb = bloxstudio_render::scene::brick_rgb(b);
                     let changes = sel
                         .iter()
                         .copied()
@@ -5632,7 +5632,7 @@ impl Editor {
                     if matches!(name.as_str(), "Axis" | "SecondaryAxis" | "WorldAxis" | "WorldSecondaryAxis")
                         && self.game.doc.class_of(first).is_some_and(|c| doc::is_a(&c, "Attachment")) =>
                 {
-                    let v = studbench_core::math::v3(v);
+                    let v = bloxstudio_core::math::v3(v);
                     let changes: Vec<_> = sel
                         .iter()
                         .filter_map(|&r| self.attachment_axis_change(r, &name, v))
@@ -5668,12 +5668,12 @@ impl Editor {
                             let val = match (&v, self.game.doc.class_of(*r)) {
                                 // Same bounds as the Camera.FieldOfView Luau setter.
                                 (Variant::Float32(f), Some(c)) if c == "Camera" && name == "FieldOfView" => {
-                                    Variant::Float32(studbench_render::camera::sanitize_fov_deg(*f))
+                                    Variant::Float32(bloxstudio_render::camera::sanitize_fov_deg(*f))
                                 }
-                                (Variant::Float32(f), Some(c)) => studbench_core::mech::setter_clamp(&c, &name, *f)
+                                (Variant::Float32(f), Some(c)) => bloxstudio_core::mech::setter_clamp(&c, &name, *f)
                                     .map(Variant::Float32)
                                     .unwrap_or_else(|| v.clone()),
-                                (Variant::Int32(i), Some(c)) => studbench_core::mech::setter_clamp_i32(&c, &name, *i)
+                                (Variant::Int32(i), Some(c)) => bloxstudio_core::mech::setter_clamp_i32(&c, &name, *i)
                                     .map(Variant::Int32)
                                     .unwrap_or_else(|| v.clone()),
                                 _ => v.clone(),
@@ -5707,7 +5707,7 @@ impl Editor {
                                 let Variant::Vector3(nv) = self.prop_value(r, &c, &name).and_then(|old| sub.apply(&old))? else {
                                     return None;
                                 };
-                                self.attachment_axis_change(r, &name, studbench_core::math::v3(nv))
+                                self.attachment_axis_change(r, &name, bloxstudio_core::math::v3(nv))
                             })
                             .collect();
                         if !changes.is_empty() {
@@ -5816,7 +5816,7 @@ impl Editor {
                 if !self.game.doc.class_of(*r).is_some_and(|c| doc::is_a(&c, "Tool")) {
                     return None;
                 }
-                let weld = studbench_engine::tool_grip::right_grip_of(&self.game.doc, *r)?;
+                let weld = bloxstudio_engine::tool_grip::right_grip_of(&self.game.doc, *r)?;
                 Some((weld, ustr("C1"), Variant::CFrame(*cf)))
             })
             .collect();
@@ -5826,7 +5826,7 @@ impl Editor {
                 .iter()
                 .filter_map(|(r, name, _)| {
                     let c = self.game.doc.class_of(*r)?;
-                    if studbench_engine::runtime::joint_pose_property(c.as_str(), name.as_str()) {
+                    if bloxstudio_engine::runtime::joint_pose_property(c.as_str(), name.as_str()) {
                         let old = self.prop_value(*r, &c, name.as_str());
                         Some((*r, name.as_str().to_string(), old))
                     } else {
@@ -5848,7 +5848,7 @@ impl Editor {
         }
         let mut pose_changes: Vec<(Ref, rbx_dom_weak::Ustr, Variant)> = Vec::new();
         for (r, name, old) in joint_edits {
-            for (part, xf) in studbench_engine::runtime::joint_property_moves(&self.game.doc, r, &name, old.as_ref()) {
+            for (part, xf) in bloxstudio_engine::runtime::joint_property_moves(&self.game.doc, r, &name, old.as_ref()) {
                 let cf = Variant::CFrame(xf.to_cframe());
                 if let Some(slot) = pose_changes.iter_mut().find(|(p, _, _)| *p == part) {
                     slot.2 = cf;
@@ -5943,7 +5943,7 @@ impl Editor {
                 // WorldCFrame is the parent part's frame (with the Bones above
                 // it) × the stored local CFrame; write the local part without
                 // world-origin cancellation.
-                let parent = studbench_core::attachment::parent(&self.game.doc, r, true)
+                let parent = bloxstudio_core::attachment::parent(&self.game.doc, r, true)
                     .unwrap_or(Xform { pos: Vec3::ZERO, rot: Mat3::IDENTITY });
                 let local = parent.to_local(&new);
                 vec![(r, ustr("CFrame"), cf(&local))]
@@ -5994,7 +5994,7 @@ impl Editor {
 
     /// The `CFrame` change that sets `Attachment.Axis` / `SecondaryAxis` (or
     /// their World versions), the same rule as the Lua runtime's setter
-    /// (crates/studbench-engine/src/runtime.rs): Axis becomes the X axis and
+    /// (crates/bloxstudio-engine/src/runtime.rs): Axis becomes the X axis and
     /// the old Y is made perpendicular to it (Z = X × Y); SecondaryAxis
     /// keeps X and takes Y perpendicular to it. A zero vector changes
     /// nothing.
@@ -6004,7 +6004,7 @@ impl Editor {
             return None;
         }
         let local_cf = cf_of(doc.prop(r, "CFrame")).unwrap_or(Xform { pos: Vec3::ZERO, rot: Mat3::IDENTITY });
-        let parent = studbench_core::attachment::parent(doc, r, true)
+        let parent = bloxstudio_core::attachment::parent(doc, r, true)
             .unwrap_or(Xform { pos: Vec3::ZERO, rot: Mat3::IDENTITY });
         let v = if name.starts_with("World") { parent.rot.transpose() * v } else { v };
         let rot = attachment_rot_after_axis(local_cf.rot, v, name.ends_with("SecondaryAxis"));
@@ -6397,7 +6397,7 @@ fn typed_empty(class: &str, prop: &str) -> Option<Variant> {
         }
     }
     // Fall back to the Studio API dump when rbx_reflection_database predates the property
-    let api = studbench_core::api::get()?;
+    let api = bloxstudio_core::api::get()?;
     let mut cur = Some(class);
     while let Some(c) = cur {
         let k = api.classes.get(c)?;
@@ -6479,7 +6479,7 @@ fn enum_type_of(class: &str, prop: &str) -> Option<String> {
             return Some(e);
         }
     }
-    let api = studbench_core::api::get()?;
+    let api = bloxstudio_core::api::get()?;
     let mut cur = Some(class);
     while let Some(c) = cur {
         let cls = api.classes.get(c)?;
@@ -6503,7 +6503,7 @@ fn enum_items_for(ty: &str) -> Vec<(String, u32)> {
         v.sort_by_key(|(_, n)| *n);
         return v;
     }
-    if let Some(items) = studbench_core::api::get().and_then(|api| api.enums.get(ty)) {
+    if let Some(items) = bloxstudio_core::api::get().and_then(|api| api.enums.get(ty)) {
         let mut v = items.clone();
         v.sort_by_key(|(_, n)| *n);
         return v;
@@ -6520,7 +6520,7 @@ fn parse_attribute_value(old: &Variant, raw: &str) -> Option<Variant> {
             "false" | "0" | "no" => Some(Variant::Bool(false)),
             _ => None,
         },
-        Variant::Vector3(_) => parse_v3(t).map(|v| Variant::Vector3(studbench_core::math::rv3(v))),
+        Variant::Vector3(_) => parse_v3(t).map(|v| Variant::Vector3(bloxstudio_core::math::rv3(v))),
         Variant::Color3(_) => {
             let n = parse_nums(t, 3)?;
             Some(Variant::Color3(Color3::new(
@@ -6832,17 +6832,17 @@ fn collision_fidelity_prop_changes(
                 _ => None,
             })
             .unwrap_or(Vec3::ONE);
-        let cfg = if fid == studbench_physics::physics_mesh::FIDELITY_BOX {
-            Some(studbench_physics::physics_mesh::build_box_physical_config(size))
+        let cfg = if fid == bloxstudio_physics::physics_mesh::FIDELITY_BOX {
+            Some(bloxstudio_physics::physics_mesh::build_box_physical_config(size))
         } else {
             let mesh_id = doc::content_string(doc.prop(r, "MeshId"))
                 .filter(|s| !s.is_empty())
                 .or_else(|| doc::content_string(doc.prop(r, "MeshContent")).filter(|s| !s.is_empty()));
             mesh_id
                 .as_deref()
-                .and_then(|id| studbench_core::assets::cached_bytes(id, doc_dir))
-                .and_then(|bytes| studbench_core::mesh::parse(&bytes).ok())
-                .map(|m| studbench_physics::physics_mesh::build_physical_config(&m.positions, size, fid))
+                .and_then(|id| bloxstudio_core::assets::cached_bytes(id, doc_dir))
+                .and_then(|bytes| bloxstudio_core::mesh::parse(&bytes).ok())
+                .map(|m| bloxstudio_physics::physics_mesh::build_physical_config(&m.positions, size, fid))
         };
         if let Some(cfg) = cfg {
             for (k, v) in cfg.dom_properties() {
@@ -6859,14 +6859,14 @@ fn mesh_uri(doc: &doc::Document, r: Ref) -> Option<String> {
 
 /// A mesh file and the `InitialSize` of a MeshPart that shows it.
 struct SizedMesh {
-    mesh: studbench_core::mesh::MeshData,
+    mesh: bloxstudio_core::mesh::MeshData,
     size: Vec3,
 }
 
 impl SizedMesh {
     fn parse(bytes: &[u8]) -> Option<Self> {
-        let mesh = studbench_core::mesh::parse(bytes).ok()?;
-        let size = studbench_core::mesh::initial_size(&mesh)?;
+        let mesh = bloxstudio_core::mesh::parse(bytes).ok()?;
+        let size = bloxstudio_core::mesh::initial_size(&mesh)?;
         Some(Self { mesh, size })
     }
 
@@ -6874,7 +6874,7 @@ impl SizedMesh {
     /// had stored collision data, made again here at the same fidelity. A part
     /// without any stays so, as an imported one.
     fn part_changes(&self, doc: &doc::Document, r: Ref, collision: bool) -> Vec<(rbx_dom_weak::Ustr, Variant)> {
-        let size = Variant::Vector3(studbench_core::math::rv3(self.size));
+        let size = Variant::Vector3(bloxstudio_core::math::rv3(self.size));
         let mut changes = vec![(ustr("InitialSize"), size.clone())];
         let Some(inst) = doc.dom.get_by_ref(r) else { return changes };
         if inst.properties.contains_key(&ustr("MeshSize")) {
@@ -6885,7 +6885,7 @@ impl SizedMesh {
             changes.push((ustr("HasSkinnedMesh"), Variant::Bool(skinned)));
         }
         if collision {
-            use studbench_physics::{collision::FIDELITY_DEFAULT, physics_mesh};
+            use bloxstudio_physics::{collision::FIDELITY_DEFAULT, physics_mesh};
             let fidelity = physics_mesh::fidelity(doc, r).unwrap_or(FIDELITY_DEFAULT);
             changes.extend(physics_mesh::build_physical_config(&self.mesh.positions, self.size, fidelity).dom_properties());
         }
@@ -6910,14 +6910,14 @@ fn mesh_id_prop_changes(
     let default = |name: &str| defaults.and_then(|d| d.get(name)).cloned();
     let doc_dir = doc.path.as_deref().and_then(|p| p.parent());
     let mesh = (!uri.is_empty())
-        .then(|| studbench_core::assets::cached_bytes(uri, doc_dir))
+        .then(|| bloxstudio_core::assets::cached_bytes(uri, doc_dir))
         .flatten()
         .and_then(|bytes| SizedMesh::parse(&bytes));
     let (mut changes, mut waiting) = (Vec::new(), Vec::new());
     for &r in targets {
         let Some(inst) = doc.dom.get_by_ref(r).filter(|i| i.class == "MeshPart") else { continue };
         let initial = match inst.properties.get(&ustr("InitialSize")) {
-            Some(Variant::Vector3(v)) => Some(studbench_core::math::v3(*v)).filter(|v| *v != Vec3::ZERO),
+            Some(Variant::Vector3(v)) => Some(bloxstudio_core::math::v3(*v)).filter(|v| *v != Vec3::ZERO),
             _ => None,
         };
         // The same mesh again: only a wrong or missing InitialSize matters.
@@ -6940,7 +6940,7 @@ fn mesh_id_prop_changes(
                 changes.push((r, ustr("MeshSize"), zero));
             }
             // The old data also said the part's fidelity: keep it for the new.
-            if let Some(fidelity) = studbench_physics::physics_mesh::fidelity(doc, r).filter(|_| !stored("CollisionFidelity")) {
+            if let Some(fidelity) = bloxstudio_physics::physics_mesh::fidelity(doc, r).filter(|_| !stored("CollisionFidelity")) {
                 changes.push((r, ustr("CollisionFidelity"), Variant::Enum(Enum::from_u32(fidelity))));
             }
             waiting.push((r, collision));
@@ -6961,9 +6961,9 @@ mod tests {
         let mut harness = crate::app::Harness::test_empty();
         harness.no_plugins = true;
         harness.no_addons = true;
-        let mut app = crate::app::StudbenchApp::new_in(&ctx, None, None, None, harness, false);
+        let mut app = crate::app::BloxStudioApp::new_in(&ctx, None, None, None, harness, false);
         let ed = &mut app.ed;
-        ed.game.doc = studbench_core::doc::Document::new_place();
+        ed.game.doc = bloxstudio_core::doc::Document::new_place();
         let camera = ed.game.doc.ensure_current_camera().unwrap();
         ed.game.doc.selection = vec![camera];
         let before = ed.game.cam.pos;
@@ -7081,7 +7081,7 @@ mod tests {
         let old = Variant::UDim2(UDim2::new(UDim::new(0.0, 0), UDim::new(0.0, 0)));
         let Some(Variant::UDim2(u)) = super::parse_like(&old, "{0.5, 10},{1, -20}") else { panic!() };
         assert_eq!((u.x.scale, u.x.offset, u.y.scale, u.y.offset), (0.5, 10, 1.0, -20));
-        assert_eq!(super::value_text(&studbench_core::doc::Document::new_place(), &Variant::UDim2(u)), "{0.5, 10},{1, -20}");
+        assert_eq!(super::value_text(&bloxstudio_core::doc::Document::new_place(), &Variant::UDim2(u)), "{0.5, 10},{1, -20}");
         let Some(Variant::UDim2(u)) = super::parse_like(&old, "{0.5, 10}, {1, -20}") else { panic!() };
         assert_eq!((u.x.scale, u.x.offset, u.y.scale, u.y.offset), (0.5, 10, 1.0, -20));
         let Some(Variant::UDim2(u)) = super::parse_like(&old, "0.25,0,0.75,4") else { panic!() };
@@ -7119,7 +7119,7 @@ mod tests {
             Color3, ColorSequence, ColorSequenceKeypoint, Font as RbxFont, FontStyle, FontWeight, NumberRange,
             NumberSequence, NumberSequenceKeypoint, Rect as RbxRect, UDim, UDim2, Variant, Vector2,
         };
-        let doc = studbench_core::doc::Document::new_place();
+        let doc = bloxstudio_core::doc::Document::new_place();
 
         // Rect 
         let r_old = Variant::Rect(RbxRect::new(Vector2::new(0.0, 0.0), Vector2::new(0.0, 0.0)));
@@ -7378,7 +7378,7 @@ mod tests {
     #[test]
     fn expected_ref_class_reads_api_dump() {
         assert_eq!(super::expected_ref_class("Part", "Parent"), "Instance");
-        if studbench_core::api::get().is_some() {
+        if bloxstudio_core::api::get().is_some() {
             assert_eq!(super::expected_ref_class("WeldConstraint", "Part0"), "BasePart");
             assert_eq!(super::expected_ref_class("Beam", "Attachment0"), "Attachment");
             assert_eq!(super::expected_ref_class("Model", "PrimaryPart"), "BasePart");
@@ -7388,7 +7388,7 @@ mod tests {
     #[test]
     fn ref_value_accepts_checks_class_and_parent_cycles() {
         use rbx_dom_weak::InstanceBuilder;
-        let mut doc = studbench_core::doc::Document::new_place();
+        let mut doc = bloxstudio_core::doc::Document::new_place();
         let ws = doc.workspace().unwrap();
         let part = doc.dom.insert(ws, InstanceBuilder::new("Part").with_name("P"));
         let att = doc.dom.insert(part, InstanceBuilder::new("Attachment").with_name("A"));
@@ -7410,16 +7410,16 @@ mod tests {
     fn collision_fidelity_updates_physical_config_data() {
         use rbx_dom_weak::types::{Enum, Variant, Vector3};
         use rbx_dom_weak::InstanceBuilder;
-        use studbench_physics::physics_mesh::{
+        use bloxstudio_physics::physics_mesh::{
             self, Geometry, FIDELITY_BOX, FIDELITY_DEFAULT, FIDELITY_HULL, FIDELITY_PRECISE,
         };
 
-        let mut doc = studbench_core::doc::Document::new_place();
+        let mut doc = bloxstudio_core::doc::Document::new_place();
         let ws = doc.workspace().unwrap();
         let mesh_id = "rbxtemp://test-prop-fidelity-lprism";
-        studbench_core::assets::register_generated(
+        bloxstudio_core::assets::register_generated(
             mesh_id,
-            studbench_physics::collision::l_prism_obj().into_bytes(),
+            bloxstudio_physics::collision::l_prism_obj().into_bytes(),
         );
         let mp = doc.dom.insert(
             ws,
@@ -7468,18 +7468,18 @@ mod tests {
     }
 
     /// An editor on a new place, and a MeshPart fresh from Insert Object.
-    fn editor_with_mesh_part(ctx: &egui::Context) -> (crate::app::StudbenchApp, super::Ref) {
+    fn editor_with_mesh_part(ctx: &egui::Context) -> (crate::app::BloxStudioApp, super::Ref) {
         let mut harness = crate::app::Harness::test_empty();
         harness.no_plugins = true;
         harness.no_addons = true;
-        let mut app = crate::app::StudbenchApp::new_in(ctx, None, None, None, harness, false);
-        app.ed.game.doc = studbench_core::doc::Document::new_place();
+        let mut app = crate::app::BloxStudioApp::new_in(ctx, None, None, None, harness, false);
+        app.ed.game.doc = bloxstudio_core::doc::Document::new_place();
         let ws = app.ed.game.doc.workspace().unwrap();
         let part = app.ed.game.doc.insert(ws, rbx_dom_weak::InstanceBuilder::new("MeshPart").with_name("Typed"));
         (app, part)
     }
 
-    fn type_mesh_id(app: &mut crate::app::StudbenchApp, part: super::Ref, id: &str) {
+    fn type_mesh_id(app: &mut crate::app::BloxStudioApp, part: super::Ref, id: &str) {
         use rbx_dom_weak::types::ContentId;
         app.ed.apply_prop_edits(
             &[part],
@@ -7488,7 +7488,7 @@ mod tests {
         );
     }
 
-    fn own(app: &crate::app::StudbenchApp, r: super::Ref, prop: &str) -> Option<super::Variant> {
+    fn own(app: &crate::app::BloxStudioApp, r: super::Ref, prop: &str) -> Option<super::Variant> {
         app.ed.game.doc.dom.get_by_ref(r).unwrap().properties.get(&rbx_dom_weak::ustr(prop)).cloned()
     }
 
@@ -7496,9 +7496,9 @@ mod tests {
     fn mesh_id_sets_the_meshs_size_in_one_step_and_in_the_saved_file() {
         use rbx_dom_weak::types::Variant;
         let id = "rbxtemp://test-mesh-id-known";
-        studbench_core::assets::register_generated(id, studbench_physics::collision::l_prism_obj().into_bytes());
-        let extent = studbench_core::assets::mesh_extent(id).unwrap();
-        let extent = Some(Variant::Vector3(studbench_core::math::rv3(extent)));
+        bloxstudio_core::assets::register_generated(id, bloxstudio_physics::collision::l_prism_obj().into_bytes());
+        let extent = bloxstudio_core::assets::mesh_extent(id).unwrap();
+        let extent = Some(Variant::Vector3(bloxstudio_core::math::rv3(extent)));
         let ctx = egui::Context::default();
         let (mut app, part) = editor_with_mesh_part(&ctx);
         let (size, steps) = (app.ed.game.doc.prop(part, "Size"), app.ed.game.doc.undo_len());
@@ -7509,7 +7509,7 @@ mod tests {
         assert_eq!(app.ed.game.doc.undo_len(), steps + 1);
         for xml in [false, true] {
             let bytes = app.ed.game.doc.encode_all(xml).unwrap();
-            let saved = studbench_core::doc::Document::from_place_bytes(&bytes, "saved".into()).unwrap();
+            let saved = bloxstudio_core::doc::Document::from_place_bytes(&bytes, "saved".into()).unwrap();
             let r = saved.find_named(saved.workspace().unwrap(), "Typed").unwrap();
             let inst = saved.dom.get_by_ref(r).unwrap();
             assert_eq!(inst.properties.get(&rbx_dom_weak::ustr("InitialSize")).cloned(), extent, "xml: {xml}");
@@ -7524,12 +7524,12 @@ mod tests {
     #[test]
     fn mesh_downloaded_after_the_edit_joins_its_undo_step() {
         use rbx_dom_weak::types::{ContentId, Variant, Vector3};
-        use studbench_core::assets::Fetch;
+        use bloxstudio_core::assets::Fetch;
         let ctx = egui::Context::default();
         let (mut app, part) = editor_with_mesh_part(&ctx);
-        let mesh = std::sync::Arc::new(studbench_physics::collision::l_prism_obj().into_bytes());
+        let mesh = std::sync::Arc::new(bloxstudio_physics::collision::l_prism_obj().into_bytes());
         let size = super::SizedMesh::parse(&mesh).unwrap().size;
-        let size = Some(Variant::Vector3(studbench_core::math::rv3(size)));
+        let size = Some(Variant::Vector3(bloxstudio_core::math::rv3(size)));
         let steps = app.ed.game.doc.undo_len();
 
         type_mesh_id(&mut app, part, "rbxassetid://990250201");
@@ -7570,8 +7570,8 @@ mod tests {
     #[test]
     fn new_mesh_id_leaves_nothing_of_the_old_mesh() {
         use rbx_dom_weak::types::{Enum, SharedString, Variant, Vector3};
-        use studbench_core::assets::Fetch;
-        use studbench_physics::physics_mesh::{self, Geometry, FIDELITY_HULL};
+        use bloxstudio_core::assets::Fetch;
+        use bloxstudio_physics::physics_mesh::{self, Geometry, FIDELITY_HULL};
         let ctx = egui::Context::default();
         let (mut app, part) = editor_with_mesh_part(&ctx);
         let doc = &mut app.ed.game.doc;
@@ -7584,8 +7584,8 @@ mod tests {
             doc.set_prop_live(part, name, value);
         }
         for (name, value) in [
-            ("InitialSize", Variant::Vector3(studbench_core::math::rv3(old_size))),
-            ("MeshSize", Variant::Vector3(studbench_core::math::rv3(old_size))),
+            ("InitialSize", Variant::Vector3(bloxstudio_core::math::rv3(old_size))),
+            ("MeshSize", Variant::Vector3(bloxstudio_core::math::rv3(old_size))),
             ("AeroMeshData", Variant::SharedString(SharedString::new(vec![1, 2, 3]))),
             ("VertexCount", Variant::Int32(8)),
         ] {
@@ -7600,7 +7600,7 @@ mod tests {
         assert!(matches!(physics_mesh::of_part(&app.ed.game.doc, part), Some(Geometry::Block)));
         assert_eq!(own(&app, part, "CollisionFidelity"), Some(Variant::Enum(Enum::from_u32(FIDELITY_HULL))));
 
-        let mesh = std::sync::Arc::new(studbench_physics::collision::l_prism_obj().into_bytes());
+        let mesh = std::sync::Arc::new(bloxstudio_physics::collision::l_prism_obj().into_bytes());
         app.ed.props.poll_meshes(&mut app.ed.game.doc, false, |_| Fetch::Ready(mesh.clone()));
         let sized = super::SizedMesh::parse(&mesh).unwrap();
         let new = physics_mesh::build_physical_config(&sized.mesh.positions, sized.size, FIDELITY_HULL);
@@ -7610,7 +7610,7 @@ mod tests {
         assert_ne!(new.data, old.data);
 
         app.ed.game.doc.undo();
-        assert_eq!(own(&app, part, "InitialSize"), Some(Variant::Vector3(studbench_core::math::rv3(old_size))));
+        assert_eq!(own(&app, part, "InitialSize"), Some(Variant::Vector3(bloxstudio_core::math::rv3(old_size))));
         assert_eq!(own(&app, part, "PhysicalConfigData"), Some(Variant::SharedString(SharedString::new(old.data.clone()))));
 
         // The mesh it already has, typed again, changes nothing.
@@ -7623,11 +7623,11 @@ mod tests {
     #[test]
     fn redo_after_undo_before_mesh_download_keeps_pending_metadata() {
         use rbx_dom_weak::types::Variant;
-        use studbench_core::assets::Fetch;
+        use bloxstudio_core::assets::Fetch;
         let ctx = egui::Context::default();
         let (mut app, part) = editor_with_mesh_part(&ctx);
-        let mesh = std::sync::Arc::new(studbench_physics::collision::l_prism_obj().into_bytes());
-        let expected_size = Some(Variant::Vector3(studbench_core::math::rv3(
+        let mesh = std::sync::Arc::new(bloxstudio_physics::collision::l_prism_obj().into_bytes());
+        let expected_size = Some(Variant::Vector3(bloxstudio_core::math::rv3(
             super::SizedMesh::parse(&mesh).unwrap().size,
         )));
 
@@ -7656,7 +7656,7 @@ mod tests {
     #[test]
     fn number_sequence_variant_eq_formatting_and_parsing() {
         use rbx_dom_weak::types::{NumberSequence, NumberSequenceKeypoint, Variant};
-        let doc = studbench_core::doc::Document::new_place();
+        let doc = bloxstudio_core::doc::Document::new_place();
         let seq = |kps: &[(f32, f32, f32)]| {
             Variant::NumberSequence(NumberSequence {
                 keypoints: kps.iter().map(|&(t, v, e)| NumberSequenceKeypoint::new(t, v, e)).collect(),
@@ -7757,10 +7757,10 @@ mod tests {
         assert_eq!(super::row_sel(), egui::Color32::from_rgb(19, 35, 93));
         assert_eq!(super::text(), egui::Color32::from_rgb(188, 190, 200));
         assert_eq!(super::read_only(), egui::Color32::from_rgb(73, 77, 90));
-        assert_eq!(super::band(), studbench_engine::theme::defaults::PANEL_DARK);
-        assert_eq!(super::box_off(), studbench_engine::theme::defaults::PANEL_ALT);
-        assert_eq!(super::dropdown_bg(false), studbench_engine::theme::defaults::PANEL_ALT);
-        assert_eq!(super::dropdown_bg(true), studbench_engine::theme::defaults::ACTIVE_TAB);
+        assert_eq!(super::band(), bloxstudio_engine::theme::defaults::PANEL_DARK);
+        assert_eq!(super::box_off(), bloxstudio_engine::theme::defaults::PANEL_ALT);
+        assert_eq!(super::dropdown_bg(false), bloxstudio_engine::theme::defaults::PANEL_ALT);
+        assert_eq!(super::dropdown_bg(true), bloxstudio_engine::theme::defaults::ACTIVE_TAB);
     }
 
     /// Regression test: tapping a property value cell must keep `platform_output.ime`
@@ -7988,7 +7988,7 @@ mod tests {
     fn folder_icon_tint_resolves_as_editable_color3() {
         assert!(super::has_prop("Folder", "IconTint"));
         assert_eq!(
-            studbench_core::doc::class_default("Folder", "IconTint"),
+            bloxstudio_core::doc::class_default("Folder", "IconTint"),
             Some(rbx_types::Variant::Color3(rbx_types::Color3::new(0., 0., 0.))),
         );
     }
@@ -7998,15 +7998,15 @@ mod tests {
         use glam::Vec3;
         use rbx_dom_weak::InstanceBuilder;
         use rbx_types::Variant;
-        use studbench_core::math::rv3;
+        use bloxstudio_core::math::rv3;
 
         let ctx = egui::Context::default();
         let mut harness = crate::app::Harness::test_empty();
         harness.no_plugins = true;
         harness.no_addons = true;
-        let mut app = crate::app::StudbenchApp::new_in(&ctx, None, None, None, harness, false);
+        let mut app = crate::app::BloxStudioApp::new_in(&ctx, None, None, None, harness, false);
         let ed = &mut app.ed;
-        ed.game.doc = studbench_core::doc::Document::new_place();
+        ed.game.doc = bloxstudio_core::doc::Document::new_place();
         let ws = ed.game.doc.workspace().unwrap();
         let mut parts = Vec::new();
         for i in 0..64 {
@@ -8067,7 +8067,7 @@ mod tests {
         use glam::{Mat3, Vec3};
         use rbx_dom_weak::InstanceBuilder;
         use rbx_types::Variant;
-        use studbench_core::math::{rv3, Xform};
+        use bloxstudio_core::math::{rv3, Xform};
 
         // Non-finite numeric strings must be rejected by parser.
         assert!(super::parse_nums("NaN, 1, 2", 3).is_none());
@@ -8080,9 +8080,9 @@ mod tests {
         let mut harness = crate::app::Harness::test_empty();
         harness.no_plugins = true;
         harness.no_addons = true;
-        let mut app = crate::app::StudbenchApp::new_in(&ctx, None, None, None, harness, false);
+        let mut app = crate::app::BloxStudioApp::new_in(&ctx, None, None, None, harness, false);
         let ed = &mut app.ed;
-        ed.game.doc = studbench_core::doc::Document::new_place();
+        ed.game.doc = bloxstudio_core::doc::Document::new_place();
         let ws = ed.game.doc.workspace().unwrap();
         let orig_rot = Mat3::from_euler(glam::EulerRot::YXZ, 0.5123, 0.2789, -0.4321);
         let orig_xf = Xform { pos: Vec3::new(1.23456, 5.0, -2.5), rot: orig_rot };
@@ -8109,7 +8109,7 @@ mod tests {
             vec![super::Edit::Prop("Size".into(), Variant::Vector3(rv3(Vec3::new(0.0, 3000.0, 0.0001))))],
         );
         let sz = match ed.game.doc.prop(r, "Size") {
-            Some(Variant::Vector3(v)) => studbench_core::math::v3(v),
+            Some(Variant::Vector3(v)) => bloxstudio_core::math::v3(v),
             other => panic!("missing Size: {other:?}"),
         };
         assert_eq!(sz, Vec3::new(0.001, 2048.0, 0.001));
@@ -8122,7 +8122,7 @@ mod tests {
         use glam::{Mat3, Vec3};
         use rbx_dom_weak::InstanceBuilder;
         use rbx_types::Variant;
-        use studbench_core::math::{rv3, Xform};
+        use bloxstudio_core::math::{rv3, Xform};
 
         // Motor6D must expose writable C0 and C1 rows in Properties layout.
         let cats = crate::props_layout::rows("Motor6D", true);
@@ -8151,9 +8151,9 @@ mod tests {
         let mut harness = crate::app::Harness::test_empty();
         harness.no_plugins = true;
         harness.no_addons = true;
-        let mut app = crate::app::StudbenchApp::new_in(&ctx, None, None, None, harness, false);
+        let mut app = crate::app::BloxStudioApp::new_in(&ctx, None, None, None, harness, false);
         let ed = &mut app.ed;
-        ed.game.doc = studbench_core::doc::Document::new_place();
+        ed.game.doc = bloxstudio_core::doc::Document::new_place();
         let ws = ed.game.doc.workspace().unwrap();
 
         let p0_xf = Xform { pos: Vec3::new(10.0, 4.0, 0.0), rot: Mat3::IDENTITY };
@@ -8237,7 +8237,7 @@ mod tests {
     fn typed_empty_and_faces_axes_ray_editors() {
         use glam::{Mat3, Vec3};
         use rbx_dom_weak::types::{Axes, Faces, Ray, Variant, Vector3};
-        use studbench_core::math::Xform;
+        use bloxstudio_core::math::Xform;
 
         // Newer API-dump CFrame / Faces / Axes / Ray / BrickColor properties resolve cleanly.
         assert!(matches!(super::typed_empty("Tool", "Grip"), Some(Variant::CFrame(_))));
@@ -8250,7 +8250,7 @@ mod tests {
 
         // Faces formatting, child order, parse_like & SubEdit.
         let f = Variant::Faces(Faces::all());
-        let doc = studbench_core::doc::Document::new_place();
+        let doc = bloxstudio_core::doc::Document::new_place();
         assert_eq!(super::value_text(&doc, &f), "Right, Top, Back, Left, Bottom, Front");
         assert_eq!(
             super::FACE_CHILD_ITEMS.iter().map(|(l, _)| *l).collect::<Vec<_>>(),
@@ -8307,15 +8307,15 @@ mod tests {
         use glam::{Mat3, Vec3};
         use rbx_dom_weak::types::{Enum, Variant};
         use rbx_dom_weak::InstanceBuilder;
-        use studbench_core::math::{rv3, Xform};
+        use bloxstudio_core::math::{rv3, Xform};
 
         let ctx = egui::Context::default();
         let mut harness = crate::app::Harness::test_empty();
         harness.no_plugins = true;
         harness.no_addons = true;
-        let mut app = crate::app::StudbenchApp::new_in(&ctx, None, None, None, harness, false);
+        let mut app = crate::app::BloxStudioApp::new_in(&ctx, None, None, None, harness, false);
         let ed = &mut app.ed;
-        ed.game.doc = studbench_core::doc::Document::new_place();
+        ed.game.doc = bloxstudio_core::doc::Document::new_place();
         let ws = ed.game.doc.workspace().unwrap();
         let hand_xf = Xform { pos: Vec3::new(4.0, 5.0, 0.0), rot: Mat3::IDENTITY };
         let char_model = ed.game.doc.insert(ws, InstanceBuilder::new("Model").with_name("Rig"));
@@ -8379,14 +8379,14 @@ mod tests {
         use rbx_dom_weak::types::{ContentId, Variant};
         use rbx_dom_weak::InstanceBuilder;
 
-        let uri = "rbxtemp://studbench/import/68e1a9f3b4c2/spin.png";
+        let uri = "rbxtemp://bloxstudio/import/68e1a9f3b4c2/spin.png";
         let ctx = egui::Context::default();
         let mut harness = crate::app::Harness::test_empty();
         harness.no_plugins = true;
         harness.no_addons = true;
-        let mut app = crate::app::StudbenchApp::new_in(&ctx, None, None, None, harness, false);
+        let mut app = crate::app::BloxStudioApp::new_in(&ctx, None, None, None, harness, false);
         let ed = &mut app.ed;
-        ed.game.doc = studbench_core::doc::Document::new_place();
+        ed.game.doc = bloxstudio_core::doc::Document::new_place();
         let ws = ed.game.doc.workspace().unwrap();
         let decal = ed.game.doc.insert(
             ws,
@@ -8398,7 +8398,7 @@ mod tests {
 
         // Desktop: no inline copy button on asset URI rows.
         {
-            let _desktop = studbench_core::studbench_settings::override_ui_mode_for_thread(Some(false), Some(false));
+            let _desktop = bloxstudio_core::bloxstudio_settings::override_ui_mode_for_thread(Some(false), Some(false));
             ed.ui_rects.clear();
             let mut edits = Vec::new();
             let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
@@ -8414,7 +8414,7 @@ mod tests {
 
         // Mobile: inline copy button appears, copies full URI, and does not enter text edit mode.
         {
-            let _mobile = studbench_core::studbench_settings::override_ui_mode_for_thread(Some(true), Some(true));
+            let _mobile = bloxstudio_core::bloxstudio_settings::override_ui_mode_for_thread(Some(true), Some(true));
             ed.ui_rects.clear();
             let mut edits = Vec::new();
             let mut out0 = ctx.run_ui(egui::RawInput::default(), |ui| {
@@ -8471,16 +8471,16 @@ mod tests {
     fn decal_replace_preserves_variants_twins_and_does_not_retrigger() {
         use rbx_dom_weak::types::{Content, ContentId, Variant};
         use rbx_dom_weak::InstanceBuilder;
-        use studbench_core::assets::{AssetRef, Fetch};
+        use bloxstudio_core::assets::{AssetRef, Fetch};
         use std::sync::Arc;
 
         let ctx = egui::Context::default();
         let mut harness = crate::app::Harness::test_empty();
         harness.no_plugins = true;
         harness.no_addons = true;
-        let mut app = crate::app::StudbenchApp::new_in(&ctx, None, None, None, harness, false);
+        let mut app = crate::app::BloxStudioApp::new_in(&ctx, None, None, None, harness, false);
         let ed = &mut app.ed;
-        ed.game.doc = studbench_core::doc::Document::new_place();
+        ed.game.doc = bloxstudio_core::doc::Document::new_place();
         let ws = ed.game.doc.workspace().unwrap();
         let part = ed.game.doc.insert(ws, InstanceBuilder::new("Part"));
         let decal_cid = ed.game.doc.insert(part, InstanceBuilder::new("Decal").with_name("Legacy"));
@@ -8570,16 +8570,16 @@ mod tests {
     fn decal_replace_stale_edit_delete_and_multisel_guards() {
         use rbx_dom_weak::types::{Content, ContentId, Variant};
         use rbx_dom_weak::InstanceBuilder;
-        use studbench_core::assets::{AssetRef, Fetch};
+        use bloxstudio_core::assets::{AssetRef, Fetch};
         use std::sync::Arc;
 
         let ctx = egui::Context::default();
         let mut harness = crate::app::Harness::test_empty();
         harness.no_plugins = true;
         harness.no_addons = true;
-        let mut app = crate::app::StudbenchApp::new_in(&ctx, None, None, None, harness, false);
+        let mut app = crate::app::BloxStudioApp::new_in(&ctx, None, None, None, harness, false);
         let ed = &mut app.ed;
-        ed.game.doc = studbench_core::doc::Document::new_place();
+        ed.game.doc = bloxstudio_core::doc::Document::new_place();
         let ws = ed.game.doc.workspace().unwrap();
         let part = ed.game.doc.insert(ws, InstanceBuilder::new("Part"));
         let keep_a = ed.game.doc.insert(part, InstanceBuilder::new("Decal").with_name("KeepA"));
@@ -8708,9 +8708,9 @@ mod tests {
         let mut harness = crate::app::Harness::test_empty();
         harness.no_plugins = true;
         harness.no_addons = true;
-        let mut app = crate::app::StudbenchApp::new_in(&ctx, None, None, None, harness, false);
+        let mut app = crate::app::BloxStudioApp::new_in(&ctx, None, None, None, harness, false);
         let ed = &mut app.ed;
-        ed.game.doc = studbench_core::doc::Document::new_place();
+        ed.game.doc = bloxstudio_core::doc::Document::new_place();
         let ws = ed.game.doc.workspace().unwrap();
         let part = ed.game.doc.insert(ws, InstanceBuilder::new("Part").with_name("AttrPart"));
         let part_b = ed.game.doc.insert(ws, InstanceBuilder::new("Part").with_name("AttrPartB"));
@@ -8854,9 +8854,9 @@ mod tests {
         let mut harness = crate::app::Harness::test_empty();
         harness.no_plugins = true;
         harness.no_addons = true;
-        let mut app = crate::app::StudbenchApp::new_in(&ctx, None, None, None, harness, false);
+        let mut app = crate::app::BloxStudioApp::new_in(&ctx, None, None, None, harness, false);
         let ed = &mut app.ed;
-        ed.game.doc = studbench_core::doc::Document::new_place();
+        ed.game.doc = bloxstudio_core::doc::Document::new_place();
         let ws = ed.game.doc.workspace().unwrap();
         let part = ed.game.doc.insert(ws, InstanceBuilder::new("Part").with_name("AttrPartA"));
         let part_b = ed.game.doc.insert(ws, InstanceBuilder::new("Part").with_name("AttrPartB"));
@@ -9033,9 +9033,9 @@ mod tests {
         let mut harness = crate::app::Harness::test_empty();
         harness.no_plugins = true;
         harness.no_addons = true;
-        let mut app = crate::app::StudbenchApp::new_in(&ctx, None, None, None, harness, false);
+        let mut app = crate::app::BloxStudioApp::new_in(&ctx, None, None, None, harness, false);
         let ed = &mut app.ed;
-        ed.game.doc = studbench_core::doc::Document::new_place();
+        ed.game.doc = bloxstudio_core::doc::Document::new_place();
         let ws = ed.game.doc.workspace().unwrap();
         let part = ed.game.doc.insert(ws, InstanceBuilder::new("Part").with_name("BottomAttrPart"));
         ed.game.doc.selection = vec![part];
@@ -9188,9 +9188,9 @@ mod tests {
         let mut harness = crate::app::Harness::test_empty();
         harness.no_plugins = true;
         harness.no_addons = true;
-        let mut app = crate::app::StudbenchApp::new_in(&ctx, None, None, None, harness, false);
+        let mut app = crate::app::BloxStudioApp::new_in(&ctx, None, None, None, harness, false);
         let ed = &mut app.ed;
-        ed.game.doc = studbench_core::doc::Document::new_place();
+        ed.game.doc = bloxstudio_core::doc::Document::new_place();
         let cam = ed.game.doc.ensure_current_camera().expect("CurrentCamera");
         assert_eq!(ed.game.cam.ortho, None);
 
@@ -9256,9 +9256,9 @@ mod tests {
         let mut harness = crate::app::Harness::test_empty();
         harness.no_plugins = true;
         harness.no_addons = true;
-        let mut app = crate::app::StudbenchApp::new_in(&ctx, None, None, None, harness, false);
+        let mut app = crate::app::BloxStudioApp::new_in(&ctx, None, None, None, harness, false);
         let ed = &mut app.ed;
-        ed.game.doc = studbench_core::doc::Document::new_place();
+        ed.game.doc = bloxstudio_core::doc::Document::new_place();
         let ws = ed.game.doc.workspace().unwrap();
         let part_empty = ed.game.doc.insert(ws, InstanceBuilder::new("Part").with_name("NoAttrs"));
         let mut attrs_b = Attributes::new();
@@ -9319,7 +9319,7 @@ mod tests {
 
     #[test]
     fn touch_property_menu_and_handles_stay_above_landscape_keyboard() {
-        let _mode = studbench_core::studbench_settings::override_ui_mode_for_thread(Some(false), Some(true));
+        let _mode = bloxstudio_core::bloxstudio_settings::override_ui_mode_for_thread(Some(false), Some(true));
         let ctx = egui::Context::default();
         let mut props = super::PropertiesState::default();
         let cell = egui::Rect::from_min_size(egui::pos2(180.0, 240.0), egui::vec2(120.0, 24.0));
@@ -9354,7 +9354,7 @@ mod tests {
                     crate::touch_text_menu::TOUCH_TEXT_MENU_RECT_KEY,
                 ))).expect("selected property needs clipboard actions");
                 assert!(menu.top() >= 0.0 && menu.bottom() < caret.top());
-                for suffix in ["studbench_sel_handle_start", "studbench_sel_handle_end"] {
+                for suffix in ["bloxstudio_sel_handle_start", "bloxstudio_sel_handle_end"] {
                     let layer = egui::LayerId::new(egui::Order::Foreground, id.with(suffix));
                     assert_eq!(ctx.layer_transform_to_global(layer).unwrap_or_default().translation.y, 0.0);
                 }
@@ -9368,14 +9368,14 @@ mod tests {
         use rbx_dom_weak::InstanceBuilder;
 
         // Touch device running PC layout (mobile_ui = false, touch_device = true).
-        let _pc_on_touch = studbench_core::studbench_settings::override_ui_mode_for_thread(Some(false), Some(true));
+        let _pc_on_touch = bloxstudio_core::bloxstudio_settings::override_ui_mode_for_thread(Some(false), Some(true));
         let ctx = egui::Context::default();
         let mut harness = crate::app::Harness::test_empty();
         harness.no_plugins = true;
         harness.no_addons = true;
-        let mut app = crate::app::StudbenchApp::new_in(&ctx, None, None, None, harness, false);
+        let mut app = crate::app::BloxStudioApp::new_in(&ctx, None, None, None, harness, false);
         let ed = &mut app.ed;
-        ed.game.doc = studbench_core::doc::Document::new_place();
+        ed.game.doc = bloxstudio_core::doc::Document::new_place();
         let ws = ed.game.doc.workspace().unwrap();
         let part = ed.game.doc.insert(ws, InstanceBuilder::new("Part").with_name("TaggedPart"));
         ed.game.doc.selection = vec![part];
@@ -9486,9 +9486,9 @@ mod tests {
         let mut harness = crate::app::Harness::test_empty();
         harness.no_plugins = true;
         harness.no_addons = true;
-        let mut app = crate::app::StudbenchApp::new_in(&ctx, None, None, None, harness, false);
+        let mut app = crate::app::BloxStudioApp::new_in(&ctx, None, None, None, harness, false);
         let ed = &mut app.ed;
-        ed.game.doc = studbench_core::doc::Document::new_place();
+        ed.game.doc = bloxstudio_core::doc::Document::new_place();
         let ws = ed.game.doc.workspace().unwrap();
         let terrain = ed
             .game

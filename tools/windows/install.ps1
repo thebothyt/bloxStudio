@@ -4,7 +4,7 @@ param(
     [switch]$Uninstall,
     [switch]$Interactive,
     [switch]$NoShortcut,
-    [string]$Prefix = (Join-Path $env:LOCALAPPDATA 'Programs\studbench'),
+    [string]$Prefix = (Join-Path $env:LOCALAPPDATA 'Programs\bloxstudio'),
     [string]$ProgramsDirectory = [Environment]::GetFolderPath('Programs')
 )
 $ErrorActionPreference = 'Stop'
@@ -13,7 +13,7 @@ if ($Interactive -and !$Uninstall) {
     Add-Type -AssemblyName System.Drawing
     [System.Windows.Forms.Application]::EnableVisualStyles()
     $form = New-Object System.Windows.Forms.Form
-    $form.Text = 'Install studbench'
+    $form.Text = 'Install bloxstudio'
     $form.ClientSize = New-Object System.Drawing.Size(560, 230)
     $form.StartPosition = 'CenterScreen'
     $form.FormBorderStyle = 'FixedDialog'
@@ -22,7 +22,7 @@ if ($Interactive -and !$Uninstall) {
     $form.AutoScaleMode = 'Font'
 
     $heading = New-Object System.Windows.Forms.Label
-    $heading.Text = 'Choose where to install studbench for your account.'
+    $heading.Text = 'Choose where to install bloxstudio for your account.'
     $heading.SetBounds(20, 20, 520, 25)
     $label = New-Object System.Windows.Forms.Label
     $label.Text = 'Installation folder'
@@ -35,7 +35,7 @@ if ($Interactive -and !$Uninstall) {
     $browse.SetBounds(450, 78, 90, 28)
     $browse.Add_Click({
         $picker = New-Object System.Windows.Forms.FolderBrowserDialog
-        $picker.Description = 'Choose the studbench installation folder'
+        $picker.Description = 'Choose the bloxstudio installation folder'
         $picker.SelectedPath = $folder.Text
         try {
             if ($picker.ShowDialog($form) -eq 'OK') { $folder.Text = $picker.SelectedPath }
@@ -50,7 +50,7 @@ if ($Interactive -and !$Uninstall) {
     $install.SetBounds(340, 180, 95, 30)
     $install.Add_Click({
         if ($folder.Text -notmatch '^(?:[A-Za-z]:[\\/]|\\\\[^\\]+\\[^\\]+)') {
-            [void][System.Windows.Forms.MessageBox]::Show($form, 'Choose an absolute installation path.', 'Install studbench')
+            [void][System.Windows.Forms.MessageBox]::Show($form, 'Choose an absolute installation path.', 'Install bloxstudio')
             return
         }
         $form.DialogResult = 'OK'
@@ -73,15 +73,15 @@ if ($Interactive -and !$Uninstall) {
 trap {
     if ($Interactive) {
         [void][System.Windows.Forms.MessageBox]::Show(
-            "Installation failed: $($_.Exception.Message)`nClose studbench before upgrading and choose a writable folder.",
-            'Install studbench', 'OK', 'Error')
+            "Installation failed: $($_.Exception.Message)`nClose bloxstudio before upgrading and choose a writable folder.",
+            'Install bloxstudio', 'OK', 'Error')
     }
     break
 }
 $Prefix = [IO.Path]::GetFullPath($Prefix)
-$shortcutPath = Join-Path $ProgramsDirectory 'studbench.lnk'
-$files = @('studbench.exe', 'api-dump.json', 'LICENSE', 'README.md', 'install.ps1', 'uninstall.cmd')
-$exe = Join-Path $Prefix 'studbench.exe'
+$shortcutPath = Join-Path $ProgramsDirectory 'bloxstudio.lnk'
+$files = @('bloxstudio.exe', 'api-dump.json', 'LICENSE', 'README.md', 'install.ps1', 'uninstall.cmd')
+$exe = Join-Path $Prefix 'bloxstudio.exe'
 # Fail before copying if the installed executable is still running.
 if (Test-Path $exe) {
     $stream = [IO.File]::Open($exe, 'Open', 'ReadWrite', 'None')
@@ -103,7 +103,7 @@ if ($Uninstall) {
     if ((Test-Path $Prefix) -and @(Get-ChildItem -LiteralPath $Prefix -Force).Count -eq 0) {
         Remove-Item -LiteralPath $Prefix
     }
-    Write-Host 'studbench uninstalled. Projects, settings and downloaded content were preserved.'
+    Write-Host 'bloxstudio uninstalled. Projects, settings and downloaded content were preserved.'
     return
 }
 foreach ($file in $files) {
@@ -134,19 +134,19 @@ if (!$NoShortcut) {
     $shortcut.TargetPath = $exe
     $shortcut.WorkingDirectory = $Prefix
     $shortcut.IconLocation = "$exe,0"
-    $shortcut.Description = 'studbench'
+    $shortcut.Description = 'bloxstudio'
     $shortcut.Save()
 }
-$message = "studbench installed to $Prefix."
+$message = "bloxstudio installed to $Prefix."
 if (!$NoShortcut) { $message += ' Launch it from the Start menu.' }
 $system32 = Join-Path $env:SystemRoot 'System32'
 $missingVc = @('vcruntime140.dll', 'vcruntime140_1.dll', 'msvcp140.dll') | Where-Object {
     !(Test-Path -LiteralPath (Join-Path $system32 $_))
 }
 if ($missingVc.Count -gt 0) {
-    $message += "`n`nNote: Missing Microsoft Visual C++ Runtime ($($missingVc -join ', ')). If studbench fails to start, install the Visual C++ 2015-2022 Redistributable (x64): https://aka.ms/vs/17/release/vc_redist.x64.exe"
+    $message += "`n`nNote: Missing Microsoft Visual C++ Runtime ($($missingVc -join ', ')). If bloxstudio fails to start, install the Visual C++ 2015-2022 Redistributable (x64): https://aka.ms/vs/17/release/vc_redist.x64.exe"
 }
 Write-Host $message
 if ($Interactive) {
-    [void][System.Windows.Forms.MessageBox]::Show($message, 'studbench installed', 'OK', 'Information')
+    [void][System.Windows.Forms.MessageBox]::Show($message, 'bloxstudio installed', 'OK', 'Information')
 }

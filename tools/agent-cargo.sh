@@ -4,13 +4,13 @@
 # Prevents parallel agent sessions from oversubscribing CPU cores, thrashing
 # RAM/zram, and piling up behind Cargo's build-directory file lock.
 #
-#   ./tools/agent-cargo.sh build --profile agent --locked --bin studbench
-#   ./tools/agent-cargo.sh test -p studbench-engine --lib my_filter
+#   ./tools/agent-cargo.sh build --profile agent --locked --bin bloxstudio
+#   ./tools/agent-cargo.sh test -p bloxstudio-engine --lib my_filter
 #
 # Env overrides:
-#   STUDBENCH_AGENT_JOBS=6           # jobs per non-release slot (default: 6)
-#   STUDBENCH_AGENT_RELEASE_JOBS=10  # jobs for serialized --release build (default: 10)
-#   STUDBENCH_AGENT_SLOTS=2          # max concurrent non-release cargo builds (default: 2)
+#   BLOXSTUDIO_AGENT_JOBS=6           # jobs per non-release slot (default: 6)
+#   BLOXSTUDIO_AGENT_RELEASE_JOBS=10  # jobs for serialized --release build (default: 10)
+#   BLOXSTUDIO_AGENT_SLOTS=2          # max concurrent non-release cargo builds (default: 2)
 set -euo pipefail
 
 if [ "$#" -eq 0 ]; then
@@ -20,11 +20,11 @@ fi
 
 # Never allow agents to place multi-GB Cargo target dirs inside RAM-backed /tmp.
 if [[ "${CARGO_TARGET_DIR:-}" == /tmp* ]]; then
-    echo "Refusing CARGO_TARGET_DIR=${CARGO_TARGET_DIR}: /tmp is RAM-backed tmpfs. Use app/target or ~/.cache/studbench-targets/." >&2
+    echo "Refusing CARGO_TARGET_DIR=${CARGO_TARGET_DIR}: /tmp is RAM-backed tmpfs. Use app/target or ~/.cache/bloxstudio-targets/." >&2
     exit 2
 fi
 
-LOCK_DIR="${XDG_RUNTIME_DIR:-/tmp}/studbench-cargo-slots"
+LOCK_DIR="${XDG_RUNTIME_DIR:-/tmp}/bloxstudio-cargo-slots"
 mkdir -p "$LOCK_DIR"
 
 IS_RELEASE=0
@@ -54,14 +54,14 @@ run_cargo() {
 }
 
 if [ "$IS_RELEASE" = 1 ]; then
-    REL_JOBS="${STUDBENCH_AGENT_RELEASE_JOBS:-10}"
+    REL_JOBS="${BLOXSTUDIO_AGENT_RELEASE_JOBS:-10}"
     exec 9>"$LOCK_DIR/release.lock"
     flock 9
     run_cargo "$REL_JOBS" "$@"
 fi
 
-SLOTS="${STUDBENCH_AGENT_SLOTS:-2}"
-JOBS="${STUDBENCH_AGENT_JOBS:-6}"
+SLOTS="${BLOXSTUDIO_AGENT_SLOTS:-2}"
+JOBS="${BLOXSTUDIO_AGENT_JOBS:-6}"
 
 # Try to acquire a free slot without blocking; otherwise block on slot 0.
 for (( i = 0; i < SLOTS; i++ )); do

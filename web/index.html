@@ -7,29 +7,29 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Studbench" />
-  <title>Studbench Web</title>
-  <link data-trunk rel="icon" href="../assets/icons/studbench-256.png" />
+  <meta name="apple-mobile-web-app-title" content="BloxStudio" />
+  <title>BloxStudio Web</title>
+  <link data-trunk rel="icon" href="../assets/icons/bloxstudio-256.png" />
   <link data-trunk rel="copy-file" href="apple-touch-icon.png" />
   <link data-trunk rel="copy-file" href="manifest.webmanifest" />
   <link data-trunk rel="copy-file" href="offline-worker.js" />
   <link data-trunk rel="inline" type="js" href="offline.js" />
-  <link data-trunk rel="copy-file" href="../assets/icons/studbench-512.png" />
+  <link data-trunk rel="copy-file" href="../assets/icons/bloxstudio-512.png" />
   <link data-trunk rel="copy-file" href="android-og.png" />
   <link data-trunk rel="inline" type="js" href="script-editor.js" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="manifest" href="./manifest.webmanifest" />
-  <link data-trunk rel="rust" href="../crates/studbench-web/Cargo.toml" data-bin="studbench-web" data-cargo-profile-release="release-web" data-wasm-opt="3" data-wasm-opt-params="--enable-simd --enable-bulk-memory --enable-sign-ext --enable-nontrapping-float-to-int --enable-exception-handling --enable-reference-types --enable-multivalue --enable-mutable-globals" />
+  <link data-trunk rel="rust" href="../crates/bloxstudio-web/Cargo.toml" data-bin="bloxstudio-web" data-cargo-profile-release="release-web" data-wasm-opt="3" data-wasm-opt-params="--enable-simd --enable-bulk-memory --enable-sign-ext --enable-nontrapping-float-to-int --enable-exception-handling --enable-reference-types --enable-multivalue --enable-mutable-globals" />
   <script>
-    // Cache #studbench_canvas CSS dimensions via ResizeObserver so Rust's
+    // Cache #bloxstudio_canvas CSS dimensions via ResizeObserver so Rust's
     // raw_input_hook never forces a synchronous getBoundingClientRect() reflow
     // on every frame. Also keep mobile browsers pinned to scroll (0, 0) and
-    // force #studbench_canvas to match the true full viewport height so iOS
+    // force #bloxstudio_canvas to match the true full viewport height so iOS
     // Safari rotation / keyboard / toolbar transitions never leave a stale
     // #19191b dark bar exposed at the bottom.
     window.__rswCanvasCss = [0, 0];
     window.addEventListener("DOMContentLoaded", () => {
-      let cv = document.getElementById("studbench_canvas");
+      let cv = document.getElementById("bloxstudio_canvas");
       if (!cv) return;
       // Harden eframe's hidden text_agent <input> on mobile browsers so iOS/Android
       // keyboards do not auto-correct Luau identifiers or mangle punctuation, and
@@ -431,7 +431,7 @@
       let lockDy = 0;
       let justLocked = false;
 
-      const getCanvas = () => document.getElementById("studbench_canvas");
+      const getCanvas = () => document.getElementById("bloxstudio_canvas");
       const applyCursor = () => {
         const cv = getCanvas();
         if (!cv) return;
@@ -524,7 +524,7 @@
       window.addEventListener("keydown", retryOnGesture, { capture: true, passive: true });
     })();
 
-    // Web Audio API backend (crates/studbench-engine/src/audio_web.rs): Roblox
+    // Web Audio API backend (crates/bloxstudio-engine/src/audio_web.rs): Roblox
     // Sounds without effects (OGG/MP3/WAV/FLAC decoded natively by the browser
     // off the main thread, with 3D spatial gain/pan, looping/regions,
     // pause/resume/seek, and SoundGroup mixing), and streams of samples made in
@@ -1061,7 +1061,7 @@
         const mb = wasmMB();
         if (Math.abs(mb - lastWasmMB) >= 16 || why) {
           lastWasmMB = mb;
-          const cv = document.getElementById("studbench_canvas");
+          const cv = document.getElementById("bloxstudio_canvas");
           send("mem", `wasm=${mb}MB glTex=${Math.round(glTexBytes/1048576)}MB glBuf=${Math.round(glBufBytes/1048576)}MB dpr=${window.devicePixelRatio} canvas=${cv ? cv.width+'x'+cv.height : '?'} ${why||''}`);
         }
       };
@@ -1171,7 +1171,7 @@
       const origInfo = console.info.bind(console);
       console.info = (...args) => {
         const s = fmt(args);
-        if (s.includes("GPU:") || s.includes("weak-GPU") || s.includes("reduced") || s.includes("studbench") || s.includes("wgpu") || s.includes("bundle") || s.includes("mobile_ctx") || s.includes("Opened ") || s.includes("Terrain:")) {
+        if (s.includes("GPU:") || s.includes("weak-GPU") || s.includes("reduced") || s.includes("bloxstudio") || s.includes("wgpu") || s.includes("bundle") || s.includes("mobile_ctx") || s.includes("Opened ") || s.includes("Terrain:")) {
           send("info", `wasm=${wasmMB()}MB ${s}`);
         }
         return origInfo(...args);
@@ -1179,7 +1179,7 @@
       window.addEventListener("error", (e) => send("onerror", `${e.message} @ ${e.filename}:${e.lineno}`));
       window.addEventListener("unhandledrejection", (e) => send("rejection", e.reason));
       window.addEventListener("DOMContentLoaded", () => {
-        const cv = document.getElementById("studbench_canvas");
+        const cv = document.getElementById("bloxstudio_canvas");
         if (cv) {
           cv.addEventListener("webglcontextlost", (e) => send("webgl_lost", `canvas=${cv.width}x${cv.height}`), false);
         }
@@ -1303,7 +1303,7 @@
     // hang indefinitely without resolving or rejecting, trapping wgpu's
     // WebGPU-detection probe forever on "Initializing WebGPU / WebGL2...".
     // Resolve requestAdapter() to null on timeout/error so wgpu falls back to
-    // WebGL2 immediately, and reject requestDevice() on timeout so studbench-web
+    // WebGL2 immediately, and reject requestDevice() on timeout so bloxstudio-web
     // retries with WebGL2 on a fresh canvas.
     (() => {
       try {
@@ -1553,7 +1553,7 @@
       };
       const snapshot = () => {
         const mb = bytes => Math.round(bytes / 1048576);
-        const cv = document.getElementById("studbench_canvas");
+        const cv = document.getElementById("bloxstudio_canvas");
         const frameAge = lastFrame ? Math.round(performance.now() - lastFrame) : "?";
         return `lastStage=${lastStage} submits=${submissions} submitAgeMs=${lastSubmit ? Math.round(performance.now() - lastSubmit) : "?"} visibility=${document.visibilityState} frameAgeMs=${frameAge} ` +
           `canvas=${cv ? cv.width + "x" + cv.height : "-"} wasmMB=${wasmMem ? mb(wasmMem.buffer.byteLength) : "?"} ` +
@@ -1928,7 +1928,7 @@
           fault("unhandledrejection", fmtArg(e.reason));
         });
         const attachCanvasWebglListeners = () => {
-          const cv = document.getElementById("studbench_canvas");
+          const cv = document.getElementById("bloxstudio_canvas");
           if (!cv || cv.__rswWebglLogged) return;
           cv.__rswWebglLogged = true;
           addListener(cv, "webglcontextlost", () => {
@@ -2042,7 +2042,7 @@
                     const fps = Math.round((frames * 1000) / elapsed);
                     const avg = Math.round(sumMs / frames);
                     const mx = Math.round(maxMs);
-                    const cv = document.getElementById("studbench_canvas");
+                    const cv = document.getElementById("bloxstudio_canvas");
                     const cvDim = cv ? `${cv.width}x${cv.height}` : "?";
                     const dpr = Number(window.devicePixelRatio || 1).toFixed(2);
                     record("perf", `fps=${fps} avg=${avg}ms max=${mx}ms jank=${jank} canvas=${cvDim} dpr=${dpr}`, false);
@@ -2346,14 +2346,14 @@
             '<p>This browser does not support required WebAssembly features (<code>exnref</code> / <code>simd128</code>).</p>' +
             '<p>Update to <strong>Chrome / Edge 137+</strong>, <strong>Firefox 131+</strong>, or <strong>Safari 18.4+</strong> — or use the native desktop app.</p>';
           let actionsHtml =
-            '<a class="error-btn" href="https://studbench.invalid" target="_blank" rel="noopener">Download Desktop App</a>' +
+            '<a class="error-btn" href="https://bloxstudio.invalid" target="_blank" rel="noopener">Download Desktop App</a>' +
             '<a class="error-btn secondary" href="#" id="rsw_reload_btn">Reload</a>';
 
           if (isIos) {
-            heading = "Update iOS to use Studbench Web";
+            heading = "Update iOS to use BloxStudio Web";
             bodyHtml =
-              '<p>Studbench Web requires <strong>iOS / iPadOS 18.4 or newer</strong> (all browsers on iPhone &amp; iPad use the system Safari engine).</p>' +
-              '<p>Update in <strong>Settings → General → Software Update</strong>, or install the native Studbench iOS app (supports <strong>iOS 15+</strong>).</p>';
+              '<p>BloxStudio Web requires <strong>iOS / iPadOS 18.4 or newer</strong> (all browsers on iPhone &amp; iPad use the system Safari engine).</p>' +
+              '<p>Update in <strong>Settings → General → Software Update</strong>, or install the native BloxStudio iOS app (supports <strong>iOS 15+</strong>).</p>';
             actionsHtml =
               '<a class="error-btn" href="/mobile">Download Native iOS App (iOS 15+)</a>' +
               '<a class="error-btn secondary" href="#" id="rsw_reload_btn">Reload</a>';
@@ -2414,7 +2414,7 @@
 
       const classify = (url) => {
         if (!url) return null;
-        if (/studbench-web-[a-f0-9]+_bg\.wasm(?:$|\?)/i.test(url)) {
+        if (/bloxstudio-web-[a-f0-9]+_bg\.wasm(?:$|\?)/i.test(url)) {
           return { phase: "boot", label: "Downloading WebAssembly engine…", cacheKind: "wasm" };
         }
         if (/studio-boot\.pack\.gz(?:$|\?)/i.test(url)) {
@@ -2438,7 +2438,7 @@
       // asset packs so repeat visits skip re-downloading ~73+ MB even when the
       // browser's HTTP disk cache evicts large files. Old WASM hashes are pruned
       // automatically on update; packs revalidate via ETag after 12 hours.
-      const APP_CACHE_NAME = "studbench-app-v1";
+      const APP_CACHE_NAME = "bloxstudio-app-v1";
       const PACK_REVALIDATE_MS = 12 * 3600 * 1000;
       const bypassAppCache = location.search.includes("nocache=1");
       let appCachePromise = null;
@@ -2463,7 +2463,7 @@
           const keys = await cache.keys();
           await Promise.all(
             keys
-              .filter((req) => /studbench-web-[a-f0-9]+_bg\.wasm$/i.test(req.url) && req.url !== keepKey)
+              .filter((req) => /bloxstudio-web-[a-f0-9]+_bg\.wasm$/i.test(req.url) && req.url !== keepKey)
               .map((req) => cache.delete(req).catch(() => {}))
           );
         } catch {}
@@ -2730,7 +2730,7 @@
         const msg = err && (err.message || String(err)) || "Unknown error";
         overlay.innerHTML =
           '<div class="error-box">' +
-            '<h2>Failed to load Studbench Web</h2>' +
+            '<h2>Failed to load BloxStudio Web</h2>' +
             '<p>The WebAssembly download was interrupted or failed. Check your connection and try again.</p>' +
             '<pre></pre>' +
             '<div class="error-actions">' +
@@ -2801,13 +2801,13 @@
         ];
         const heading = opts.timedOut
           ? "Graphics initialization timed out"
-          : "Failed to initialize Studbench Web";
+          : "Failed to initialize BloxStudio Web";
         const bodyHtml = opts.timedOut
-          ? "<p>Studbench Web finished downloading, but the browser did not finish initializing WebGPU / WebGL2.</p>" +
+          ? "<p>BloxStudio Web finished downloading, but the browser did not finish initializing WebGPU / WebGL2.</p>" +
             (isIos
-              ? "<p>On iOS / iPadOS, try <strong>Reload with WebGL2</strong> or use the native Studbench iOS app.</p>"
+              ? "<p>On iOS / iPadOS, try <strong>Reload with WebGL2</strong> or use the native BloxStudio iOS app.</p>"
               : "<p>Try <strong>Reload with WebGL2</strong>, or check your browser's hardware acceleration settings.</p>")
-          : "<p>Studbench Web encountered an error while initializing graphics.</p>";
+          : "<p>BloxStudio Web encountered an error while initializing graphics.</p>";
         const webglUrl = buildWebGlReloadUrl();
         const actionsHtml =
           `<a class="error-btn" href="${webglUrl}">Reload with WebGL2</a>` +
@@ -2846,7 +2846,7 @@
           bootWatchdogTimer = 0;
           const overlay = document.getElementById("loading_overlay");
           if (overlay && !overlay.querySelector(".error-box")) {
-            console.error(`Studbench Web init watchdog fired after ${ms}ms`);
+            console.error(`BloxStudio Web init watchdog fired after ${ms}ms`);
             showBootInitError(
               `Timed out after ${Math.round(ms / 1000)}s waiting for graphics startup.`,
               { timedOut: true }
@@ -3011,7 +3011,7 @@
 
     // Prevent browser default hotkeys (bookmark Ctrl+D, find Ctrl+F/G, view-source
     // Ctrl+U, address bar Ctrl+L, history Ctrl+H, rotate Ctrl+R, tab switch
-    // Ctrl+1..4/9, F5 Play, plus any custom user shortcuts) so Studbench shortcuts
+    // Ctrl+1..4/9, F5 Play, plus any custom user shortcuts) so BloxStudio shortcuts
     // reach egui cleanly, while keeping clipboard (Ctrl+C/V/X), hard reload
     // (Ctrl+Shift+R), and DevTools (F12 / Ctrl+Shift+I/J/C) working.
     let rswCustomShortcuts = [];
@@ -3332,7 +3332,7 @@
     };
     window.__rswShareText = (title, text) => {
       if (navigator.share) {
-        navigator.share({ title: title || "Studbench Layout", text }).catch(() => {});
+        navigator.share({ title: title || "BloxStudio Layout", text }).catch(() => {});
         return true;
       }
       window.__rswCopyText(text);
@@ -3358,10 +3358,10 @@
       window.__rswAuthMode = () => state;
       // Avoid burning a Cloudflare Worker invocation on every page load on the
       // official hosted origin where `/__rbx/` is always mounted.
-      if (h === "web.studbench.invalid") {
+      if (h === "web.bloxstudio.invalid") {
         return;
       }
-      const healthCacheKey = "studbench_rbx_health_v1:" + location.origin;
+      const healthCacheKey = "bloxstudio_rbx_health_v1:" + location.origin;
       if (!isLocalHost) {
         try {
           const cached = sessionStorage.getItem(healthCacheKey);
@@ -3385,8 +3385,8 @@
     })();
     window.__rswSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
     (() => {
-      const HTTP_CACHE_NAME = "studbench-rbx-http-v1";
-      const ASSET_CACHE_NAME = "studbench-rbx-assets-v1";
+      const HTTP_CACHE_NAME = "bloxstudio-rbx-http-v1";
+      const ASSET_CACHE_NAME = "bloxstudio-rbx-assets-v1";
       const HTTP_CACHE_MAX_BYTES = 16 * 1024 * 1024;
       const ASSET_CACHE_MAX_BYTES = 24 * 1024 * 1024;
       const HTTP_CACHE_MAX_ENTRIES = 2000;
@@ -3482,7 +3482,7 @@
         const cache = await openCache(ASSET_CACHE_NAME, assetHolder);
         if (!cache) return null;
         try {
-          const match = await cache.match("https://studbench.local/" + key);
+          const match = await cache.match("https://bloxstudio.local/" + key);
           if (!match || !match.ok) return null;
           const ab = await match.arrayBuffer();
           return ab.byteLength > 0 ? new Uint8Array(ab) : null;
@@ -3498,7 +3498,7 @@
         try {
           const copy = bytes instanceof Uint8Array ? bytes.slice() : new Uint8Array(bytes);
           await cache.put(
-            "https://studbench.local/" + key,
+            "https://bloxstudio.local/" + key,
             new Response(copy, {
               status: 200,
               headers: {
@@ -3637,7 +3637,7 @@
     window.__rswTcRelayUrl = (host, port) => {
       let base = "";
       try {
-        base = localStorage.getItem("studbench_tc_relay_url") || "";
+        base = localStorage.getItem("bloxstudio_tc_relay_url") || "";
       } catch {}
       if (!base) {
         const proto = location.protocol === "https:" ? "wss:" : "ws:";
@@ -3646,11 +3646,11 @@
       const sep = base.includes("?") ? "&" : "?";
       return `${base}${sep}host=${encodeURIComponent(String(host))}&port=${encodeURIComponent(String(port))}`;
     };
-    // Persistent IndexedDB blob store for Studbench Web plugins (local .lua/.rbxm/.rbxmx
+    // Persistent IndexedDB blob store for BloxStudio Web plugins (local .lua/.rbxm/.rbxmx
     // uploads and downloaded Creator Store .rbxm files). Preloads immediately on page
     // startup so WASM hydrates its virtual plugin store with zero async wait on reads.
     (() => {
-      const DB_NAME = "studbench_plugins_v1";
+      const DB_NAME = "bloxstudio_plugins_v1";
       const STORE = "files";
       let db = null;
       let ready = false;
@@ -3793,7 +3793,7 @@
         min-height: 100vh;
       }
     }
-    #studbench_canvas {
+    #bloxstudio_canvas {
       position: absolute;
       top: 0;
       left: 0;
@@ -3968,10 +3968,10 @@
   </style>
 </head>
 <body>
-  <canvas id="studbench_canvas"></canvas>
+  <canvas id="bloxstudio_canvas"></canvas>
   <div id="loading_overlay">
     <div class="spinner"></div>
-    <div><strong>Loading Studbench Web…</strong></div>
+    <div><strong>Loading BloxStudio Web…</strong></div>
     <div class="subtitle">Initializing WebAssembly &amp; WebGPU / WebGL2</div>
     <div class="progress-wrap" id="loading_progress_wrap">
       <div class="progress-track"><div class="progress-fill" id="loading_bar"></div></div>

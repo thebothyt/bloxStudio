@@ -1,9 +1,9 @@
-// Opt-in, read-only fallback for a previously downloaded Studbench editor.
+// Opt-in, read-only fallback for a previously downloaded BloxStudio editor.
 // Only the static editor and boot pack belong here. Account, asset, place,
 // session, and proxy traffic must continue to use their ordinary transports.
 const root = new URL(self.registration.scope);
-const PREFIX = "studbench-offline-shell-v1-";
-const CODE = /^studbench[-_]web-[a-f0-9]{12,}(?:_bg)?\.(?:js|wasm)$/i;
+const PREFIX = "bloxstudio-offline-shell-v1-";
+const CODE = /^bloxstudio[-_]web-[a-f0-9]{12,}(?:_bg)?\.(?:js|wasm)$/i;
 const INDEX = new URL("index.html", root).href;
 const BOOT = new URL("studio-boot.pack.gz", root).href;
 
@@ -90,7 +90,7 @@ async function matchSaved(key) {
 async function fallback(key) {
   const response = await matchSaved(key);
   if (response) return response;
-  throw new Error("No saved Studbench editor");
+  throw new Error("No saved BloxStudio editor");
 }
 
 function isValidNetworkResponse(key, response) {

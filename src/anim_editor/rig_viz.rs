@@ -1,5 +1,5 @@
 //! 3D Viewport Microbone Visualization, FloorGrid, and SelectionBox adornments
-//! for Studbench's native `AnimationClipEditor`.
+//! for BloxStudio's native `AnimationClipEditor`.
 //!
 //! Derived from:
 //! - `Util/RigVisualization` & `Util/Adorn`
@@ -12,11 +12,11 @@ use egui::{Color32, Pos2, Rect, Stroke, Vec2};
 use glam::{Mat3, Vec3};
 use rbx_dom_weak::types::{Ref, Variant};
 
-use studbench_core::doc::{self, Document};
-use studbench_core::math::{cf_mul, Ray, Xform};
-use studbench_render::camera::Camera;
-use studbench_render::render::LineVertex;
-use studbench_render::scene::Scene;
+use bloxstudio_core::doc::{self, Document};
+use bloxstudio_core::math::{cf_mul, Ray, Xform};
+use bloxstudio_render::camera::Camera;
+use bloxstudio_render::render::LineVertex;
+use bloxstudio_render::scene::Scene;
 
 use crate::anim_editor::constants::{
     BONE_LINK_TRANSPARENCY, BONE_NODE_TRANSPARENCY, BONE_TRANSPARENCY_DEFAULT,

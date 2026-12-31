@@ -50,12 +50,12 @@ mkdir -p target/ios-linux
 exec 9>target/ios-linux/build.lock
 flock 9
 # Cargo tracks this value in build.rs even when Git packs the current branch.
-STUDBENCH_IOS_HEAD=$(git rev-parse --verify HEAD 2>/dev/null || echo archive)
-export STUDBENCH_IOS_HEAD
-export STUDBENCH_IOS_PROFILE="$PROFILE"
+BLOXSTUDIO_IOS_HEAD=$(git rev-parse --verify HEAD 2>/dev/null || echo archive)
+export BLOXSTUDIO_IOS_HEAD
+export BLOXSTUDIO_IOS_PROFILE="$PROFILE"
 if [[ "$PROFILE" == "release" ]]; then
-    cargo build --release --locked -p studbench-ios --target aarch64-apple-ios
+    cargo build --release --locked -p bloxstudio-ios --target aarch64-apple-ios
 else
-    cargo build --profile "$PROFILE" --locked -p studbench-ios --target aarch64-apple-ios
+    cargo build --profile "$PROFILE" --locked -p bloxstudio-ios --target aarch64-apple-ios
 fi
 python3 tools/ios/package-linux.py "$dev" "${PKG_ARGS[@]}"

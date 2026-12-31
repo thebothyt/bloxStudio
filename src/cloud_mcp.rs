@@ -172,7 +172,7 @@ impl crate::app::Editor {
             .game
             .doc
             .class_of(reference)
-            .is_some_and(|c| studbench_core::doc::is_a(c.as_str(), "LuaSourceContainer"));
+            .is_some_and(|c| bloxstudio_core::doc::is_a(c.as_str(), "LuaSourceContainer"));
         let live = self.cloud.live.as_mut().filter(|l| l.document_id == Some(doc_id)).ok_or("This window isn't in a live Team Create session")?;
         if live.read_only {
             return Err("Team Create is in Read-Only mode; script edits stay local and cannot be committed to the server".into());
@@ -209,12 +209,12 @@ impl crate::app::Editor {
             Self::ensure_live_scripting_config_sent(live)?;
             let request = live.live_scripting.allocate_request_id()?;
             let base = live.drafts.source(id).ok_or("The server source is unavailable")?.to_string();
-            let args = studbench_net::scripts::replace(request, &guid, &base, &text);
+            let args = bloxstudio_net::scripts::replace(request, &guid, &base, &text);
             live.session.send_event(service, "LiveScriptingService".into(), "SendAtomicOperation".into(), args).map_err(|e| e.to_string())?;
-            live.live_scripting.record_draft_commit(request, id, base, text, studbench_core::time::Instant::now());
+            live.live_scripting.record_draft_commit(request, id, base, text, bloxstudio_core::time::Instant::now());
             Ok(if conflict { "commit sent, replacing a newer server version; waiting for the server".into() } else { "commit sent; waiting for the server".into() })
         } else {
-            live.session.send_property(id, class, "Source".into(), studbench_net::replicator::PropValue::String(text)).map_err(|e| e.to_string())?;
+            live.session.send_property(id, class, "Source".into(), bloxstudio_net::replicator::PropValue::String(text)).map_err(|e| e.to_string())?;
             live.drafts.submitted(id);
             Ok("draft sent as a Source property".into())
         }
@@ -229,7 +229,7 @@ mod tests {
     #[test]
     fn stop_drops_a_play_held_for_the_place() {
         let ctx = egui::Context::default();
-        let mut app = crate::app::StudbenchApp::new_in(&ctx, None, None, None, crate::app::Harness::test_empty(), false);
+        let mut app = crate::app::BloxStudioApp::new_in(&ctx, None, None, None, crate::app::Harness::test_empty(), false);
         let ed = &mut app.ed;
         ed.cloud.opening = true;
         assert!(matches!(ed.mcp_call(&ctx, "play", &json!({})), Step::Wait(..)));

@@ -7,19 +7,19 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use rbx_dom_weak::types::Variant;
 use rbx_dom_weak::InstanceBuilder;
-use studbench::autosave::{
+use bloxstudio::autosave::{
     delete_recovery_entry, mark_entry_dismissed, meta_path, scan_and_clean_dir,
     write_autosave_snapshot, AutoSaveState, RecoveryMeta,
 };
-use studbench::studio_settings;
-use studbench_core::doc::Document;
+use bloxstudio::studio_settings;
+use bloxstudio_core::doc::Document;
 
 static SEQ: AtomicU64 = AtomicU64::new(1);
 
 fn temp_dir(tag: &str) -> PathBuf {
     let n = SEQ.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!(
-        "studbench_autosave_it_{tag}_{}_{n}",
+        "bloxstudio_autosave_it_{tag}_{}_{n}",
         std::process::id()
     ));
     let _ = std::fs::remove_dir_all(&dir);
@@ -231,8 +231,8 @@ fn clean_exit_and_document_close_remove_adopted_recovery_files() {
     assert!(!mp.exists());
 
     // Process liveness sanity checks.
-    assert!(studbench_core::platform::process_alive(std::process::id()));
-    assert!(!studbench_core::platform::process_alive(0));
+    assert!(bloxstudio_core::platform::process_alive(std::process::id()));
+    assert!(!bloxstudio_core::platform::process_alive(0));
 
     let _ = std::fs::remove_dir_all(&dir);
 }

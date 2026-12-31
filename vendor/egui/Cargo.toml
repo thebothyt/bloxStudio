@@ -356,5 +356,5 @@ priority = -1
 all = "warn"
 
 [[test]]
-name = "studbench_clicks"
-path = "tests/studbench_clicks.rs"
+name = "bloxstudio_clicks"
+path = "tests/bloxstudio_clicks.rs"

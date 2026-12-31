@@ -1,20 +1,20 @@
 #!/usr/bin/env bash
-# Deploy or update Studbench Web on an Ubuntu VPS (Vultr / Hetzner / DO / Linode)
+# Deploy or update BloxStudio Web on an Ubuntu VPS (Vultr / Hetzner / DO / Linode)
 # behind Cloudflare Tunnel.
 
 # Usage:
-#   # Push the locally built dist/ + scripts/ to an SSH host (e.g. `studbench-web`):
-#   tools/web/deploy-vps.sh --local studbench-web [--with-packs]
+#   # Push the locally built dist/ + scripts/ to an SSH host (e.g. `bloxstudio-web`):
+#   tools/web/deploy-vps.sh --local bloxstudio-web [--with-packs]
 
 #   # Pull an official GitHub Release locally, pre-upload dist/ to R2, then deploy via SSH:
-#   tools/web/deploy-vps.sh --release-remote studbench-web v0.11.4
+#   tools/web/deploy-vps.sh --release-remote bloxstudio-web v0.11.4
 
 #   # Or run directly on the VPS to pull an official GitHub Release tarball:
 #   sudo tools/web/deploy-vps.sh --release v0.11.4
 set -euo pipefail
 
-REPO="${STUDBENCH_GITHUB_REPO:-studbench-org/studbench}"
-INSTALL_DIR="${STUDBENCH_WEB_DIR:-/opt/studbench-web}"
+REPO="${BLOXSTUDIO_GITHUB_REPO:-bloxstudio-org/bloxstudio}"
+INSTALL_DIR="${BLOXSTUDIO_WEB_DIR:-/opt/bloxstudio-web}"
 
 usage() {
   cat <<EOF
@@ -31,7 +31,7 @@ EOF
 }
 
 # Run the same checks for SSH uploads and release installs. Only hash modules
-# the web service uses in split mode. The live MCP code is in /opt/studbench-mcp.
+# the web service uses in split mode. The live MCP code is in /opt/bloxstudio-mcp.
 web_hash() {
   (cd "$1/scripts" && sha256sum serve-web.mjs tc-udp-relay.mjs rbx-ws-relay.mjs) 2>/dev/null || true
 }
@@ -39,16 +39,16 @@ web_hash() {
 finish_deploy() {
   local dir="$1" mode="$2" before="$3"
   if [[ "$mode" == auto && "$before" != "$(web_hash "$dir")" ]]; then
-    if systemctl is-active --quiet studbench-router.service; then
+    if systemctl is-active --quiet bloxstudio-router.service; then
       mode=always
     else
       echo "Web scripts staged. No active split router; skipping automatic restart to preserve MCP sessions." >&2
     fi
   fi
   if [[ "$mode" == always ]]; then
-    systemctl restart studbench-web.service
+    systemctl restart bloxstudio-web.service
   else
-    systemctl is-active --quiet studbench-web.service || systemctl start studbench-web.service
+    systemctl is-active --quiet bloxstudio-web.service || systemctl start bloxstudio-web.service
   fi
   curl -fsS --retry 5 --retry-connrefused --retry-delay 1 http://127.0.0.1:8088/__health
 }
@@ -127,7 +127,7 @@ EOF
 
     ssh -o BatchMode=yes "$HOST" "bash -se" <<EOF
 $(declare -f web_hash finish_deploy)
-chown -R studbench:studbench $(printf '%q' "$INSTALL_DIR")
+chown -R bloxstudio:bloxstudio $(printf '%q' "$INSTALL_DIR")
 finish_deploy $(printf '%q ' "$INSTALL_DIR" "$RESTART_MODE" "$BEFORE_MJS_HASH")
 EOF
     echo "==> Deployed successfully to ${HOST}"
@@ -153,20 +153,20 @@ EOF
         TMP="$(mktemp -d)"
         trap 'rm -rf "$TMP"' EXIT
         BASE_URL="https://github.com/${REPO}/releases/download/${TAG}"
-        echo "==> Downloading studbench-web.tar.gz and SHA256SUMS for ${TAG} (for R2 pre-upload)"
-        curl -fsSL "${BASE_URL}/studbench-web.tar.gz" -o "${TMP}/studbench-web.tar.gz"
+        echo "==> Downloading bloxstudio-web.tar.gz and SHA256SUMS for ${TAG} (for R2 pre-upload)"
+        curl -fsSL "${BASE_URL}/bloxstudio-web.tar.gz" -o "${TMP}/bloxstudio-web.tar.gz"
         curl -fsSL "${BASE_URL}/SHA256SUMS" -o "${TMP}/SHA256SUMS"
-        (cd "$TMP" && grep 'studbench-web.tar.gz' SHA256SUMS | sha256sum -c -)
+        (cd "$TMP" && grep 'bloxstudio-web.tar.gz' SHA256SUMS | sha256sum -c -)
         mkdir -p "${TMP}/stage"
-        tar -xzf "${TMP}/studbench-web.tar.gz" -C "${TMP}/stage"
+        tar -xzf "${TMP}/bloxstudio-web.tar.gz" -C "${TMP}/stage"
         echo "==> Uploading ${TAG} dist/ static assets to Cloudflare R2"
-        python3 "$ROOT/tools/web/upload-r2.py" --dist "${TMP}/stage/studbench-web/dist" --skip-existing
+        python3 "$ROOT/tools/web/upload-r2.py" --dist "${TMP}/stage/bloxstudio-web/dist" --skip-existing
       fi
     fi
 
     echo "==> Deploying ${TAG} on ${HOST}"
     ssh -o BatchMode=yes "$HOST" \
-      "STUDBENCH_GITHUB_REPO=$(printf '%q' "$REPO") STUDBENCH_WEB_DIR=$(printf '%q' "$INSTALL_DIR") bash -s -- --release $(printf '%q ' "$TAG" "${EXTRA_FLAGS[@]}")" \
+      "BLOXSTUDIO_GITHUB_REPO=$(printf '%q' "$REPO") BLOXSTUDIO_WEB_DIR=$(printf '%q' "$INSTALL_DIR") bash -s -- --release $(printf '%q ' "$TAG" "${EXTRA_FLAGS[@]}")" \
       < "$ROOT/tools/web/deploy-vps.sh"
     echo "==> Deployed ${TAG} successfully to ${HOST}"
     ;;
@@ -187,17 +187,17 @@ EOF
     trap 'rm -rf "$TMP"' EXIT
 
     BASE_URL="https://github.com/${REPO}/releases/download/${TAG}"
-    echo "==> Downloading studbench-web.tar.gz and SHA256SUMS for ${TAG}"
-    curl -fsSL "${BASE_URL}/studbench-web.tar.gz" -o "${TMP}/studbench-web.tar.gz"
+    echo "==> Downloading bloxstudio-web.tar.gz and SHA256SUMS for ${TAG}"
+    curl -fsSL "${BASE_URL}/bloxstudio-web.tar.gz" -o "${TMP}/bloxstudio-web.tar.gz"
     curl -fsSL "${BASE_URL}/SHA256SUMS" -o "${TMP}/SHA256SUMS"
 
     echo "==> Verifying SHA-256 checksum"
-    (cd "$TMP" && grep 'studbench-web.tar.gz' SHA256SUMS | sha256sum -c -)
+    (cd "$TMP" && grep 'bloxstudio-web.tar.gz' SHA256SUMS | sha256sum -c -)
 
     echo "==> Extracting release into staging dir"
     mkdir -p "${TMP}/stage"
-    tar -xzf "${TMP}/studbench-web.tar.gz" -C "${TMP}/stage"
-    SRC="${TMP}/stage/studbench-web"
+    tar -xzf "${TMP}/bloxstudio-web.tar.gz" -C "${TMP}/stage"
+    SRC="${TMP}/stage/bloxstudio-web"
     [[ -d "${SRC}/dist" && -d "${SRC}/scripts" ]] || { echo "error: unexpected archive layout" >&2; exit 1; }
 
     BEFORE_MJS_HASH="$(web_hash "$INSTALL_DIR")"
@@ -206,7 +206,7 @@ EOF
     rm -rf "${INSTALL_DIR}/dist.new" "${INSTALL_DIR}/scripts.new"
     cp -a "${SRC}/dist" "${INSTALL_DIR}/dist.new"
     cp -a "${SRC}/scripts" "${INSTALL_DIR}/scripts.new"
-    chown -R studbench:studbench "${INSTALL_DIR}/dist.new" "${INSTALL_DIR}/scripts.new"
+    chown -R bloxstudio:bloxstudio "${INSTALL_DIR}/dist.new" "${INSTALL_DIR}/scripts.new"
 
     rm -rf "${INSTALL_DIR}/dist.prev" "${INSTALL_DIR}/scripts.prev"
     [[ -d "${INSTALL_DIR}/dist" ]] && mv "${INSTALL_DIR}/dist" "${INSTALL_DIR}/dist.prev"

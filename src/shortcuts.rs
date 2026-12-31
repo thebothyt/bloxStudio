@@ -1,8 +1,8 @@
 //! Customizable keyboard shortcuts for built-in Studio actions (and, on
 //! desktop, plugin actions via `plugin_host::ui_shortcuts`).
 //!
-//! Works on both native desktop (`<config>/studbench/shortcuts.json`) and Web
-//! (`wasm32`, persisted in `localStorage` under `studbench.shortcuts.v1`).
+//! Works on both native desktop (`<config>/bloxstudio/shortcuts.json`) and Web
+//! (`wasm32`, persisted in `localStorage` under `bloxstudio.shortcuts.v1`).
 //!
 //! File > Customize Shortcuts opens the "Keyboard and Mouse" dialog, listing
 //! every built-in action (menus + viewport/editor/tool shortcuts) and any
@@ -17,10 +17,10 @@ use egui::{Key, KeyboardShortcut, Modifiers, RichText};
 
 use crate::app::Editor;
 use crate::studio_ui::{shortcut_label, MENUS, M};
-use studbench_engine::theme;
+use bloxstudio_engine::theme;
 
 #[cfg(target_arch = "wasm32")]
-const WEB_STORAGE_KEY: &str = "studbench.shortcuts.v1";
+const WEB_STORAGE_KEY: &str = "bloxstudio.shortcuts.v1";
 
 /// Scope in which a built-in shortcut is active.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -595,10 +595,10 @@ fn modifier_count(ks: KeyboardShortcut) -> u8 {
 
 #[cfg(not(target_arch = "wasm32"))]
 pub fn file() -> PathBuf {
-    if let Some(p) = std::env::var_os("STUDBENCH_SHORTCUTS") {
+    if let Some(p) = std::env::var_os("BLOXSTUDIO_SHORTCUTS") {
         return PathBuf::from(p);
     }
-    studbench_core::paths::config().join("studbench").join("shortcuts.json")
+    bloxstudio_core::paths::config().join("bloxstudio").join("shortcuts.json")
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -672,7 +672,7 @@ impl ShortcutBindings {
     fn check_keymap_rev(&mut self) {
         let rev = crate::addons::keymap_rev();
         if rev != self.cached_keymap_rev
-            || self.cached_hide_ai != studbench_core::studbench_settings::hide_ai_features()
+            || self.cached_hide_ai != bloxstudio_core::bloxstudio_settings::hide_ai_features()
         {
             self.invalidate_cache();
         }
@@ -693,7 +693,7 @@ impl ShortcutBindings {
         let mut non_global = Vec::new();
         let mut script_editor = Vec::new();
 
-        self.cached_hide_ai = studbench_core::studbench_settings::hide_ai_features();
+        self.cached_hide_ai = bloxstudio_core::bloxstudio_settings::hide_ai_features();
         for a in builtin_actions() {
             if self.cached_hide_ai && crate::studio_ui::is_ai_action(a.id) {
                 continue;
@@ -893,7 +893,7 @@ impl ShortcutBindings {
 
     /// Syncs custom bindings to `web/index.html` (`window.__rswSetCustomShortcuts`)
     /// so the browser does not hijack user-bound `Ctrl+...` / `Alt+...` / `F1..F11`
-    /// combos on Studbench Web.
+    /// combos on BloxStudio Web.
     #[cfg(target_arch = "wasm32")]
     fn sync_web_hooks(&mut self) {
         let Some(win) = web_sys::window() else {
@@ -1082,7 +1082,7 @@ impl Editor {
         let is_playtest = self.game.is_playing() || self.game.is_play_starting();
         let gate = &mut self.ui.shortcuts.gate;
         gate.is_playtest = is_playtest;
-        gate.is_undo_off = studbench_core::studbench_settings::playtest_disable_undo();
+        gate.is_undo_off = bloxstudio_core::bloxstudio_settings::playtest_disable_undo();
         if is_playtest {
             gate.held.clear();
             ctx.input(|i| gate.held.extend(&i.keys_down));
@@ -1108,7 +1108,7 @@ impl Editor {
         let addon_km = crate::addons::active_keymap_bindings();
         let mut rows = Vec::new();
         for a in builtin_actions() {
-            if crate::studio_ui::is_ai_action(a.id) && studbench_core::studbench_settings::hide_ai_features() {
+            if crate::studio_ui::is_ai_action(a.id) && bloxstudio_core::bloxstudio_settings::hide_ai_features() {
                 continue;
             }
             let preset_default = addon_km
@@ -1613,7 +1613,7 @@ mod tests {
     /// The editor on a saved scratch place, driven by whole frames.
     #[cfg(not(target_arch = "wasm32"))]
     struct Keyboard {
-        app: Box<crate::app::StudbenchApp>,
+        app: Box<crate::app::BloxStudioApp>,
         ctx: egui::Context,
         place: PathBuf,
         time: f64,
@@ -1623,9 +1623,9 @@ mod tests {
     impl Keyboard {
         fn new(name: &str) -> Self {
             let ctx = egui::Context::default();
-            studbench_engine::ti::install(&ctx);
+            bloxstudio_engine::ti::install(&ctx);
             let harness = crate::app::Harness::test_empty();
-            let mut app = Box::new(crate::app::StudbenchApp::new_in(&ctx, None, None, None, harness, false));
+            let mut app = Box::new(crate::app::BloxStudioApp::new_in(&ctx, None, None, None, harness, false));
             let ed = &mut app.ed;
             ed.start.visible = false;
             ed.harness.run.no_ui = false;
@@ -1633,7 +1633,7 @@ mod tests {
             // (a second key for each, without Ctrl)
             let own = [("save", "F9"), ("exit", "F10")];
             ed.ui.shortcuts.overrides = Some(BTreeMap::new());
-            let place = std::env::temp_dir().join(format!("studbench-keys-{name}-{}.rbxl", std::process::id()));
+            let place = std::env::temp_dir().join(format!("bloxstudio-keys-{name}-{}.rbxl", std::process::id()));
             ed.save_to(place.clone());
             let mut keyboard = Self { app, ctx, place, time: 0.0 };
             keyboard.frame(Vec::new());
@@ -1683,7 +1683,7 @@ mod tests {
         }
 
         /// Plays, once `is_ready`.
-        fn play(&mut self, mode: studbench_engine::runtime::RunMode, mut is_ready: impl FnMut(&mut Editor) -> bool) {
+        fn play(&mut self, mode: bloxstudio_engine::runtime::RunMode, mut is_ready: impl FnMut(&mut Editor) -> bool) {
             self.app.ed.start_play(mode);
             let started = std::time::Instant::now();
             while !(self.app.ed.game.is_playing() && is_ready(&mut self.app.ed)) {
@@ -1704,7 +1704,7 @@ mod tests {
     #[test]
     #[cfg(not(target_arch = "wasm32"))]
     fn a_playtest_neither_saves_nor_quits_by_keyboard_and_its_game_gets_the_keys() {
-        use studbench_engine::runtime::{RunMode, Side};
+        use bloxstudio_engine::runtime::{RunMode, Side};
         let mut k = Keyboard::new("play");
         k.app.ed.game.fixed_dt = Some(1.0 / 60.0);
         for mode in [RunMode::Run, RunMode::Play] {
@@ -1748,7 +1748,7 @@ mod tests {
         doc.insert(workspace, rbx_dom_weak::InstanceBuilder::new("Part"));
         let is_kept = |k: &Keyboard| k.app.ed.game.doc.can_undo().is_some();
         std::fs::write(&k.place, "old").unwrap();
-        k.play(studbench_engine::runtime::RunMode::Run, |_| true);
+        k.play(bloxstudio_engine::runtime::RunMode::Run, |_| true);
         let walk = [(Key::Z, Key::W), (Key::Q, Key::A), (Key::S, Key::S)];
         for (key, at) in walk {
             assert!(!k.key(key, at, Modifiers::COMMAND, true));
@@ -1771,7 +1771,7 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     fn a_playtest_that_is_starting_has_the_keyboard_already() {
         let mut k = Keyboard::new("starting");
-        k.app.ed.start_play(studbench_engine::runtime::RunMode::Play);
+        k.app.ed.start_play(bloxstudio_engine::runtime::RunMode::Play);
         assert!(k.app.ed.game.is_play_starting() && !k.app.ed.game.is_playing());
         k.app.ed.ui.shortcuts.overrides = Some(BTreeMap::new());
         k.app.ed.ui.shortcuts.invalidate_cache();

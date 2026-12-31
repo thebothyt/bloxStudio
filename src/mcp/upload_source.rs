@@ -1,5 +1,5 @@
 //! What `upload_asset` / `upload_assets` take as a file: a path on this
-//! device, a `data:` URI, or an https URL studbench downloads. A URL comes
+//! device, a `data:` URI, or an https URL bloxstudio downloads. A URL comes
 //! from an agent, so it must not reach what only this device can: every
 //! address is checked where the connection resolves it, redirects included.
 
@@ -7,9 +7,9 @@ use std::io::Read;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 use std::path::PathBuf;
 
-use studbench_account::cloud::UploadedAsset;
-use studbench_account::session::Session;
-use studbench_core::asset_import;
+use bloxstudio_account::cloud::UploadedAsset;
+use bloxstudio_account::session::Session;
+use bloxstudio_core::asset_import;
 use ureq::unversioned::resolver::{DefaultResolver, ResolvedSocketAddrs, Resolver};
 use ureq::unversioned::transport::{DefaultConnector, NextTimeout};
 
@@ -20,7 +20,7 @@ use crate::asset_manager::ImportItem;
 /// under the 32 MiB the web relay takes in one message (scripts/mcp-relay.mjs).
 const MAX_BYTES: usize = 20 << 20;
 
-const UNREADABLE: &str = "Paths are read on the device studbench runs on, with studbench's own permissions; if it can't reach the file, pass its content as a data: URI (data:image/png;base64,...)";
+const UNREADABLE: &str = "Paths are read on the device bloxstudio runs on, with bloxstudio's own permissions; if it can't reach the file, pass its content as a data: URI (data:image/png;base64,...)";
 
 fn unsupported(what: &str) -> String {
     format!("Unsupported file format for {what} (supported: png, jpg, jpeg, bmp, tga, mp3, ogg, wav, flac, rbxm, rbxmx, fbx, obj, gltf, glb)")
@@ -46,7 +46,7 @@ pub(super) fn item(file: &str) -> Result<ImportItem, String> {
     }
     let path = PathBuf::from(file);
     if !path.is_absolute() {
-        return Err(format!("{file:?} must be an absolute path, a data: URI or an https URL (studbench's working folder isn't the agent's)"));
+        return Err(format!("{file:?} must be an absolute path, a data: URI or an https URL (bloxstudio's working folder isn't the agent's)"));
     }
     match std::fs::metadata(&path) {
         Ok(m) if !m.is_file() => return Err(format!("{file} isn't a file")),
@@ -91,7 +91,7 @@ fn data_item(uri: &str) -> Result<ImportItem, String> {
         "model/obj" => "obj",
         "model/fbx" => "fbx",
         // No type, or one that says nothing: what the content starts with.
-        _ if studbench_core::fbx::is_fbx(&bytes) => "fbx",
+        _ if bloxstudio_core::fbx::is_fbx(&bytes) => "fbx",
         _ => asset_import::detect_asset_extension(&bytes).unwrap_or(""),
     };
     classify_import_bytes(&format!("Asset.{ext}"), bytes).ok_or_else(|| unsupported(&format!("a data: URI of type {mime:?}")))
@@ -174,7 +174,7 @@ impl Resolver for Checked {
         match found.iter().find(|a| !(self.allowed)(a.ip())) {
             Some(a) => Err(std::io::Error::new(
                 std::io::ErrorKind::PermissionDenied,
-                format!("{} is at {}, a private or local address: studbench doesn't download from those for an agent", uri.host().unwrap_or("the host"), a.ip()),
+                format!("{} is at {}, a private or local address: bloxstudio doesn't download from those for an agent", uri.host().unwrap_or("the host"), a.ip()),
             )
             .into()),
             None => Ok(found),
@@ -239,15 +239,15 @@ mod tests {
 
     #[test]
     fn an_unreadable_path_says_where_paths_are_read() {
-        let missing_dir = std::env::temp_dir().join("studbench-nowhere-missing-dir");
+        let missing_dir = std::env::temp_dir().join("bloxstudio-nowhere-missing-dir");
         for path in [
             missing_dir.join("gem.png"),
             missing_dir.join("else").join("pack.glb"),
         ] {
             let e = item(&path.to_string_lossy()).unwrap_err();
-            assert!(e.contains("on the device studbench runs on") && e.contains("data: URI"), "{e}");
+            assert!(e.contains("on the device bloxstudio runs on") && e.contains("data: URI"), "{e}");
         }
-        assert!(check_dir(&missing_dir).unwrap_err().contains("on the device studbench runs on"));
+        assert!(check_dir(&missing_dir).unwrap_err().contains("on the device bloxstudio runs on"));
         assert!(item("gem.png").unwrap_err().contains("absolute path"));
     }
 

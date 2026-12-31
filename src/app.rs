@@ -6,10 +6,10 @@ mod dock_strips;
 
 use std::collections::HashMap;
 use std::path::PathBuf;
-use studbench_core::time::{Duration, Instant};
+use bloxstudio_core::time::{Duration, Instant};
 
 #[cfg(any(target_os = "ios", target_os = "android"))]
-use studbench_core::ios_dialog as rfd;
+use bloxstudio_core::ios_dialog as rfd;
 
 use egui::RichText;
 use egui_dock::{DockArea, DockState, TabViewer};
@@ -17,16 +17,16 @@ use glam::Vec3;
 use rbx_dom_weak::types::Ref;
 use rbx_dom_weak::InstanceBuilder;
 
-use studbench_core::doc::{self, DocKind, Document};
+use bloxstudio_core::doc::{self, DocKind, Document};
 use crate::explorer::ExplorerState;
-use studbench_core::mech;
+use bloxstudio_core::mech;
 use crate::properties::PropertiesState;
-use studbench_render::render::MeshKind;
+use bloxstudio_render::render::MeshKind;
 use crate::selftest::SelfTest;
-use studbench_engine::theme;
+use bloxstudio_engine::theme;
 use crate::viewport::GizmoDrag;
 
-pub use studbench_core::log::{Level, LogLine, tee_log};
+pub use bloxstudio_core::log::{Level, LogLine, tee_log};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tool {
@@ -87,7 +87,7 @@ pub enum Tab {
     /// open, the virtual controller is on.
     ControllerEmulator,
     /// View > MicroProfiler (Ctrl+F6): the profiler window
-    /// (crates/studbench-profiler-ui), its own OS window by default.
+    /// (crates/bloxstudio-profiler-ui), its own OS window by default.
     Profiler,
     /// A script open in the code editor.
     Script(Ref),
@@ -99,7 +99,7 @@ pub enum Tab {
     /// A plugin's DockWidgetPluginGui (src/plugin_host/widgets_ui.rs: the
     /// slot number of its `edit_<plugin>_<id>` key).
     Plugin(u32),
-    /// A programmable Studbench addon's dockable panel, keyed by interned
+    /// A programmable BloxStudio addon's dockable panel, keyed by interned
     /// `"{addon_id}:{panel_id}"` (src/addons/host.rs).
     Addon(&'static str),
 }
@@ -171,7 +171,7 @@ pub struct Harness {
     pub plugin_dirs: Vec<PathBuf>,
     pub no_plugins: bool,
     pub plugins_started: bool,
-    /// `--addon DIR` (repeatable), `--with-addons`, `--no-addons`: Studbench addon discovery overrides.
+    /// `--addon DIR` (repeatable), `--with-addons`, `--no-addons`: BloxStudio addon discovery overrides.
     pub addon_dirs: Vec<PathBuf>,
     pub with_addons: bool,
     pub no_addons: bool,
@@ -195,7 +195,7 @@ impl Harness {
                     shift: false,
                     mods: egui::Modifiers::NONE,
                 },
-                started: studbench_core::sim_clock::now(),
+                started: bloxstudio_core::sim_clock::now(),
                 held: 0.0,
                 screenshot: None,
                 screenshot_requested: false,
@@ -252,7 +252,7 @@ impl Harness {
 use crate::game::Game;
 use crate::run_harness::{RunHarness, frame_grid};
 pub use crate::run_harness::{EXIT_CODE, HarnessAction, save_png};
-use studbench_render::camera::Camera;
+use bloxstudio_render::camera::Camera;
 
 /// Bounded backoff retry entry for textures and TexturePacks inside a
 /// recently inserted model (whose child image assets may still be clearing
@@ -381,14 +381,14 @@ pub struct Editor {
     /// Studio plugins in the edit DataModel (src/plugin_host).
     pub plugins: crate::plugin_host::PluginHost,
     /// Latched built-in plugin toggle and per-tool native/Roblox choices.
-    pub builtin_tools: studbench_core::studbench_settings::BuiltinToolChoices,
+    pub builtin_tools: bloxstudio_core::bloxstudio_settings::BuiltinToolChoices,
     /// Plugin toolbars / menus / shortcuts as the editor draws them
     /// (src/plugin_host/ui_ribbon.rs).
     pub plugin_bar: crate::plugin_host::ui_ribbon::PluginUi,
     /// Plugin dock widgets' panels, CoreGui over the edit viewport, and the
     /// edit-mode input plugins hear (src/plugin_host/widgets_ui.rs).
     pub plugin_ui: crate::plugin_host::widgets_ui::PluginUi,
-    /// STUDBENCH_CONTROL: the comparison-capture socket (src/control.rs).
+    /// BLOXSTUDIO_CONTROL: the comparison-capture socket (src/control.rs).
     #[cfg(unix)]
     pub control: Option<crate::control::Control>,
     /// The built-in MCP server and its panel (src/mcp).
@@ -416,9 +416,9 @@ pub struct Editor {
     pub pending_asset_retries: Vec<PendingAssetRetry>,
     /// The MicroProfiler window while its tab is open (recording runs while
     /// it exists; dropping it stops recording).
-    pub profiler: Option<studbench_profiler_ui::ProfilerWindow>,
+    pub profiler: Option<bloxstudio_profiler_ui::ProfilerWindow>,
     /// This frame's Toolbox preview ViewportFrames (drawn with the GUI's).
-    pub toolbox_vf: std::collections::HashMap<rbx_dom_weak::types::Ref, studbench_render::render::vf::Request>,
+    pub toolbox_vf: std::collections::HashMap<rbx_dom_weak::types::Ref, bloxstudio_render::render::vf::Request>,
     /// Physical key positions held (movement keys; src/keys.rs).
     /// Seconds the fly keys have been held / released (speed ramp).
     pub fly_held: f32,
@@ -507,7 +507,7 @@ pub struct Editor {
     /// Draggable, resizable on-screen Virtual Mouse touchpad overlay.
     pub virtual_mouse: crate::virtual_mouse::VirtualMousePad,
     /// In-flight yielding Command Bar evaluations `(play_side, eval_id)`.
-    pub(crate) command_evals: Vec<(Option<studbench_player::luau_eval::CommandTarget>, u64)>,
+    pub(crate) command_evals: Vec<(Option<bloxstudio_player::luau_eval::CommandTarget>, u64)>,
     pub(crate) command_eval_seq: u64,
     /// Background `.rbxm`/`.rbxmx` decode completions for `insert_model_file`.
     model_imports_tx: std::sync::mpsc::Sender<PendingModelImport>,
@@ -555,19 +555,19 @@ pub enum PendingAction {
     /// whether to take a local copy of a Team Create place.
     OpenCloud(u64, Option<u64>, bool),
     /// Join the live Team Create session for a place (from Manage Collaborators).
-    JoinTeamCreate(studbench_account::CloudOrigin),
+    JoinTeamCreate(bloxstudio_account::CloudOrigin),
     /// Reconnect to a disconnected live Team Create session (from the status bar).
     ReconnectTeamCreate(u64, u64),
     /// File > Close Place: back to the Start Page.
     Close,
     Quit,
-    /// File > Restart studbench: a fresh process on the same place.
+    /// File > Restart bloxstudio: a fresh process on the same place.
     Restart,
     /// Recover a crash-saved local Auto-Recovery file.
     RecoverAutoSave(Box<crate::autosave::RecoveryEntry>),
 }
 
-pub struct StudbenchApp {
+pub struct BloxStudioApp {
     watchdog: crate::frame_watchdog::Watchdog,
     updater: crate::update::Updater,
     pub(crate) last_ui_frame: Option<Instant>,
@@ -580,7 +580,7 @@ pub struct StudbenchApp {
     #[cfg(any(target_os = "ios", target_os = "android"))]
     touch_scroll: crate::touch_scroll::TouchScroll,
     touch_text_menu: crate::touch_text_menu::TouchTextMenuController,
-    /// Last `studbench_engine::theme::rev()` applied to `egui_ctx`.
+    /// Last `bloxstudio_engine::theme::rev()` applied to `egui_ctx`.
     applied_theme_rev: u64,
     /// Last `crate::addons::font_config_rev()` applied to `egui_ctx`.
     applied_font_rev: u64,
@@ -605,17 +605,17 @@ pub struct StudbenchApp {
 /// Studio's starting layout, from the placement table (src/panels.rs):
 /// Explorer right, Properties under it, Output under the 3D view.
 pub fn default_dock() -> DockState<Tab> {
-    default_dock_for(studbench_core::studbench_settings::BuiltinToolChoices::default())
+    default_dock_for(bloxstudio_core::bloxstudio_settings::BuiltinToolChoices::default())
 }
 
-pub fn default_dock_for(choices: studbench_core::studbench_settings::BuiltinToolChoices) -> DockState<Tab> {
+pub fn default_dock_for(choices: bloxstudio_core::bloxstudio_settings::BuiltinToolChoices) -> DockState<Tab> {
     let mut dock = DockState::new(vec![Tab::Viewport]);
     let none = HashMap::new();
     for t in [Tab::Explorer, Tab::Properties, Tab::Output] {
         crate::panels::place(&mut dock, t, &none);
     }
     #[cfg(not(target_arch = "wasm32"))]
-    if choices.use_native(studbench_core::studbench_settings::BuiltinTool::Toolbox) {
+    if choices.use_native(bloxstudio_core::bloxstudio_settings::BuiltinTool::Toolbox) {
         crate::panels::place(&mut dock, Tab::Toolbox, &none);
     }
     #[cfg(target_arch = "wasm32")]
@@ -748,7 +748,7 @@ mod saved_dock_tests {
 fn native_tab_enabled(tab: Tab, ed: &Editor) -> bool {
     use crate::plugin_host::builtin_suite;
     match tab {
-        Tab::Assistant | Tab::Generator => !studbench_core::studbench_settings::hide_ai_features(),
+        Tab::Assistant | Tab::Generator => !bloxstudio_core::bloxstudio_settings::hide_ai_features(),
         Tab::Toolbox => ed.native_tool_loaded(builtin_suite::TOOLBOX_ID),
         Tab::TerrainEditor => ed.native_tool_loaded(builtin_suite::TERRAIN_EDITOR_ID),
         Tab::AssetManager => ed.native_tool_loaded(builtin_suite::ASSET_MANAGER_ID),
@@ -768,7 +768,7 @@ fn strip_disabled_native_tabs(
     }
 }
 
-impl StudbenchApp {
+impl BloxStudioApp {
     pub fn new(
         cc: &eframe::CreationContext<'_>,
         open: Option<PathBuf>,
@@ -786,7 +786,7 @@ impl StudbenchApp {
                     // SAFETY: winit's root display stays alive for the lifetime of the process.
                     unsafe {
                         crate::os_clipboard::init_wayland_display(w.display.as_ptr());
-                        // Fallback in case StudbenchApp was constructed outside NativeLoop.
+                        // Fallback in case BloxStudioApp was constructed outside NativeLoop.
                         crate::wayland_dnd::init_wayland_display(w.display.as_ptr());
                     }
                     crate::wayland_dnd::set_egui_ctx(cc.egui_ctx.clone());
@@ -815,28 +815,28 @@ impl StudbenchApp {
         // and the first frames draw.
         #[cfg(not(target_arch = "wasm32"))]
         if open.is_some() {
-            studbench_player::play::prefetch_for_play();
+            bloxstudio_player::play::prefetch_for_play();
         }
         let mut app = Self::new_in(&cc.egui_ctx, cc.wgpu_render_state.clone(), wayland, open, harness, demo);
         app.ed.plugins.set_repaint_context(cc.egui_ctx.clone());
         app.ed.plugin_store.set_repaint_context(cc.egui_ctx.clone());
         app.ed.plugin_bar.icons.set_repaint_context(cc.egui_ctx.clone());
-        studbench_core::load_trace::mark("app created");
+        bloxstudio_core::load_trace::mark("app created");
         app
     }
 
     #[cfg(target_arch = "wasm32")]
     pub fn new_web(cc: &eframe::CreationContext<'_>, demo: bool) -> Self {
         crate::wayland_dnd::init_web_canvas();
-        studbench_core::studbench_settings::set_touch_device(crate::android_bridge::is_touch_browser());
+        bloxstudio_core::bloxstudio_settings::set_touch_device(crate::android_bridge::is_touch_browser());
         let web_mobile_default = crate::android_bridge::detect_mobile_browser();
-        studbench_core::studbench_settings::set_default_mobile_ui(web_mobile_default);
+        bloxstudio_core::bloxstudio_settings::set_default_mobile_ui(web_mobile_default);
         if let Some(forced) = crate::android_bridge::web_layout_override() {
-            studbench_core::studbench_settings::set_mobile_ui_session(forced);
-        } else if !studbench_core::studbench_settings::has_mobile_ui_override() && web_mobile_default {
-            studbench_core::studbench_settings::set_mobile_ui_session(true);
+            bloxstudio_core::bloxstudio_settings::set_mobile_ui_session(forced);
+        } else if !bloxstudio_core::bloxstudio_settings::has_mobile_ui_override() && web_mobile_default {
+            bloxstudio_core::bloxstudio_settings::set_mobile_ui_session(true);
         }
-        crate::addons::init(studbench_addons::DiscoveryConfig::web());
+        crate::addons::init(bloxstudio_addons::DiscoveryConfig::web());
         let harness = Harness {
             run: RunHarness::default(),
             selftest: None,
@@ -875,10 +875,10 @@ impl StudbenchApp {
     ) -> Self {
         // Exercise either touch layout with the native screenshot harness.
         if harness.run.screenshot.is_some() {
-            let mobile = std::env::var_os("STUDBENCH_TOUCH_MOBILE").is_some();
-            if mobile || std::env::var_os("STUDBENCH_TOUCH_DESKTOP").is_some() {
-                studbench_core::studbench_settings::set_touch_device(true);
-                studbench_core::studbench_settings::set_mobile_ui_session(mobile);
+            let mobile = std::env::var_os("BLOXSTUDIO_TOUCH_MOBILE").is_some();
+            if mobile || std::env::var_os("BLOXSTUDIO_TOUCH_DESKTOP").is_some() {
+                bloxstudio_core::bloxstudio_settings::set_touch_device(true);
+                bloxstudio_core::bloxstudio_settings::set_mobile_ui_session(mobile);
             }
         }
         crate::studio_hooks::install();
@@ -889,9 +889,9 @@ impl StudbenchApp {
         // the per-frame sync snapped it back a frame later.
         egui_ctx.options_mut(|o| o.zoom_with_keyboard = false);
         crate::editor_chrome::configure(egui_ctx);
-        studbench_engine::mouse_lock::note_window(wayland);
-        let builtin_tools = studbench_core::studbench_settings::BuiltinToolChoices::from_settings();
-        let initial_tool = if builtin_tools.use_roblox(studbench_core::studbench_settings::BuiltinTool::Draggers) {
+        bloxstudio_engine::mouse_lock::note_window(wayland);
+        let builtin_tools = bloxstudio_core::bloxstudio_settings::BuiltinToolChoices::from_settings();
+        let initial_tool = if builtin_tools.use_roblox(bloxstudio_core::bloxstudio_settings::BuiltinTool::Draggers) {
             Tool::None
         } else {
             Tool::Select
@@ -899,7 +899,7 @@ impl StudbenchApp {
         let (model_imports_tx, model_imports_rx) = std::sync::mpsc::channel();
         if let Some(ref rs) = render_state {
             let info = rs.adapter.get_info();
-            studbench_core::log::set_gpu_info(
+            bloxstudio_core::log::set_gpu_info(
                 &info.name,
                 &format!("{:?}", info.backend),
                 &info.driver,
@@ -996,7 +996,7 @@ impl StudbenchApp {
             selector_cache: Default::default(),
             selection_info: Default::default(),
             harness,
-            last_frame: studbench_core::sim_clock::wall(),
+            last_frame: bloxstudio_core::sim_clock::wall(),
             fps: 0.0,
             fps_counter: FpsCounter::default(),
             sim_rate: 0.0,
@@ -1040,11 +1040,11 @@ impl StudbenchApp {
         });
         ed.init_native_plugin_suite();
         ed.info(format!(
-            "studbench {} ready. Reflection database has {} classes.",
+            "bloxstudio {} ready. Reflection database has {} classes.",
             env!("CARGO_PKG_VERSION"),
             doc::db().classes.len()
         ));
-        let unseen_crashes = studbench_core::crash::unseen_reports();
+        let unseen_crashes = bloxstudio_core::crash::unseen_reports();
         for line in &unseen_crashes {
             ed.error(line.clone());
         }
@@ -1052,7 +1052,7 @@ impl StudbenchApp {
         if !unseen_crashes.is_empty()
             && crate::layout_store::enabled(&ed.harness)
             && !ed.harness.run.no_ui
-            && !studbench_core::deterministic()
+            && !bloxstudio_core::deterministic()
         {
             ed.ui.debug_report.note_unseen_crashes(unseen_crashes);
         }
@@ -1070,7 +1070,7 @@ impl StudbenchApp {
                     .unwrap_or_default();
                 let want_demo = search.contains("place=demo");
                 if !want_demo {
-                    if let Some(castle) = studbench_core::assets::read_studio_file("templates/castle.rbxl") {
+                    if let Some(castle) = bloxstudio_core::assets::read_studio_file("templates/castle.rbxl") {
                         ed.open_bytes("Castle", &castle);
                         ed.game.doc.clear_history();
                     } else {
@@ -1100,9 +1100,9 @@ impl StudbenchApp {
             ed.device_sim.shown = true;
             ed.device_sim.select(Some(&id));
             ed.device_sim.orientation = if portrait {
-                studbench_core::devices::Orientation::Portrait
+                bloxstudio_core::devices::Orientation::Portrait
             } else {
-                studbench_core::devices::Orientation::Landscape
+                bloxstudio_core::devices::Orientation::Landscape
             };
         }
         ed.ui.show_core_gui = ed.harness.run.show_core_gui;
@@ -1116,25 +1116,25 @@ impl StudbenchApp {
             // Deterministic play-session timing for the scripted test.
             ed.game.fixed_dt = Some(1.0 / 60.0);
         }
-        // STUDBENCH_FIXED_DT=HZ (tests only): Play steps 1/HZ s a frame however
-        // long frames take (with STUDBENCH_GAME_CLOCK, probes timed by os.clock
+        // BLOXSTUDIO_FIXED_DT=HZ (tests only): Play steps 1/HZ s a frame however
+        // long frames take (with BLOXSTUDIO_GAME_CLOCK, probes timed by os.clock
         // see an unloaded machine).
-        if let Some(hz) = std::env::var("STUDBENCH_FIXED_DT").ok().and_then(|v| v.parse::<f32>().ok()).filter(|h| *h > 0.0) {
+        if let Some(hz) = std::env::var("BLOXSTUDIO_FIXED_DT").ok().and_then(|v| v.parse::<f32>().ok()).filter(|h| *h > 0.0) {
             ed.game.fixed_dt = Some(1.0 / hz);
         }
-        // --fixed-dt (crates/studbench-core/src/sim_clock.rs): the same fixed step, every clock on it.
-        if let Some(dt) = studbench_core::sim_clock::dt() {
+        // --fixed-dt (crates/bloxstudio-core/src/sim_clock.rs): the same fixed step, every clock on it.
+        if let Some(dt) = bloxstudio_core::sim_clock::dt() {
             ed.game.fixed_dt = Some(dt);
         }
         if ((ed.harness.selftest.is_none() && ed.harness.run.bench.is_none())
-            || std::env::var_os("STUDBENCH_SESSION").is_some())
-            && std::env::var_os("STUDBENCH_NO_SESSION").is_none()
+            || std::env::var_os("BLOXSTUDIO_SESSION").is_some())
+            && std::env::var_os("BLOXSTUDIO_NO_SESSION").is_none()
         {
             // The session (login keyring) is checked in the background, for
             // real playthroughs too (--screenshot): asset downloads and the
             // avatar. LoadAsset at Play start waits for the check. The
-            // self-test and --bench opt in with STUDBENCH_SESSION=1;
-            // STUDBENCH_NO_SESSION=1 keeps any run signed out.
+            // self-test and --bench opt in with BLOXSTUDIO_SESSION=1;
+            // BLOXSTUDIO_NO_SESSION=1 keeps any run signed out.
             ed.game.account.restore();
         }
         if let Some((u, p)) = ed.harness.team_create {
@@ -1156,7 +1156,7 @@ impl StudbenchApp {
         ed.cloud.picker_when_ready = ed.harness.roblox_picker;
         ed.cloud.settings_open = ed.harness.roblox_settings;
         #[cfg(unix)]
-        if let Ok(path) = std::env::var("STUDBENCH_CONTROL") {
+        if let Ok(path) = std::env::var("BLOXSTUDIO_CONTROL") {
             match crate::control::Control::listen(&path) {
                 Ok(c) => {
                     ed.control = Some(c);
@@ -1178,18 +1178,18 @@ impl StudbenchApp {
         // `--open-roblox` / `--team-create` is still checking the session and
         // downloading/joining, so the opening modal appears over the Start Page
         // instead of flashing an empty Untitled baseplate). Test and harness
-        // runs (and STUDBENCH_NO_START_PAGE=1) go straight to the editor.
+        // runs (and BLOXSTUDIO_NO_START_PAGE=1) go straight to the editor.
         let plain = ed.harness.plain();
-        // STUDBENCH_START_PAGE=1 forces it (screenshots of the page itself).
-        let forced = std::env::var_os("STUDBENCH_START_PAGE").is_some();
-        if !ed.harness.run.no_ui && (forced || (!open_local && !demo && plain && std::env::var_os("STUDBENCH_NO_START_PAGE").is_none())) {
+        // BLOXSTUDIO_START_PAGE=1 forces it (screenshots of the page itself).
+        let forced = std::env::var_os("BLOXSTUDIO_START_PAGE").is_some();
+        if !ed.harness.run.no_ui && (forced || (!open_local && !demo && plain && std::env::var_os("BLOXSTUDIO_NO_START_PAGE").is_none())) {
             ed.show_start_page();
-            let page = std::env::var("STUDBENCH_START_PAGE").unwrap_or_default();
+            let page = std::env::var("BLOXSTUDIO_START_PAGE").unwrap_or_default();
             ed.start.open_page(&page);
             #[cfg(any(target_os = "android", target_os = "ios"))]
-            if !forced && !studbench_core::studbench_settings::setup_done() {
+            if !forced && !bloxstudio_core::bloxstudio_settings::setup_done() {
                 #[cfg(target_os = "android")]
-                let is_test = studbench_core::android_ffi::is_test_loop();
+                let is_test = bloxstudio_core::android_ffi::is_test_loop();
                 #[cfg(not(target_os = "android"))]
                 let is_test = false;
                 if !is_test {
@@ -1217,7 +1217,7 @@ impl StudbenchApp {
             }
             layout = Some(crate::layout_store::Saver::new(saved.as_ref()));
             // (plugin widgets' restore state beside layout.json)
-            crate::plugin_host::widgets_ui::set_persist_dir(Some(studbench_core::paths::config().join("studbench")));
+            crate::plugin_host::widgets_ui::set_persist_dir(Some(bloxstudio_core::paths::config().join("bloxstudio")));
         }
         ed.game.show_core_gui = ed.ui.show_core_gui;
         strip_disabled_native_tabs(&mut dock, &mut panels, &ed);
@@ -1232,7 +1232,7 @@ impl StudbenchApp {
             dock = DockState::new(vec![Tab::Viewport]);
         }
         // `--play` starts once the 3D view has its size (Camera.ViewportSize).
-        StudbenchApp {
+        BloxStudioApp {
             watchdog: crate::frame_watchdog::Watchdog::new(egui_ctx.clone()),
             updater: crate::update::Updater::start(),
             last_ui_frame: None,
@@ -1247,8 +1247,8 @@ impl StudbenchApp {
             applied_theme_rev: theme::rev(),
             applied_font_rev: crate::addons::font_config_rev(),
             applied_studio_content_gen: (
-                studbench_core::studio_content::generation(),
-                studbench_core::studio_vfs::generation(),
+                bloxstudio_core::studio_content::generation(),
+                bloxstudio_core::studio_vfs::generation(),
             ),
             dock,
             ed,
@@ -1298,7 +1298,7 @@ impl Editor {
                 }
             }
             for &pack in &entry.packs {
-                if studbench_render::matpack::is_surface_appearance_pack_failed(pack)
+                if bloxstudio_render::matpack::is_surface_appearance_pack_failed(pack)
                     && !all_packs.contains(&pack)
                 {
                     all_packs.push(pack);
@@ -1308,7 +1308,7 @@ impl Editor {
         let mut cleared = self.game.assets.retry_ids(&all_ids);
         cleared |= self.game.textures.retry_ids(&all_ids);
         for &pack in &all_packs {
-            cleared |= studbench_render::matpack::retry_surface_appearance_pack(pack);
+            cleared |= bloxstudio_render::matpack::retry_surface_appearance_pack(pack);
         }
         if cleared {
             self.game.asset_gen += 1;
@@ -1346,12 +1346,12 @@ impl Editor {
                 .packs
                 .iter()
                 .copied()
-                .filter(|&p| studbench_render::matpack::is_surface_appearance_pack_failed(p))
+                .filter(|&p| bloxstudio_render::matpack::is_surface_appearance_pack_failed(p))
                 .collect();
             let pending_packs = self.pending_asset_retries[i]
                 .packs
                 .iter()
-                .any(|&p| studbench_render::matpack::is_surface_appearance_pack_pending(p));
+                .any(|&p| bloxstudio_render::matpack::is_surface_appearance_pack_pending(p));
 
             if failed_ids.is_empty() && failed_packs.is_empty() {
                 if pending_ids || pending_packs {
@@ -1368,7 +1368,7 @@ impl Editor {
             let mut cleared = self.game.assets.retry_ids(&failed_ids);
             cleared |= self.game.textures.retry_ids(&failed_ids);
             for &pack in &failed_packs {
-                cleared |= studbench_render::matpack::retry_surface_appearance_pack(pack);
+                cleared |= bloxstudio_render::matpack::retry_surface_appearance_pack(pack);
             }
             any_cleared |= cleared;
 
@@ -1396,11 +1396,11 @@ impl Editor {
 
     pub fn push_log(&mut self, level: Level, text: impl Into<String>) {
         let text = text.into();
-        studbench_core::log::record_output(level, &text);
+        bloxstudio_core::log::record_output(level, &text);
         match level {
-            Level::Info | Level::System => log::info!(target: "studbench::editor", "{text}"),
-            Level::Warn => log::warn!(target: "studbench::editor", "{text}"),
-            Level::Error => log::error!(target: "studbench::editor", "{text}"),
+            Level::Info | Level::System => log::info!(target: "bloxstudio::editor", "{text}"),
+            Level::Warn => log::warn!(target: "bloxstudio::editor", "{text}"),
+            Level::Error => log::error!(target: "bloxstudio::editor", "{text}"),
         }
         self.game.push_log(level, text);
         self.flush_output_changes();
@@ -1529,7 +1529,7 @@ impl Editor {
     /// Manage Plugins, permission prompts, Publish as Plugin (and Customize Shortcuts).
     fn plugin_manager_ui(&mut self, ctx: &egui::Context) {
         let client = self.game.account.shared_client();
-        let suite_dir = crate::plugin_host::source::studbench_suite_plugins_dir();
+        let suite_dir = crate::plugin_host::source::bloxstudio_suite_plugins_dir();
         let suite = self.suite_items();
         let actions = crate::plugin_store::ui::show_with_suite(
             ctx,
@@ -1665,11 +1665,11 @@ impl Editor {
         self.ui.panel_requests.retain(|(tab, _)| !matches!(tab, Tab::Script(_)));
         self.game.cancel_play_start();
         self.game.doc = doc;
-        studbench_engine::bytecode_cache::prewarm_doc(&self.game.doc);
+        bloxstudio_engine::bytecode_cache::prewarm_doc(&self.game.doc);
         // Keep Roblox-Place-Id in sync with the active document so opening a
         // template or new place does not retain a stale cloud place ID.
         #[cfg(not(target_arch = "wasm32"))]
-        if std::env::var_os("STUDBENCH_PLACE_CONTEXT").is_none() {
+        if std::env::var_os("BLOXSTUDIO_PLACE_CONTEXT").is_none() {
             let place_id = self
                 .game
                 .doc
@@ -1688,17 +1688,17 @@ impl Editor {
                         .and_then(|v| v.get("place_id")?.as_u64())
                 })
                 .unwrap_or(0);
-            studbench_account::session::set_place_context(place_id);
+            bloxstudio_account::session::set_place_context(place_id);
         }
         #[cfg(target_arch = "wasm32")]
         {
-            studbench_account::session::set_place_context(
+            bloxstudio_account::session::set_place_context(
                 self.game.doc.cloud.as_ref().map_or(0, |c| c.place_id),
             );
         }
         self.game.edit_audio.reset();
         self.game.reset_place_caches();
-        studbench_core::assets::prescan_document_assets(&self.game.doc);
+        bloxstudio_core::assets::prescan_document_assets(&self.game.doc);
         self.drag = None;
         self.pinch_scale = None;
         self.hover = None;
@@ -1711,7 +1711,7 @@ impl Editor {
         // Plugins run in the place that's open: the
         // old place's go, the new place gets them all.
         self.plugin_store.on_place_opened();
-        self.builtin_tools = studbench_core::studbench_settings::BuiltinToolChoices::from_settings();
+        self.builtin_tools = bloxstudio_core::bloxstudio_settings::BuiltinToolChoices::from_settings();
         self.native_plugins_on_place_changed();
         self.sync_native_builtins();
         if self.native_tool_loaded(crate::plugin_host::builtin_suite::DRAGGERS_ID) && self.tool == Tool::None {
@@ -1719,7 +1719,7 @@ impl Editor {
         }
         if self.harness.plugins_started && !self.harness.no_plugins {
             self.plugins.replace_builtins(self.builtin_tools);
-            if self.builtin_tools.use_roblox(studbench_core::studbench_settings::BuiltinTool::ViewSelector) {
+            if self.builtin_tools.use_roblox(bloxstudio_core::bloxstudio_settings::BuiltinTool::ViewSelector) {
                 self.plugins.wake_plugin_by_name("ViewSelector");
             }
         }
@@ -1759,7 +1759,7 @@ impl Editor {
         doc.clear_history();
         let rev = doc.place_revision;
         doc.mark_saved_at(rev);
-        studbench_core::load_trace::mark("document built");
+        bloxstudio_core::load_trace::mark("document built");
         self.set_document(doc);
         if refs.is_empty() {
             self.warn(format!("{display_name}: file contained no objects"));
@@ -1771,10 +1771,10 @@ impl Editor {
             self.game.scene.sync(&mut self.game.doc);
             if let Some((mn, mx)) = self.selection_bounds() {
                 self.game.cam.frame((mn + mx) * 0.5, (mx - mn).length() * 0.5);
-                self.game.cam.mode = studbench_render::camera::CameraMode::Orbit;
+                self.game.cam.mode = bloxstudio_render::camera::CameraMode::Orbit;
             }
             let n = self.game.doc.dom.descendants().count();
-            studbench_core::load_trace::mark(&format!("opened ({n} instances)"));
+            bloxstudio_core::load_trace::mark(&format!("opened ({n} instances)"));
             self.info(format!(
                 "Opened model {display_name} into Workspace ({} object(s))",
                 refs.len()
@@ -1795,16 +1795,16 @@ impl Editor {
         }
         // A copy downloaded from Roblox (places/<id>/origin.json beside it):
         // assets are asked for in that place's context, as when opened from
-        // Roblox. STUDBENCH_PLACE_CONTEXT (harness) wins.
+        // Roblox. BLOXSTUDIO_PLACE_CONTEXT (harness) wins.
         #[cfg(not(target_arch = "wasm32"))]
-        if std::env::var_os("STUDBENCH_PLACE_CONTEXT").is_none() {
+        if std::env::var_os("BLOXSTUDIO_PLACE_CONTEXT").is_none() {
             let origin = path.parent().map(|d| d.join("origin.json"));
             let place = origin
                 .and_then(|o| std::fs::read_to_string(o).ok())
                 .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
                 .and_then(|v| v.get("place_id")?.as_u64())
                 .unwrap_or(0);
-            studbench_account::session::set_place_context(place);
+            bloxstudio_account::session::set_place_context(place);
         }
         // A project folder, or a project file itself.
         if path.is_dir() {
@@ -1830,7 +1830,7 @@ impl Editor {
                     #[cfg(any(target_os = "android", target_os = "ios"))]
                     {
                         dom.share_properties();
-                        studbench_core::heap::trim();
+                        bloxstudio_core::heap::trim();
                     }
                     Ok(dom)
                 });
@@ -1875,7 +1875,7 @@ impl Editor {
         self.game.edit_audio.reset();
         self.game.reset_place_caches();
         self.game.doc = Document::placeholder();
-        studbench_core::heap::trim();
+        bloxstudio_core::heap::trim();
         true
     }
 
@@ -1889,9 +1889,9 @@ impl Editor {
         let file = path.clone();
         let worker = std::thread::Builder::new().name("place-open".into()).spawn(move || {
             let bytes = file.metadata().map(|meta| meta.len()).unwrap_or_default();
-            studbench_core::platform::log_memory(&format!("local place decode ({bytes} bytes)"));
+            bloxstudio_core::platform::log_memory(&format!("local place decode ({bytes} bytes)"));
             let doc = Document::open(&file);
-            studbench_core::platform::log_memory("local place decode finished");
+            bloxstudio_core::platform::log_memory("local place decode finished");
             let _ = tx.send(doc);
         });
         if let Err(err) = worker {
@@ -1930,10 +1930,10 @@ impl Editor {
             Ok(d) => {
                 self.start.open_error = None;
                 let n = d.dom.len();
-                studbench_core::load_trace::mark("document built");
+                bloxstudio_core::load_trace::mark("document built");
                 self.set_document(d);
                 self.queue_file_preview(&path);
-                studbench_core::load_trace::mark(&format!("opened ({n} instances)"));
+                bloxstudio_core::load_trace::mark(&format!("opened ({n} instances)"));
                 self.info(format!("Opened {} ({n} instances)", path.display()));
             }
             Err(e) => {
@@ -2222,7 +2222,7 @@ impl Editor {
                                 // Reject explicit non-plugin extensions (e.g. .obj, .fbx, .glb, .png)
                                 // instead of silently saving UTF-8 .obj/.mtl files as `.lua` plugins.
                                 if let Some(ext) = ext_lower.as_deref() {
-                                    let msg = if studbench_core::asset_import::is_supported_import_ext(ext) {
+                                    let msg = if bloxstudio_core::asset_import::is_supported_import_ext(ext) {
                                         format!(
                                             "Not a plugin ({name}) — use Import File / Animation… for .{ext} assets"
                                         )
@@ -2324,8 +2324,8 @@ impl Editor {
                 let mut target = path;
                 if Document::kind_for(&target).is_none() {
                     let ext = match self.game.doc.kind {
-                        studbench_core::doc::DocKind::Place => "rbxl",
-                        studbench_core::doc::DocKind::Model => "rbxm",
+                        bloxstudio_core::doc::DocKind::Place => "rbxl",
+                        bloxstudio_core::doc::DocKind::Model => "rbxm",
                     };
                     let mut os = target.into_os_string();
                     os.push(".");
@@ -2394,7 +2394,7 @@ impl Editor {
                     let _ = std::thread::Builder::new()
                         .name("asset-export".into())
                         .spawn(move || {
-                            let res = studbench_core::asset_import::resolve_exportable_asset_bytes(
+                            let res = bloxstudio_core::asset_import::resolve_exportable_asset_bytes(
                                 &uri,
                                 doc_dir.as_deref(),
                                 unwrap_decal,
@@ -2506,7 +2506,7 @@ impl Editor {
         }
         // A place opened from Roblox: Ctrl+S is Save to Roblox, as in Studio.
         if self.game.doc.cloud.is_some() || self.live_team_create_ids().is_some() {
-            return self.save_cloud(studbench_account::VersionType::Saved, false);
+            return self.save_cloud(bloxstudio_account::VersionType::Saved, false);
         }
         #[cfg(any(target_arch = "wasm32", target_os = "android"))]
         {
@@ -2680,15 +2680,15 @@ impl Editor {
         }
     }
 
-    pub(crate) fn import_target_kind(&self, parent: Ref) -> studbench_core::asset_import::TargetKind {
-        use studbench_core::asset_import::TargetKind;
+    pub(crate) fn import_target_kind(&self, parent: Ref) -> bloxstudio_core::asset_import::TargetKind {
+        use bloxstudio_core::asset_import::TargetKind;
         let Some(cls) = self.game.doc.class_of(parent) else {
             return TargetKind::Workspace;
         };
-        if studbench_core::doc::is_a(cls.as_str(), "BasePart") {
+        if bloxstudio_core::doc::is_a(cls.as_str(), "BasePart") {
             TargetKind::BasePart
-        } else if studbench_core::doc::is_a(cls.as_str(), "GuiObject")
-            || studbench_core::doc::is_a(cls.as_str(), "LayerCollector")
+        } else if bloxstudio_core::doc::is_a(cls.as_str(), "GuiObject")
+            || bloxstudio_core::doc::is_a(cls.as_str(), "LayerCollector")
         {
             TargetKind::GuiObject
         } else {
@@ -2699,11 +2699,11 @@ impl Editor {
     pub fn insert_from_file(&mut self) {
         use crate::file_dialog::{Kind, Purpose};
         let d = rfd::AsyncFileDialog::new()
-            .add_filter("All Supported Assets", studbench_core::asset_import::ALL_IMPORT_EXTENSIONS)
+            .add_filter("All Supported Assets", bloxstudio_core::asset_import::ALL_IMPORT_EXTENSIONS)
             .add_filter("Roblox Models", &["rbxm", "rbxmx"])
-            .add_filter("3D Models & Meshes", studbench_core::asset_import::MESH_3D_EXTENSIONS)
-            .add_filter("Images", studbench_core::asset_import::IMAGE_EXTENSIONS)
-            .add_filter("Audio", studbench_core::asset_import::AUDIO_EXTENSIONS);
+            .add_filter("3D Models & Meshes", bloxstudio_core::asset_import::MESH_3D_EXTENSIONS)
+            .add_filter("Images", bloxstudio_core::asset_import::IMAGE_EXTENSIONS)
+            .add_filter("Audio", bloxstudio_core::asset_import::AUDIO_EXTENSIONS);
         self.dialogs.start(Purpose::InsertModel, d, Kind::PickFile);
     }
 
@@ -2711,7 +2711,7 @@ impl Editor {
         use crate::file_dialog::{Kind, Purpose};
         let d = rfd::AsyncFileDialog::new()
             .set_title("Import 3D Model")
-            .add_filter("3D Models & Meshes", studbench_core::asset_import::MESH_3D_EXTENSIONS);
+            .add_filter("3D Models & Meshes", bloxstudio_core::asset_import::MESH_3D_EXTENSIONS);
         self.dialogs.start(Purpose::InsertModel, d, Kind::PickFile);
     }
 
@@ -2729,7 +2729,7 @@ impl Editor {
             parent = self.game.doc.default_parent();
         }
         let target = if drop_target.is_some() {
-            studbench_core::asset_import::TargetKind::Workspace
+            bloxstudio_core::asset_import::TargetKind::Workspace
         } else {
             self.import_target_kind(parent)
         };
@@ -2792,7 +2792,7 @@ impl Editor {
                     None => {
                         let p = ray_origin + ray_dir * 64.0;
                         if self.game.snap_move && self.game.move_inc > 0.0 {
-                            let s = |v: f32| studbench_core::math::snap(v, self.game.move_inc);
+                            let s = |v: f32| bloxstudio_core::math::snap(v, self.game.move_inc);
                             Vec3::new(s(p.x), s(p.y), s(p.z))
                         } else {
                             p
@@ -3011,7 +3011,7 @@ impl Editor {
         }
     }
 
-    pub fn export_asset_file(&mut self, asset: studbench_core::asset_import::ExportableAsset) {
+    pub fn export_asset_file(&mut self, asset: bloxstudio_core::asset_import::ExportableAsset) {
         #[cfg(not(target_arch = "wasm32"))]
         if self.pending_asset_export.is_some() {
             self.warn("An asset export is already running");
@@ -3020,14 +3020,14 @@ impl Editor {
         let doc_dir = self.game.doc.path.as_deref().and_then(std::path::Path::parent);
         #[cfg(target_arch = "wasm32")]
         {
-            match studbench_core::asset_import::resolve_exportable_asset_bytes(
+            match bloxstudio_core::asset_import::resolve_exportable_asset_bytes(
                 &asset.uri,
                 doc_dir,
                 asset.unwrap_decal,
                 false,
             ) {
                 Ok(bytes) => {
-                    let ext = studbench_core::asset_import::detect_asset_extension(&bytes)
+                    let ext = bloxstudio_core::asset_import::detect_asset_extension(&bytes)
                         .unwrap_or(asset.default_ext);
                     let filename = format!("{}.{ext}", asset.stem);
                     crate::file_dialog::download_bytes(&filename, &bytes);
@@ -3039,14 +3039,14 @@ impl Editor {
         #[cfg(not(target_arch = "wasm32"))]
         {
             use crate::file_dialog::{Kind, Purpose};
-            let detected_ext = studbench_core::asset_import::resolve_exportable_asset_bytes(
+            let detected_ext = bloxstudio_core::asset_import::resolve_exportable_asset_bytes(
                 &asset.uri,
                 doc_dir,
                 asset.unwrap_decal,
                 false,
             )
             .ok()
-            .and_then(|b| studbench_core::asset_import::detect_asset_extension(&b))
+            .and_then(|b| bloxstudio_core::asset_import::detect_asset_extension(&b))
             .unwrap_or(asset.default_ext);
             let default_name = format!("{}.{detected_ext}", asset.stem);
             let d = rfd::AsyncFileDialog::new()
@@ -3108,10 +3108,10 @@ impl Editor {
         if self.marquee.is_some() || self.game.doc.selection == self.last_selection {
             return;
         }
-        if std::env::var_os("STUDBENCH_PICK_TRACE").is_some() {
+        if std::env::var_os("BLOXSTUDIO_PICK_TRACE").is_some() {
             eprintln!("[pick selection] {:?}", self.game.doc.selection.iter().map(|r| self.game.doc.dom.get_by_ref(*r).map(|i| (&i.name, &i.class))).collect::<Vec<_>>());
         }
-        if !studbench_core::studbench_settings::explorer_expand_selection() {
+        if !bloxstudio_core::bloxstudio_settings::explorer_expand_selection() {
             self.last_selection.clone_from(&self.game.doc.selection);
             return;
         }
@@ -3475,7 +3475,7 @@ impl Editor {
 
     pub fn csg_union(&mut self) {
         let sel = self.game.doc.selection.clone();
-        match studbench_engine::runtime::domains::geometry::ops::doc_union(&mut self.game.doc, &sel) {
+        match bloxstudio_engine::runtime::domains::geometry::ops::doc_union(&mut self.game.doc, &sel) {
             Ok(r) => self.select(vec![r]),
             Err(e) => self.warn(e),
         }
@@ -3483,7 +3483,7 @@ impl Editor {
 
     pub fn csg_intersect(&mut self) {
         let sel = self.game.doc.selection.clone();
-        match studbench_engine::runtime::domains::geometry::ops::doc_intersect(&mut self.game.doc, &sel) {
+        match bloxstudio_engine::runtime::domains::geometry::ops::doc_intersect(&mut self.game.doc, &sel) {
             Ok(r) => self.select(vec![r]),
             Err(e) => self.warn(e),
         }
@@ -3491,7 +3491,7 @@ impl Editor {
 
     pub fn csg_negate(&mut self) {
         let sel = self.game.doc.selection.clone();
-        match studbench_engine::runtime::domains::geometry::ops::doc_negate(&mut self.game.doc, &sel) {
+        match bloxstudio_engine::runtime::domains::geometry::ops::doc_negate(&mut self.game.doc, &sel) {
             Ok(refs) => self.select(refs),
             Err(e) => self.warn(e),
         }
@@ -3499,7 +3499,7 @@ impl Editor {
 
     pub fn csg_separate(&mut self) {
         let sel = self.game.doc.selection.clone();
-        match studbench_engine::runtime::domains::geometry::ops::doc_separate(&mut self.game.doc, &sel) {
+        match bloxstudio_engine::runtime::domains::geometry::ops::doc_separate(&mut self.game.doc, &sel) {
             Ok(refs) => self.select(refs),
             Err(e) => self.warn(e),
         }
@@ -3542,7 +3542,7 @@ impl Editor {
     /// Raycast solid (non-water) terrain triangles up to `max_t`.
     pub(crate) fn ray_terrain(
         &self,
-        ray: &studbench_core::math::Ray,
+        ray: &bloxstudio_core::math::Ray,
         max_t: f32,
     ) -> Option<(f32, Vec3, Vec3)> {
         if let Some((vox, _, _)) = self.game.terrain_brushed.as_ref().filter(|(v, _, _)| v.count() > 0) {
@@ -3601,7 +3601,7 @@ impl Editor {
             }
             max_t
         });
-        let snap_v = |v: f32| studbench_core::math::snap(v, if self.game.snap_move { self.game.move_inc } else { 0.0 });
+        let snap_v = |v: f32| bloxstudio_core::math::snap(v, if self.game.snap_move { self.game.move_inc } else { 0.0 });
         let (hit, sky_fallback) = match best {
             Some((t, exact_y)) if t < 500.0 => {
                 let mut h = ray.at(t);
@@ -3666,7 +3666,7 @@ impl Editor {
                 .with_property(
                     "CFrame",
                     rbx_dom_weak::types::CFrame::new(
-                        studbench_core::math::rv3(pos),
+                        bloxstudio_core::math::rv3(pos),
                         rbx_dom_weak::types::Matrix3::identity(),
                     ),
                 );
@@ -3777,7 +3777,7 @@ impl Editor {
             found = true;
         }
         for r in self.selected_attachments() {
-            if let Some(xf) = studbench_core::attachment::world(&self.game.doc, r, true) {
+            if let Some(xf) = bloxstudio_core::attachment::world(&self.game.doc, r, true) {
                 lo = lo.min(xf.pos);
                 hi = hi.max(xf.pos);
                 found = true;
@@ -3795,7 +3795,7 @@ impl Editor {
         match self.selection_bounds() {
             Some((mn, mx)) => {
                 self.game.cam.frame((mn + mx) * 0.5, (mx - mn).length() * 0.5);
-                self.game.cam.mode = studbench_render::camera::CameraMode::Orbit;
+                self.game.cam.mode = bloxstudio_render::camera::CameraMode::Orbit;
             }
             None => self.warn("Select a part to focus on"),
         }
@@ -4167,12 +4167,12 @@ impl Editor {
     pub fn note_os_clipboard(&self, ctx: &egui::Context) {
         if self.terrain_region_owns_edit() {
             if self.terrain_ed.clipboard.is_some() && self.harness.selftest.is_none() {
-                ctx.copy_text("studbench: terrain region copied".to_string());
+                ctx.copy_text("bloxstudio: terrain region copied".to_string());
             }
             return;
         }
         if !self.clipboard_in_os && self.clipboard.is_some() && self.harness.selftest.is_none() {
-            ctx.copy_text(format!("studbench: {} object(s) copied", self.game.doc.selection.len()));
+            ctx.copy_text(format!("bloxstudio: {} object(s) copied", self.game.doc.selection.len()));
         }
     }
 
@@ -4402,7 +4402,7 @@ impl Editor {
                 self.disconnect_live_session();
                 self.game.close_effects();
                 crate::studio_settings::flush();
-                studbench_core::studbench_settings::flush();
+                bloxstudio_core::bloxstudio_settings::flush();
                 #[cfg(target_arch = "wasm32")]
                 {
                     // `std::process::exit(0)` traps WASM with `RuntimeError: unreachable`
@@ -4425,7 +4425,7 @@ impl Editor {
         }
     }
 
-    /// Starts a new studbench on what's open now (the live Team Create
+    /// Starts a new bloxstudio on what's open now (the live Team Create
     /// session, the file or project folder, or a Roblox place's local copy)
     /// and exits this one.
     fn restart(&mut self) {
@@ -4438,7 +4438,7 @@ impl Editor {
         {
             self.disconnect_live_session();
             crate::studio_settings::flush();
-            studbench_core::studbench_settings::flush();
+            bloxstudio_core::bloxstudio_settings::flush();
             if let Some(w) = web_sys::window() {
                 let _ = w.location().reload();
             }
@@ -4459,7 +4459,7 @@ impl Editor {
             }
             // After an update or in-place reinstall the running file was renamed/unlinked: start the new one.
             let exe = crate::update::launch_exe()
-                .unwrap_or_else(|_| PathBuf::from("studbench"));
+                .unwrap_or_else(|_| PathBuf::from("bloxstudio"));
             match std::process::Command::new(&exe).args(&args).spawn() {
                 Ok(_) => {
                     crate::drain_render_thread();
@@ -4537,7 +4537,7 @@ impl Editor {
             };
             ui.label(RichText::new(badge).color(col));
             let (ir, _) = ui.allocate_exact_size(egui::Vec2::splat(12.0), egui::Sense::hover());
-            studbench_engine::ti::paint(ui.painter(), ir, icon, col);
+            bloxstudio_engine::ti::paint(ui.painter(), ir, icon, col);
         }
     }
 
@@ -4606,7 +4606,7 @@ impl Editor {
         }
         tabs.extend(self.open_script.iter().copied());
         crate::plugin_host::script_docs::sync_tabs(&tabs);
-        self.scripts.sync_analysis(&tabs, studbench_core::studbench_settings::luau_analysis());
+        self.scripts.sync_analysis(&tabs, bloxstudio_core::bloxstudio_settings::luau_analysis());
         if let Some((_, Tab::Script(r))) = dock.find_active_focused() {
             crate::plugin_host::script_docs::set_active(Some(*r));
         }
@@ -4936,7 +4936,7 @@ impl TabViewer for Viewer<'_> {
     }
 
     fn paint_active_tab_background(&self, ui: &egui::Ui, rect: egui::Rect) -> bool {
-        crate::editor_chrome::paint(ui.painter(), rect, studbench_addons::chrome::Role::Caption)
+        crate::editor_chrome::paint(ui.painter(), rect, bloxstudio_addons::chrome::Role::Caption)
     }
 
     fn paint_tab_icon(&mut self, ui: &mut egui::Ui, tab: &mut Tab, rect: egui::Rect) {
@@ -4954,7 +4954,7 @@ impl TabViewer for Viewer<'_> {
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, tab: &mut Tab) {
-        let _p = studbench_core::bench::scope(match tab {
+        let _p = bloxstudio_core::bench::scope(match tab {
             Tab::Viewport => "viewport",
             Tab::PlayClient(_) => "play_client",
             Tab::Explorer => "explorer",
@@ -5108,13 +5108,13 @@ impl TabViewer for Viewer<'_> {
                 let rect = ui.available_rect_before_wrap();
                 let mut c = ui.new_child(egui::UiBuilder::new().max_rect(rect));
                 c.set_clip_rect(rect);
-                let p = self.ed.profiler.get_or_insert_with(studbench_profiler_ui::ProfilerWindow::new);
+                let p = self.ed.profiler.get_or_insert_with(bloxstudio_profiler_ui::ProfilerWindow::new);
                 p.can_open_scripts = true;
                 p.show(&mut c);
                 if let Some((path, line)) = p.take_open_script() {
                     self.ed.open_script_named(&path, line);
                 }
-                if let Some(r) = studbench_core::profiler::pixel_inspect::take_select_instance() {
+                if let Some(r) = bloxstudio_core::profiler::pixel_inspect::take_select_instance() {
                     if self.ed.game.doc.dom.get_by_ref(r).is_some() {
                         self.ed.select(vec![r]);
                     }
@@ -5382,7 +5382,7 @@ impl TabViewer for Viewer<'_> {
     }
 }
 
-impl StudbenchApp {
+impl BloxStudioApp {
     fn reset_document_tabs(&mut self) {
         if std::mem::take(&mut self.ed.document_tabs_reset) {
             crate::panels::close_document_tabs(&mut self.dock, &mut self.panels);
@@ -5429,7 +5429,7 @@ impl StudbenchApp {
     fn panel_windows(&mut self, ctx: &egui::Context, windows: &[(String, String)], dock_rect: egui::Rect) {
         // Single-viewport platforms (Web / iOS / Android) cannot open native OS
         // windows — `show_viewport_immediate` falls back to an embedded egui
-        // Window with a duplicate outer title bar ("Panel — studbench") around
+        // Window with a duplicate outer title bar ("Panel — bloxstudio") around
         // the DockArea's own tab bar. Migrate any persisted/restored `popped`
         // windows into native floating DockArea surfaces and clear `Home::Window`
         // entries so saved layouts never resurrect duplicate title bars.
@@ -5506,7 +5506,7 @@ impl StudbenchApp {
             // desktop). That's not fatal: skip the window this frame, and
             // after a run of failures dock its tabs back.
             let builder = w.builder();
-            let shown = studbench_core::crash::recoverable(std::panic::AssertUnwindSafe(|| ctx.show_viewport_immediate(id, builder, |ui, class| {
+            let shown = bloxstudio_core::crash::recoverable(std::panic::AssertUnwindSafe(|| ctx.show_viewport_immediate(id, builder, |ui, class| {
                 ed.ui.popped_class = Some(class);
                 let vctx = ui.ctx().clone();
                 if vctx.input(|i| i.focused) && crate::os_clipboard::take_pending_paste_key().is_some() {
@@ -5551,9 +5551,9 @@ impl StudbenchApp {
                 }
                 Err(_) => {
                     w.fails += 1;
-                    eprintln!("studbench: panel window {} could not be shown ({} frames)", w.key, w.fails);
+                    eprintln!("bloxstudio: panel window {} could not be shown ({} frames)", w.key, w.fails);
                     ctx.request_repaint();
-                    w.fails >= studbench_core::mech::PANEL_WINDOW_MAX_FAILS
+                    w.fails >= bloxstudio_core::mech::PANEL_WINDOW_MAX_FAILS
                 }
             };
             if close {
@@ -5718,8 +5718,8 @@ fn finish_mobile_ime_and_clipboard(ctx: &egui::Context) {
     #[cfg(target_os = "ios")]
     crate::android_bridge::sync_ios_keyboard_and_selection(ctx, lift_delta);
     #[cfg(any(target_os = "ios", target_os = "android"))]
-    // Mobile soft keyboard is owned exclusively by `StudbenchActivity`'s
-    // `ImeBridgeView` (Android) and `StudbenchIosTextInputView` (iOS) via
+    // Mobile soft keyboard is owned exclusively by `BloxStudioActivity`'s
+    // `ImeBridgeView` (Android) and `BloxStudioIosTextInputView` (iOS) via
     // `sync_android_keyboard` / `sync_ios_keyboard_and_selection`. Clearing
     // `o.ime` here prevents `egui-winit` from calling `winit`'s `set_ime_allowed`
     // with zero debounce or `should_interrupt_composition` hide/show flickers.
@@ -5750,7 +5750,7 @@ fn apply_mobile_paste_events(events: &mut Vec<egui::Event>, paste_key_pressed: b
     }
 }
 
-impl eframe::App for StudbenchApp {
+impl eframe::App for BloxStudioApp {
     fn on_exit(&mut self) {
         #[cfg(not(target_arch = "wasm32"))]
         self.ed.flush_clip_scene();
@@ -5760,8 +5760,8 @@ impl eframe::App for StudbenchApp {
         #[cfg(not(any(target_os = "android", target_os = "ios")))]
         self.ed.autosave.on_clean_exit();
         crate::studio_settings::flush();
-        studbench_core::studbench_settings::flush();
-        studbench_render::pipeline_cache::save(true);
+        bloxstudio_core::bloxstudio_settings::flush();
+        bloxstudio_render::pipeline_cache::save(true);
         crate::plugin_host::widgets_ui::on_exit();
         if let Some(s) = self.layout.as_mut() {
             s.save(&self.dock, &self.panels, &self.ed);
@@ -5786,7 +5786,7 @@ impl eframe::App for StudbenchApp {
                 if slot.is_none() {
                     *slot = web_sys::window()
                         .and_then(|w| w.document())
-                        .and_then(|d| d.get_element_by_id("studbench_canvas"))
+                        .and_then(|d| d.get_element_by_id("bloxstudio_canvas"))
                         .and_then(|el| el.dyn_into::<web_sys::HtmlCanvasElement>().ok());
                 }
                 slot.clone()
@@ -5823,7 +5823,7 @@ impl eframe::App for StudbenchApp {
                 clamp_mobile_max_texture_side(
                     raw,
                     ctx.input(|i| i.max_texture_side),
-                    studbench_core::studbench_settings::mobile_ui(),
+                    bloxstudio_core::bloxstudio_settings::mobile_ui(),
                 );
                 let clamp_max_side = raw
                     .max_texture_side
@@ -5890,7 +5890,7 @@ impl eframe::App for StudbenchApp {
                 // Drain raw HTML5 Pointer Lock mouse deltas (CSS px) and inject
                 // them as `Event::MouseMoved` so Shift Lock, first-person, and
                 // right-drag orbit camera receive unclamped motion.
-                let (ldx, ldy) = studbench_core::studio_vfs::take_pointer_lock_delta();
+                let (ldx, ldy) = bloxstudio_core::studio_vfs::take_pointer_lock_delta();
                 if ldx != 0.0 || ldy != 0.0 {
                     let zoom = ctx.zoom_factor().max(0.1);
                     raw.events.push(egui::Event::MouseMoved(egui::vec2(ldx / zoom, ldy / zoom)));
@@ -6015,7 +6015,7 @@ impl eframe::App for StudbenchApp {
             raw.safe_area_insets = Some(egui::SafeAreaInsets::default());
             for ev in &raw.events {
                 if let egui::Event::WindowFocused(focused) = *ev {
-                    studbench_core::android_telemetry::push(
+                    bloxstudio_core::android_telemetry::push(
                         "input",
                         &format!("win_focus={focused} raw_focused={}", raw.focused),
                     );
@@ -6091,10 +6091,10 @@ impl eframe::App for StudbenchApp {
             });
             let sel_handle_rects = ctx.data(|d| {
                 let frame = d
-                    .get_temp::<u64>(egui::Id::new("studbench_touch_sel_handles_frame"))
+                    .get_temp::<u64>(egui::Id::new("bloxstudio_touch_sel_handles_frame"))
                     .unwrap_or(0);
                 if ctx.cumulative_frame_nr().saturating_sub(frame) <= 2 {
-                    d.get_temp::<Vec<egui::Rect>>(egui::Id::new("studbench_touch_sel_handles"))
+                    d.get_temp::<Vec<egui::Rect>>(egui::Id::new("bloxstudio_touch_sel_handles"))
                 } else {
                     None
                 }
@@ -6106,7 +6106,7 @@ impl eframe::App for StudbenchApp {
                 .unwrap_or_default()
             });
             let explorer_dragging = crate::explorer::explorer_drag_active(ctx);
-            let desktop_dock = !studbench_core::studbench_settings::mobile_ui();
+            let desktop_dock = !bloxstudio_core::bloxstudio_settings::mobile_ui();
             let block_scroll = self.ed.mobile_ui.customize_mode
                 || self.ed.mobile_ui.desktop_fly_customize
                 || self.ed.mobile_ui.script_touch_select
@@ -6174,7 +6174,7 @@ impl eframe::App for StudbenchApp {
         // pointer is dropped before the script's own input goes in.
         if cfg!(windows)
             && (self.ed.harness.selftest.is_some() || self.ed.harness.run.screenshot.is_some() || self.ed.harness.ui_shots.is_some())
-            && std::env::var_os("STUDBENCH_VISIBLE_TESTS").is_none()
+            && std::env::var_os("BLOXSTUDIO_VISIBLE_TESTS").is_none()
         {
             raw.events.retain(|e| {
                 !matches!(
@@ -6189,7 +6189,7 @@ impl eframe::App for StudbenchApp {
             });
         }
         // When the OS clipboard holds only custom binary data (e.g.
-        // `application/x-roblox-studio` copied from Roblox Studio or Studbench)
+        // `application/x-roblox-studio` copied from Roblox Studio or BloxStudio)
         // with no `text/plain`, `egui-winit` swallows Ctrl+V without emitting
         // `Event::Paste` or `Event::Key(V)`. Synthesise an empty `Event::Paste`
         // when no text widget wants keyboard input so editor Paste / Paste Into
@@ -6249,7 +6249,7 @@ impl eframe::App for StudbenchApp {
         let game_owns_tab = self.ed.game.play_game_input()
             || (self.ed.game.is_multi_window() && self.ed.game.focused_play_client().is_some());
         if game_owns_tab && ctx.memory(|m| m.focused().is_none()) {
-            studbench_player::keys::PhysicalKeys::keep_tab_for_game(raw);
+            bloxstudio_player::keys::PhysicalKeys::keep_tab_for_game(raw);
         }
         self.ed.fullscreen_input(raw);
         self.ed.game.phys.ingest(raw);
@@ -6266,31 +6266,31 @@ impl eframe::App for StudbenchApp {
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
-        studbench_render::gpu_health::check();
+        bloxstudio_render::gpu_health::check();
         // The driver's pipeline cache goes to disk once a burst of pipeline
         // builds is over (pipeline_cache.rs): the next start skips them.
-        studbench_render::pipeline_cache::save(false);
-        if let Some(message) = studbench_render::gpu_health::take_uncaptured() {
+        bloxstudio_render::pipeline_cache::save(false);
+        if let Some(message) = bloxstudio_render::gpu_health::take_uncaptured() {
             self.ed.warn(message);
         }
         self.last_ui_frame = Some(Instant::now());
         if self.egui_ctx.is_none() {
-            studbench_core::load_trace::mark("first ui pass");
+            bloxstudio_core::load_trace::mark("first ui pass");
             let ctx_clone = ui.ctx().clone();
             let export_ctx = ctx_clone.clone();
-            studbench_core::export_outcome::set_wake_callback(move || export_ctx.request_repaint());
+            bloxstudio_core::export_outcome::set_wake_callback(move || export_ctx.request_repaint());
             #[cfg(target_os = "ios")]
             {
-                studbench_core::ios_ffi::watch_exports();
+                bloxstudio_core::ios_ffi::watch_exports();
                 let wake_ctx = ctx_clone.clone();
-                studbench_core::ios_ffi::set_input_wake_callback(move || {
+                bloxstudio_core::ios_ffi::set_input_wake_callback(move || {
                     wake_ctx.request_repaint();
                 });
             }
             #[cfg(target_os = "android")]
             {
                 let wake_ctx = ctx_clone.clone();
-                studbench_core::android_ffi::set_input_wake_callback(move || {
+                bloxstudio_core::android_ffi::set_input_wake_callback(move || {
                     crate::native_loop::wake(&wake_ctx);
                 });
             }
@@ -6495,7 +6495,7 @@ impl IosTrimGate {
     }
 }
 
-impl StudbenchApp {
+impl BloxStudioApp {
     /// Resets frame timing and pacing state when the OS brings the app back
     /// to the foreground (e.g. after switching apps on iOS) to avoid a
     /// post-resume delta/FPS spike.
@@ -6503,7 +6503,7 @@ impl StudbenchApp {
         let now = Instant::now();
         self.ed.app_suspended = false;
         let suspended_for = self.ed.app_suspended_at.take().map(|t| t.elapsed());
-        self.ed.last_frame = studbench_core::sim_clock::wall();
+        self.ed.last_frame = bloxstudio_core::sim_clock::wall();
         self.last_hidden_tick = now;
         self.last_mcp_bg_tick = now;
         self.ed.fps_counter.reset();
@@ -6520,8 +6520,8 @@ impl StudbenchApp {
             self.ed.game.doc.mark_render_readers();
         }
         #[cfg(not(target_arch = "wasm32"))]
-        if studbench_core::default_scripts::studio_dir().is_none() {
-            studbench_core::studio_content::spawn_background_install_if_missing();
+        if bloxstudio_core::default_scripts::studio_dir().is_none() {
+            bloxstudio_core::studio_content::spawn_background_install_if_missing();
         }
         if let Some(ctx) = &self.egui_ctx {
             ctx.request_repaint();
@@ -6575,7 +6575,7 @@ impl StudbenchApp {
     /// Fixed-step and harness runs stay frame-driven, so they replay the same.
     fn hidden_interval(&self) -> Option<std::time::Duration> {
         let ed = &self.ed;
-        if studbench_core::studbench_settings::performance_value("background") == "pause"
+        if bloxstudio_core::bloxstudio_settings::performance_value("background") == "pause"
             || ed.game.fixed_dt.is_some()
             || ed.harness.run.screenshot.is_some()
             || ed.harness.run.bench.is_some()
@@ -6612,12 +6612,12 @@ impl StudbenchApp {
     fn hidden_tick(&mut self, now: Instant) -> Option<Instant> {
         let interval = self.hidden_interval()?;
         if now >= self.last_hidden_tick + interval {
-            let _p = studbench_core::bench::scope("hidden_tick");
+            let _p = bloxstudio_core::bench::scope("hidden_tick");
             self.last_hidden_tick = now;
             self.watchdog.hidden();
             let ed = &mut self.ed;
             ed.game.frame_no += 1;
-            let wall = studbench_core::sim_clock::wall();
+            let wall = bloxstudio_core::sim_clock::wall();
             let dt = wall.saturating_duration_since(ed.last_frame).as_secs_f32();
             ed.last_frame = wall;
             ed.game.poll_assets();
@@ -6680,7 +6680,7 @@ impl StudbenchApp {
     }
 
     fn tick_plugins(ed: &mut Editor, last_tick: &mut Instant, now: Instant) {
-        let _p = studbench_core::bench::scope("plugin_tick");
+        let _p = bloxstudio_core::bench::scope("plugin_tick");
         let dt = now.saturating_duration_since(std::mem::replace(last_tick, now)).as_secs_f32();
         let step = ed.game.fixed_dt.map_or_else(|| frame_grid(dt) as f64, f64::from);
         ed.plugin_tick(step);
@@ -6708,15 +6708,15 @@ impl StudbenchApp {
         // A display frame ends here and the next begins (the profiler gathers
         // every thread's records at this boundary).
         if !crate::native_loop::NATIVE_FRAMES.load(std::sync::atomic::Ordering::Relaxed) {
-            studbench_core::profiler::frame(studbench_core::profiler::FrameKind::Render);
+            bloxstudio_core::profiler::frame(bloxstudio_core::profiler::FrameKind::Render);
         }
         // (the whole frame, for --bench: the editor's and --no-ui's alike)
-        let _frame_scope = studbench_core::bench::scope("frame");
-        studbench_core::sim_clock::advance();
+        let _frame_scope = bloxstudio_core::bench::scope("frame");
+        bloxstudio_core::sim_clock::advance();
         #[cfg(not(target_arch = "wasm32"))]
-        if std::env::var_os("STUDBENCH_GAME_CLOCK").is_none() {
-            if let Some(sim_dt) = studbench_core::sim_clock::dt_f64() {
-                studbench_engine::runtime::advance_sim_clock_frame(sim_dt);
+        if std::env::var_os("BLOXSTUDIO_GAME_CLOCK").is_none() {
+            if let Some(sim_dt) = bloxstudio_core::sim_clock::dt_f64() {
+                bloxstudio_engine::runtime::advance_sim_clock_frame(sim_dt);
             }
         }
         let ctx = ui.ctx().clone();
@@ -6729,10 +6729,10 @@ impl StudbenchApp {
         }
         let cur_font_rev = crate::addons::font_config_rev();
         let cur_studio_gen = (
-            studbench_core::studio_content::generation(),
-            studbench_core::studio_vfs::generation(),
+            bloxstudio_core::studio_content::generation(),
+            bloxstudio_core::studio_vfs::generation(),
         );
-        if studbench_engine::fallback::poll(&ctx)
+        if bloxstudio_engine::fallback::poll(&ctx)
             || cur_font_rev != self.applied_font_rev
             || cur_studio_gen != self.applied_studio_content_gen
         {
@@ -6755,11 +6755,11 @@ impl StudbenchApp {
         #[cfg(target_os = "android")]
         {
             while ed.mobile_place_open.is_none() {
-                let Some(path) = studbench_core::android_ffi::take_pending_open_url() else { break };
+                let Some(path) = bloxstudio_core::android_ffi::take_pending_open_url() else { break };
                 ed.open_mobile_file(path);
             }
             static LAST_TRIM: std::sync::Mutex<Option<std::time::Instant>> = std::sync::Mutex::new(None);
-            if studbench_core::platform::low_memory() {
+            if bloxstudio_core::platform::low_memory() {
                 let should_trim = LAST_TRIM.lock().ok().is_some_and(|mut slot| {
                     let due = slot.is_none_or(|t| t.elapsed() >= std::time::Duration::from_secs(10));
                     if due {
@@ -6769,7 +6769,7 @@ impl StudbenchApp {
                 });
                 if should_trim {
                     log::warn!(
-                        target: "studbench::mem",
+                        target: "bloxstudio::mem",
                         "[mem] Android low-memory trim | {}",
                         ed.game.memory_detail()
                     );
@@ -6777,13 +6777,13 @@ impl StudbenchApp {
                     ed.assistant.trim_memory(true);
                     ed.game.assets.trim_memory();
                     ed.game.textures.evict_all_loose();
-                    studbench_core::assets::clear_mesh_triangles_cache();
-                    studbench_core::mesh_bvh::clear_cache();
-                    studbench_physics::physics::clear_caches();
-                    studbench_engine::gui::clear_measured_cache();
-                    studbench_engine::runtime::domains::media::clear_pcm_cache();
-                    studbench_core::heap::trim_async();
-                    studbench_core::android_telemetry::flush_now();
+                    bloxstudio_core::assets::clear_mesh_triangles_cache();
+                    bloxstudio_core::mesh_bvh::clear_cache();
+                    bloxstudio_physics::physics::clear_caches();
+                    bloxstudio_engine::gui::clear_measured_cache();
+                    bloxstudio_engine::runtime::domains::media::clear_pcm_cache();
+                    bloxstudio_core::heap::trim_async();
+                    bloxstudio_core::android_telemetry::flush_now();
                 }
             }
         }
@@ -6791,7 +6791,7 @@ impl StudbenchApp {
         #[cfg(target_os = "ios")]
         {
             while ed.mobile_place_open.is_none() {
-                let Some(path) = studbench_core::ios_ffi::take_pending_open_url() else { break };
+                let Some(path) = bloxstudio_core::ios_ffi::take_pending_open_url() else { break };
                 ed.open_mobile_file(path);
             }
             // Periodic iOS Jetsam footprint tracking (logs whenever footprint shifts >= 32 MiB or every 15s on first samples).
@@ -6799,13 +6799,13 @@ impl StudbenchApp {
             if let Ok(mut slot) = LAST_MEM_LOG.lock() {
                 let due = slot.is_none_or(|(t, _)| t.elapsed() >= std::time::Duration::from_secs(10));
                 if due {
-                    if let Some((used, avail)) = studbench_core::platform::memory_stats_mb() {
+                    if let Some((used, avail)) = bloxstudio_core::platform::memory_stats_mb() {
                         let prev = slot.map(|(_, u)| u).unwrap_or(u64::MAX);
                         if prev == u64::MAX || used.abs_diff(prev) >= 32 {
                             let (h_used, h_alloc, metal) =
-                                studbench_core::platform::memory_breakdown_mb().unwrap_or((0, 0, 0));
+                                bloxstudio_core::platform::memory_breakdown_mb().unwrap_or((0, 0, 0));
                             log::info!(
-                                target: "studbench::mem",
+                                target: "bloxstudio::mem",
                                 "[mem] heartbeat: footprint={used} MiB, avail={avail} MiB, heap={h_used}/{h_alloc} MiB, metal={metal} MiB, playing={} | {}",
                                 ed.game.is_playing(),
                                 ed.game.memory_detail(),
@@ -6826,12 +6826,12 @@ impl StudbenchApp {
                 last_avail_mb: None,
                 ineffective_streak: 0,
             });
-            let avail_mb = studbench_core::platform::memory_stats_mb().map(|(_, avail)| avail);
-            let os_warning = studbench_core::ios_ffi::take_memory_warning();
-            let low_headroom_threshold = ios_low_headroom_threshold_mb(studbench_core::platform::ios_is_ultra_low_ram());
+            let avail_mb = bloxstudio_core::platform::memory_stats_mb().map(|(_, avail)| avail);
+            let os_warning = bloxstudio_core::ios_ffi::take_memory_warning();
+            let low_headroom_threshold = ios_low_headroom_threshold_mb(bloxstudio_core::platform::ios_is_ultra_low_ram());
             let low_headroom = !os_warning && avail_mb.is_some_and(|avail| avail < low_headroom_threshold);
             if !os_warning && avail_mb.is_some_and(|avail| avail >= 650) {
-                studbench_render::gpu_health::clear_memory_pressure();
+                bloxstudio_render::gpu_health::clear_memory_pressure();
             }
             if os_warning || low_headroom {
                 let tight = avail_mb.is_none_or(|avail| avail < 450);
@@ -6844,7 +6844,7 @@ impl StudbenchApp {
                     } else {
                         "iOS low-headroom trim"
                     };
-                    studbench_core::platform::log_memory(&format!(
+                    bloxstudio_core::platform::log_memory(&format!(
                         "{label} (before trim) | {}",
                         ed.game.memory_detail()
                     ));
@@ -6852,26 +6852,26 @@ impl StudbenchApp {
                     let assistant_reclaimed = ed.assistant.trim_memory(tight);
                     if assistant_reclaimed > 0 {
                         log::info!(
-                            target: "studbench::mem",
+                            target: "bloxstudio::mem",
                             "[mem] {label}: reclaimed {} KiB from AI Assistant thread cache",
                             assistant_reclaimed >> 10,
                         );
                     }
                     if tight {
                         ed.game.assets.trim_memory();
-                        studbench_engine::bytecode_cache::clear_memory();
-                        studbench_core::core_scripts::clear_cache();
+                        bloxstudio_engine::bytecode_cache::clear_memory();
+                        bloxstudio_core::core_scripts::clear_cache();
                     }
                     ed.game.textures.evict_all_loose();
-                    studbench_core::assets::clear_mesh_triangles_cache();
-                    studbench_core::mesh_bvh::clear_cache();
-                    studbench_physics::physics::clear_caches();
-                    studbench_engine::gui::clear_measured_cache();
-                    studbench_engine::runtime::domains::media::clear_pcm_cache();
+                    bloxstudio_core::assets::clear_mesh_triangles_cache();
+                    bloxstudio_core::mesh_bvh::clear_cache();
+                    bloxstudio_physics::physics::clear_caches();
+                    bloxstudio_engine::gui::clear_measured_cache();
+                    bloxstudio_engine::runtime::domains::media::clear_pcm_cache();
                     if let Some(rs) = ed.game.render_state.as_ref() {
                         let _ = rs.device.poll(egui_wgpu::wgpu::PollType::Poll);
                     }
-                    studbench_render::gpu_health::note_memory_pressure(
+                    bloxstudio_render::gpu_health::note_memory_pressure(
                         label,
                         if os_warning {
                             "UIApplicationDidReceiveMemoryWarningNotification"
@@ -6880,13 +6880,13 @@ impl StudbenchApp {
                         },
                         tight,
                     );
-                    studbench_core::heap::trim_async();
-                    let after_avail_mb = studbench_core::platform::memory_stats_mb().map(|(_, avail)| avail);
+                    bloxstudio_core::heap::trim_async();
+                    let after_avail_mb = bloxstudio_core::platform::memory_stats_mb().map(|(_, avail)| avail);
                     if let Ok(mut gate) = TRIM_GATE.lock() {
                         gate.note_after_trim(avail_mb, after_avail_mb);
                     }
-                    studbench_core::platform::log_memory(&format!("{label} (after trim)"));
-                    studbench_core::android_telemetry::flush_now();
+                    bloxstudio_core::platform::log_memory(&format!("{label} (after trim)"));
+                    bloxstudio_core::android_telemetry::flush_now();
                 }
             }
         }
@@ -6949,7 +6949,7 @@ impl StudbenchApp {
                     .as_deref()
                 {
                     Some("rbxl" | "rbxlx") => ed.request(PendingAction::Open(Some(path))),
-                    Some(ext) if !ed.start.visible && studbench_core::asset_import::is_supported_import_ext(ext) => {
+                    Some(ext) if !ed.start.visible && bloxstudio_core::asset_import::is_supported_import_ext(ext) => {
                         ed.insert_model_file_at(path, drop_pos);
                     }
                     _ => {}
@@ -6964,10 +6964,10 @@ impl StudbenchApp {
         }
         ed.game.frame_no += 1;
         let frame_start = Instant::now();
-        let now = studbench_core::sim_clock::wall();
+        let now = bloxstudio_core::sim_clock::wall();
         let dt = now.saturating_duration_since(ed.last_frame).as_secs_f32();
         ed.last_frame = now;
-        studbench_core::load_trace::frame(ed.game.frame_no.saturating_sub(1) as u64, dt as f64 * 1000.0);
+        bloxstudio_core::load_trace::frame(ed.game.frame_no.saturating_sub(1) as u64, dt as f64 * 1000.0);
         if ctx.current_pass_index() == 0 {
             ed.fps = ed.fps_counter.record(now, ed.last_work_ms, ed.game.is_playing());
             if ed.game.is_playing() {
@@ -6992,13 +6992,13 @@ impl StudbenchApp {
         let device_tick = ed.tick_device_play(&ctx, dt);
         #[cfg(target_arch = "wasm32")]
         let device_tick = false;
-        if !device_tick && ed.game.play.is_some() && !studbench_core::profiler::pixel_inspect::freeze_frame() {
+        if !device_tick && ed.game.play.is_some() && !bloxstudio_core::profiler::pixel_inspect::freeze_frame() {
             ed.game.pre_capture_focused_client_input(&ctx);
             let step = ed.game.play_step(dt);
             if ed.game.fixed_dt.is_some() && ed.harness.run.play_started.is_some() {
                 ed.harness.run.advance_play_game_time(step, ed.game.fixed_dt);
             }
-            let _p = studbench_core::bench::scope("play_tick");
+            let _p = bloxstudio_core::bench::scope("play_tick");
             crate::present_trace::mark("sim0");
             ed.play_tick(&ctx, step);
             crate::present_trace::mark("sim1");
@@ -7093,7 +7093,7 @@ impl StudbenchApp {
         }
         ed.in_inspected_view(Editor::sync_explorer_to_selection);
         {
-            let _p = studbench_core::bench::scope("scene_sync");
+            let _p = bloxstudio_core::bench::scope("scene_sync");
             ed.game.scene.sync(&mut ed.game.doc);
         }
 
@@ -7129,7 +7129,7 @@ impl StudbenchApp {
         }
 
         self.reset_document_tabs();
-        let hide_ai = studbench_core::studbench_settings::hide_ai_features();
+        let hide_ai = bloxstudio_core::bloxstudio_settings::hide_ai_features();
         if hide_ai && !self.ed.ui.ai_hidden {
             self.panels.take(&mut self.dock, &Tab::Assistant);
             self.panels.take(&mut self.dock, &Tab::Generator);
@@ -7142,7 +7142,7 @@ impl StudbenchApp {
             ));
         });
         let ed = &mut self.ed;
-        let mobile_mode = studbench_core::studbench_settings::mobile_ui();
+        let mobile_mode = bloxstudio_core::bloxstudio_settings::mobile_ui();
         if ed.ui.sync_zoom_for_mode(mobile_mode) {
             ed.virtual_mouse.sync_mode(mobile_mode);
             ed.mobile_ui.virtual_keyboard.sync_mode(mobile_mode);
@@ -7206,7 +7206,6 @@ impl StudbenchApp {
                 ctx.request_repaint();
             }
             ed.generator_floating_popovers_ui(&ctx);
-        crate::christmas::paint_overlay(&ctx);
             finish_mobile_ime_and_clipboard(&ctx);
             #[cfg(target_arch = "wasm32")]
             self.sync_web_unsaved_guard();
@@ -7217,7 +7216,7 @@ impl StudbenchApp {
         ed.mcp_ensure_init();
         let deferred_grid = ed.shortcuts(&ctx);
 
-        if studbench_core::studbench_settings::mobile_ui() {
+        if bloxstudio_core::bloxstudio_settings::mobile_ui() {
             ed.ui.play_client_frame_dt = dt;
             ed.mobile_editor_ui(ui, &ctx);
             ed.mobile_plugin_widgets_ui(&ctx);
@@ -7243,11 +7242,11 @@ impl StudbenchApp {
             ed.addon_toasts_ui(&ctx);
             ed.user_screenshot_tick(&ctx);
             ed.game.show_microphone(&ctx);
-            studbench_engine::runtime::domains::assets_cloud::capture::frame_tick(&ctx, ed.game.viewport_rect);
+            bloxstudio_engine::runtime::domains::assets_cloud::capture::frame_tick(&ctx, ed.game.viewport_rect);
             ed.confirm_ui(&ctx);
             ed.autosave_windows(&ctx);
             ed.account_window(&ctx);
-            if ed.builtin_tools.use_native(studbench_core::studbench_settings::BuiltinTool::RigBuilder) {
+            if ed.builtin_tools.use_native(bloxstudio_core::bloxstudio_settings::BuiltinTool::RigBuilder) {
                 ed.character_builder_window(&ctx);
             }
             ed.cloud_windows(&ctx);
@@ -7260,7 +7259,7 @@ impl StudbenchApp {
                 }
             }
             crate::studio_settings::tick();
-            studbench_core::studbench_settings::tick();
+            bloxstudio_core::bloxstudio_settings::tick();
             self.watchdog.stage("mobile UI", "harness and screenshot readback");
             self.finish_frame(&ctx, frame_start, dt);
             return;
@@ -7272,8 +7271,8 @@ impl StudbenchApp {
         let compact = ed.ui.space.compact;
         let desktop_script_focus = ed.sync_desktop_script_focus(&ctx);
         let (dock_side_l, dock_side_r, dock_top_pad, dock_bot_pad) = {
-            let _p = studbench_core::bench::scope("editor_chrome");
-            let touch_dev = studbench_core::studbench_settings::touch_device();
+            let _p = bloxstudio_core::bench::scope("editor_chrome");
+            let touch_dev = bloxstudio_core::bloxstudio_settings::touch_device();
             let screen = ctx.content_rect();
             let portrait = screen.height() > screen.width();
             let insets = if touch_dev {
@@ -7299,7 +7298,7 @@ impl StudbenchApp {
             let bot_pad = if touch_dev { insets[3] } else { 0.0 };
 
             if desktop_script_focus.is_none() {
-            crate::editor_chrome::panel(ui, studbench_addons::chrome::Role::Menu, theme::menu_bar(), |ui, fill| {
+            crate::editor_chrome::panel(ui, bloxstudio_addons::chrome::Role::Menu, theme::menu_bar(), |ui, fill| {
                 egui::Panel::top("menu")
                     .frame(
                         egui::Frame::new()
@@ -7312,14 +7311,14 @@ impl StudbenchApp {
                             }),
                     )
                     .show(ui, |ui| {
-                        let _p = studbench_core::bench::scope("menu_bar");
+                        let _p = bloxstudio_core::bench::scope("menu_bar");
                         let _ = ed.studio_menu_bar(ui);
                     })
             });
             if ed.start.visible {
                 ctx.request_repaint();
             }
-            crate::editor_chrome::panel(ui, studbench_addons::chrome::Role::Rail, theme::panel(), |ui, fill| {
+            crate::editor_chrome::panel(ui, bloxstudio_addons::chrome::Role::Rail, theme::panel(), |ui, fill| {
                 egui::Panel::top("testbar")
                     .frame(
                         egui::Frame::new()
@@ -7332,13 +7331,13 @@ impl StudbenchApp {
                             }),
                     )
                     .show(ui, |ui| {
-                        let _p = studbench_core::bench::scope("test_toolbar");
+                        let _p = bloxstudio_core::bench::scope("test_toolbar");
                         ed.studio_top_row(ui);
                     })
             });
             if !ed.ui.space.collapsed() {
                 let pad = if compact || ed.ui.space.icons_only() { 2 } else { 4 };
-                crate::editor_chrome::panel(ui, studbench_addons::chrome::Role::Ribbon, theme::panel(), |ui, fill| {
+                crate::editor_chrome::panel(ui, bloxstudio_addons::chrome::Role::Ribbon, theme::panel(), |ui, fill| {
                     egui::Panel::top("toolbar")
                         .frame(
                             egui::Frame::new()
@@ -7351,7 +7350,7 @@ impl StudbenchApp {
                                 }),
                         )
                         .show(ui, |ui| {
-                            let _p = studbench_core::bench::scope("ribbon");
+                            let _p = bloxstudio_core::bench::scope("ribbon");
                             ed.studio_ribbon(ui);
                         })
                 });
@@ -7362,7 +7361,7 @@ impl StudbenchApp {
             }
             let status = ed.ui.show_status_bar && !touch_dev;
             if status {
-                crate::editor_chrome::panel(ui, studbench_addons::chrome::Role::Status, theme::panel_dark(), |ui, fill| {
+                crate::editor_chrome::panel(ui, bloxstudio_addons::chrome::Role::Status, theme::panel_dark(), |ui, fill| {
                     egui::Panel::bottom("status")
                         .frame(egui::Frame::new().fill(fill).inner_margin(egui::Margin::symmetric(8, 3)))
                         .show(ui, |ui| ed.status_bar(ui))
@@ -7397,7 +7396,7 @@ impl StudbenchApp {
         self.ed.ui.play_server_clicked = false;
         self.sync_play_client_tabs(&ctx);
 
-        let _dock_scope = studbench_core::bench::scope("dock_panels");
+        let _dock_scope = bloxstudio_core::bench::scope("dock_panels");
         let windows: Vec<(String, String)> = self.panels.popped.iter().map(|w| (w.key.clone(), w.title())).collect();
         let mut dock_rect = egui::Rect::NOTHING;
         let mut dock_sep_w = 1.0_f32;
@@ -7430,7 +7429,7 @@ impl StudbenchApp {
                 dock_sep_w = style.separator.width;
                 dock_sep_extra = style.separator.extra;
                 let mut inner;
-                let dock_ui = if studbench_core::studbench_settings::touch_device() && !self.ed.viewport_fullscreen.active() {
+                let dock_ui = if bloxstudio_core::bloxstudio_settings::touch_device() && !self.ed.viewport_fullscreen.active() {
                     dock_rect = self.reserve_dock_strips(ui.max_rect());
                     inner = ui.new_child(egui::UiBuilder::new().max_rect(dock_rect));
                     inner.set_clip_rect(dock_rect);
@@ -7496,7 +7495,7 @@ impl StudbenchApp {
                 }
             }
         }
-        if let Some(on) = studbench_engine::gui::share().microprofiler_req.take() {
+        if let Some(on) = bloxstudio_engine::gui::share().microprofiler_req.take() {
             self.ed.ui.panel_requests.push((Tab::Profiler, Some(on)));
         }
         for (tab, want) in std::mem::take(&mut self.ed.ui.panel_requests) {
@@ -7506,8 +7505,8 @@ impl StudbenchApp {
             }
             let found = self.panels.locate(&self.dock, &tab);
             let open = want.unwrap_or(found.is_none());
-            let touch_desktop = studbench_core::studbench_settings::touch_device()
-                && !studbench_core::studbench_settings::mobile_ui();
+            let touch_desktop = bloxstudio_core::bloxstudio_settings::touch_device()
+                && !bloxstudio_core::bloxstudio_settings::mobile_ui();
             match (found, open) {
                 (Some(_), false) => {
                     if let Some((spot, frac)) = crate::panels::measure_panel_edge_size(&self.dock, tab) {
@@ -7540,7 +7539,7 @@ impl StudbenchApp {
                         if let Some(w) = self.dock.get_window_state_mut(surface) {
                             w.set_position(at).set_size(size);
                         }
-                    } else if tab == Tab::Profiler && std::env::var_os("STUDBENCH_PROFILER_DOCKED").is_some() {
+                    } else if tab == Tab::Profiler && std::env::var_os("BLOXSTUDIO_PROFILER_DOCKED").is_some() {
                         // (checks: docked under the 3D view so a window shot shows both)
                         crate::panels::place(&mut self.dock, tab, &self.panels.homes);
                     } else if tab == Tab::Profiler {
@@ -7721,7 +7720,7 @@ impl StudbenchApp {
         ed.addon_toasts_ui(&ctx);
         ed.user_screenshot_tick(&ctx);
         ed.game.show_microphone(&ctx);
-        studbench_engine::runtime::domains::assets_cloud::capture::frame_tick(&ctx, ed.game.viewport_rect);
+        bloxstudio_engine::runtime::domains::assets_cloud::capture::frame_tick(&ctx, ed.game.viewport_rect);
         ed.confirm_ui(&ctx);
         ed.autosave_windows(&ctx);
         ed.account_window(&ctx);
@@ -7736,13 +7735,13 @@ impl StudbenchApp {
     }
 }
 
-impl StudbenchApp {
+impl BloxStudioApp {
     /// Synchronizes `Tab::PlayClient(client_id)` tabs in the native `Panels` /
     /// `egui_dock` system with `PlaySession.client_windows`:
     /// - New clients open popped out into their own OS window by default on
     ///   desktop (or docked as a center tab on WASM / touch / embedded backends).
     /// - Users can dock them as tabs, split them, float them in-window, or pop
-    ///   them back out using Studbench's standard tab/window controls.
+    ///   them back out using BloxStudio's standard tab/window controls.
     /// - Disconnected or hidden clients are removed cleanly from main and popped docks.
     fn sync_play_client_tabs(&mut self, ctx: &egui::Context) {
         if !self.ed.game.is_multi_window() {
@@ -7819,7 +7818,7 @@ impl StudbenchApp {
         let embedded = self.ed.ui.popped_class == Some(egui::ViewportClass::EmbeddedWindow);
         let open_mode = self.ed.ui.play_client_open_mode.effective(embedded);
         let beside_viewport = self.ed.game.play_client_default_placement()
-            == studbench_player::play::PlayClientDefaultPlacement::DockedBesideViewport;
+            == bloxstudio_player::play::PlayClientDefaultPlacement::DockedBesideViewport;
         let initial_focus_cid = self
             .ed
             .game
@@ -8043,7 +8042,7 @@ impl StudbenchApp {
                     s.focused_client = main_drawn.first().copied();
                 }
             } else {
-                // Keep the active client when OS focus leaves all Studbench
+                // Keep the active client when OS focus leaves all BloxStudio
                 // viewports (e.g. an OS screenshot overlay or another app) so
                 // the active Play viewport stays at full quality and doesn't
                 // flicker to low-res preview. Keyboard/mouse capture and cursor
@@ -8066,7 +8065,7 @@ impl StudbenchApp {
         let vm_kb_open = crate::android_bridge::is_ime_visible()
             || ed.mobile_ui.customize_mode
             || ed.mobile_ui.desktop_fly_customize;
-        let pill_bounds = if !studbench_core::studbench_settings::mobile_ui() && !ed.ui.viewport_hidden && !ed.start.visible {
+        let pill_bounds = if !bloxstudio_core::bloxstudio_settings::mobile_ui() && !ed.ui.viewport_hidden && !ed.start.visible {
             ed.game.viewport_rect
         } else {
             ctx.content_rect()
@@ -8150,11 +8149,11 @@ impl StudbenchApp {
             crate::android_bridge::sync_web_text_rects(&[], &[]);
         }
         #[cfg(not(target_arch = "wasm32"))]
-        ed.export_jobs.modal(&ctx, studbench_core::studbench_settings::mobile_ui());
+        ed.export_jobs.modal(&ctx, bloxstudio_core::bloxstudio_settings::mobile_ui());
         finish_mobile_ime_and_clipboard(&ctx);
         if ed.game.is_play_starting() && !ed.harness.run.no_ui {
             let screen = ctx.content_rect();
-            let mobile = studbench_core::studbench_settings::mobile_ui();
+            let mobile = bloxstudio_core::bloxstudio_settings::mobile_ui();
             let compact = mobile && screen.height() > screen.width();
             let area = egui::Area::new(egui::Id::new("play_starting_pill"))
                 .order(egui::Order::Foreground);
@@ -8196,7 +8195,6 @@ impl StudbenchApp {
             });
         }
         ed.generator_floating_popovers_ui(&ctx);
-        crate::christmas::paint_overlay(&ctx);
         ed.harness_tick(&ctx, &self.watchdog);
         #[cfg(unix)]
         ed.control_tick(&ctx);
@@ -8210,43 +8208,43 @@ impl StudbenchApp {
         ed.game.quality_frame_cpu_ms = Some(work_ms);
         #[cfg(target_os = "android")]
         {
-            studbench_core::thermal::tick();
-            let mut target_fps = studbench_core::android_ffi::display_refresh_hz();
-            if let studbench_core::studbench_settings::FpsLimit::Cap(cap) =
-                studbench_core::studbench_settings::fps_limit_mode()
+            bloxstudio_core::thermal::tick();
+            let mut target_fps = bloxstudio_core::android_ffi::display_refresh_hz();
+            if let bloxstudio_core::bloxstudio_settings::FpsLimit::Cap(cap) =
+                bloxstudio_core::bloxstudio_settings::fps_limit_mode()
             {
                 if cap > 0.0 {
                     target_fps = target_fps.min(cap);
                 }
             }
-            if let Some(t_cap) = studbench_core::thermal::fps_cap() {
+            if let Some(t_cap) = bloxstudio_core::thermal::fps_cap() {
                 target_fps = target_fps.min(t_cap);
             }
             let target_frame_ms = 1000.0 / target_fps.clamp(15.0, 240.0);
             let work_ns = (work_ms * 1_000_000.0) as i64;
-            let frame_start_mono_ns = studbench_core::thermal::monotonic_clock_ns()
+            let frame_start_mono_ns = bloxstudio_core::thermal::monotonic_clock_ns()
                 .saturating_sub(work_ns.max(0));
-            studbench_core::thermal::report_frame_work(
+            bloxstudio_core::thermal::report_frame_work(
                 frame_start_mono_ns,
                 work_ms,
-                studbench_render::gpu_timing::last_scene_ms(),
+                bloxstudio_render::gpu_timing::last_scene_ms(),
                 target_frame_ms,
             );
         }
         #[cfg(any(target_os = "android", target_os = "ios"))]
         {
-            if studbench_core::thermal::take_memory_trim_request() {
-                studbench_core::assets::clear_mesh_triangles_cache();
-                studbench_render::skin::trim_bases();
-                studbench_engine::gui::clear_measured_cache();
-                studbench_engine::bytecode_cache::clear_memory();
-                studbench_core::heap::trim();
+            if bloxstudio_core::thermal::take_memory_trim_request() {
+                bloxstudio_core::assets::clear_mesh_triangles_cache();
+                bloxstudio_render::skin::trim_bases();
+                bloxstudio_engine::gui::clear_measured_cache();
+                bloxstudio_engine::bytecode_cache::clear_memory();
+                bloxstudio_core::heap::trim();
                 log::info!(
-                    target: "studbench::mem",
+                    target: "bloxstudio::mem",
                     "trimmed loose CPU caches after thermal escalation"
                 );
             }
-            studbench_core::android_telemetry::record_frame(dt * 1000.0, work_ms);
+            bloxstudio_core::android_telemetry::record_frame(dt * 1000.0, work_ms);
             let mode = if ed.game.is_playing() {
                 "play"
             } else if ed.hud.viewport_drawn {
@@ -8256,7 +8254,7 @@ impl StudbenchApp {
             };
             let vp = ctx.content_rect();
             let dpr = ctx.pixels_per_point();
-            studbench_core::android_telemetry::maybe_emit_perf_heartbeat(
+            bloxstudio_core::android_telemetry::maybe_emit_perf_heartbeat(
                 mode,
                 (vp.width() * dpr).round() as u32,
                 (vp.height() * dpr).round() as u32,
@@ -8265,33 +8263,33 @@ impl StudbenchApp {
             );
         }
         crate::script_editor::web_dom::end_frame(&ctx, ed.start.visible || ed.ui.setup_open);
-        if studbench_core::profiler::active() {
-            studbench_player::profiler_counters::sample(&ed.game);
+        if bloxstudio_core::profiler::active() {
+            bloxstudio_player::profiler_counters::sample(&ed.game);
             #[cfg(not(target_arch = "wasm32"))]
             {
                 thread_local! { static TC: std::cell::Cell<(u64, u64)> = const { std::cell::Cell::new((0, 0)) }; }
                 TC.with(|tc| {
                     let (mut s, mut r) = tc.get();
                     use std::sync::atomic::Ordering::Relaxed;
-                    use studbench_core::profiler::Cat;
-                    studbench_player::profiler_counters::rate_from_total("Team Create sent", Cat::Network, studbench_net::rtcio::BYTES_SENT.load(Relaxed), &mut s);
-                    studbench_player::profiler_counters::rate_from_total("Team Create received", Cat::Network, studbench_net::rtcio::BYTES_RECEIVED.load(Relaxed), &mut r);
+                    use bloxstudio_core::profiler::Cat;
+                    bloxstudio_player::profiler_counters::rate_from_total("Team Create sent", Cat::Network, bloxstudio_net::rtcio::BYTES_SENT.load(Relaxed), &mut s);
+                    bloxstudio_player::profiler_counters::rate_from_total("Team Create received", Cat::Network, bloxstudio_net::rtcio::BYTES_RECEIVED.load(Relaxed), &mut r);
                     tc.set((s, r));
                 });
             }
         }
-        // STUDBENCH_GPU_TIMING: resolve this frame's GPU timestamps, collect finished ones.
-        if let Some(rs) = ed.game.render_state.as_ref().filter(|_| studbench_render::gpu_timing::on()) {
+        // BLOXSTUDIO_GPU_TIMING: resolve this frame's GPU timestamps, collect finished ones.
+        if let Some(rs) = ed.game.render_state.as_ref().filter(|_| bloxstudio_render::gpu_timing::on()) {
             // (after the frame's submits, which may still be on the render
             // thread; a job only while GPU spans are timed)
             let (device, queue) = (rs.device.clone(), rs.queue.clone());
-            studbench_render::render_thread::run(move || studbench_render::gpu_timing::end_frame(&device, &queue));
+            bloxstudio_render::render_thread::run(move || bloxstudio_render::gpu_timing::end_frame(&device, &queue));
         }
         if ed.harness.run.bench_frame(&mut ed.game, &ctx, work_ms, dt) {
             ed.finish_run(&ctx, "bench");
         }
         let throttle = ed.game.play.is_some()
-            && studbench_engine::runtime::THROTTLE_FRAMERATE.load(std::sync::atomic::Ordering::Relaxed);
+            && bloxstudio_engine::runtime::THROTTLE_FRAMERATE.load(std::sync::atomic::Ordering::Relaxed);
         if throttle
             && ed.drag.is_none()
             && !ed.game.assets.busy()
@@ -8302,7 +8300,7 @@ impl StudbenchApp {
             && ed.harness.selftest.is_none()
             && !ed.game.account.busy()
         {
-            ctx.request_repaint_after(std::time::Duration::from_secs_f32(1.0 / studbench_core::mech::APP_THROTTLE_FPS));
+            ctx.request_repaint_after(std::time::Duration::from_secs_f32(1.0 / bloxstudio_core::mech::APP_THROTTLE_FPS));
         } else if ed.drag.is_some()
             || ed.game.play.is_some()
             || ed.game.is_play_starting()
@@ -8353,7 +8351,7 @@ impl StudbenchApp {
         let ed = &mut self.ed;
         ed.ui.viewport_hidden = false;
         {
-            let _p = studbench_core::bench::scope("scene_sync");
+            let _p = bloxstudio_core::bench::scope("scene_sync");
             ed.game.scene.sync(&mut ed.game.doc);
         }
         if (ctx.zoom_factor() - ed.ui.zoom).abs() > 1e-3 {
@@ -8367,7 +8365,7 @@ impl StudbenchApp {
         egui::CentralPanel::default()
             .frame(egui::Frame::new().fill(theme::bg()))
             .show(ui, |ui| {
-                let _p = studbench_core::bench::scope("viewport");
+                let _p = bloxstudio_core::bench::scope("viewport");
                 // Multi-client Play: the root view is the Server; the focused
                 // Client lives in a dock tab that is not drawn here.
                 match ed.game.focused_play_client().filter(|_| ed.game.is_multi_window()) {
@@ -8397,7 +8395,7 @@ impl StudbenchApp {
         ed.device_play_window(ctx);
         ed.user_screenshot_tick(ctx);
         ed.game.show_microphone(ctx);
-        studbench_engine::runtime::domains::assets_cloud::capture::frame_tick(ctx, ed.game.viewport_rect);
+        bloxstudio_engine::runtime::domains::assets_cloud::capture::frame_tick(ctx, ed.game.viewport_rect);
         self.watchdog.stage("fullscreen viewport", "harness and screenshot readback");
         self.finish_frame(ctx, frame_start, dt);
     }
@@ -8413,7 +8411,7 @@ impl StudbenchApp {
             ed.game.drain_play_clients_for_render(None);
         }
         {
-            let _p = studbench_core::bench::scope("scene_sync");
+            let _p = bloxstudio_core::bench::scope("scene_sync");
             ed.game.scene.sync(&mut ed.game.doc);
         }
         if (ctx.zoom_factor() - ed.ui.zoom).abs() > 1e-3 {
@@ -8450,7 +8448,7 @@ impl StudbenchApp {
         egui::CentralPanel::default()
             .frame(egui::Frame::new().fill(theme::bg()))
             .show(ui, |ui| {
-                let _p = studbench_core::bench::scope("viewport");
+                let _p = bloxstudio_core::bench::scope("viewport");
                 // --playtest-only shows the game alone: a plain frame, not the
                 // edit view, before Play starts and once it has ended.
                 if ed.harness.run.playtest_only && ed.game.play.is_none() {
@@ -8465,7 +8463,7 @@ impl StudbenchApp {
         }
         ed.user_screenshot_tick(ctx);
         ed.game.show_microphone(ctx);
-        studbench_engine::runtime::domains::assets_cloud::capture::frame_tick(ctx, ed.game.viewport_rect);
+        bloxstudio_engine::runtime::domains::assets_cloud::capture::frame_tick(ctx, ed.game.viewport_rect);
         self.watchdog.stage("3D view", "harness and screenshot readback");
         self.finish_frame(ctx, frame_start, dt);
     }
@@ -8512,18 +8510,18 @@ impl Editor {
                         self.ui.server_client_count = n.min(8) as u8;
                         self.start_play_multi(n);
                     } else {
-                        let clients = if self.harness.run.playtest_only { 1 } else { studbench_core::studbench_settings::clients() };
+                        let clients = if self.harness.run.playtest_only { 1 } else { bloxstudio_core::bloxstudio_settings::clients() };
                         if clients > 1 {
                             self.ui.run_type = crate::studio_ui::RunType::ServerClients;
                             self.ui.server_client_count = clients.min(8) as u8;
                             self.start_play_multi(clients);
                         } else {
-                            self.start_play(studbench_engine::runtime::RunMode::Play);
+                            self.start_play(bloxstudio_engine::runtime::RunMode::Play);
                         }
                     }
                 },
             );
-            self.harness.run.play_started = Some(studbench_core::sim_clock::now());
+            self.harness.run.play_started = Some(bloxstudio_core::sim_clock::now());
         }
         if let Some(reason) = self.harness.run.tick_before_shot(&mut self.game, self.last_work_ms) {
             self.finish_run(ctx, reason);
@@ -8590,7 +8588,7 @@ impl Editor {
             }
         });
         if fired_action || raw.events.len() != events_before || input.actions.len() != actions_before {
-            studbench_core::speech::agent_ran();
+            bloxstudio_core::speech::agent_ran();
         }
         self.harness.run.input = input;
     }
@@ -8639,7 +8637,7 @@ impl SelectionInfo {
     pub(crate) fn current<'a>(
         cell: &'a std::cell::RefCell<Self>,
         doc: &Document,
-        scene: &studbench_render::scene::Scene,
+        scene: &bloxstudio_render::scene::Scene,
     ) -> std::cell::RefMut<'a, Self> {
         let key = (doc.id, scene.doc_id, scene.parts.len());
         let journal = doc.journal_end();
@@ -8686,7 +8684,7 @@ fn only_camera_motion(doc: &Document, journal: u64) -> bool {
     })
 }
 
-fn walk_selected_parts(doc: &Document, scene: &studbench_render::scene::Scene) -> Vec<Ref> {
+fn walk_selected_parts(doc: &Document, scene: &bloxstudio_render::scene::Scene) -> Vec<Ref> {
     let sel = &doc.selection;
     if sel.is_empty() {
         return Vec::new();
@@ -8806,7 +8804,7 @@ mod insert_gui_tests {
     use super::apply_insert_gui_defaults;
     use rbx_dom_weak::types::{Color3, ContentId, Enum, Font, UDim, UDim2, Variant};
     use rbx_dom_weak::InstanceBuilder;
-    use studbench_core::doc::{self, Document};
+    use bloxstudio_core::doc::{self, Document};
 
     fn insert(doc: &mut Document, parent: rbx_dom_weak::types::Ref, class: &str) -> rbx_dom_weak::types::Ref {
         let b = apply_insert_gui_defaults(
@@ -8931,23 +8929,23 @@ mod insert_gui_tests {
 
     #[test]
     fn baseplate_caption_tracks_unsaved_place_edits() {
-        let mut app = super::StudbenchApp::new_in(
+        let mut app = super::BloxStudioApp::new_in(
             &egui::Context::default(), None, None, None, super::Harness::test_empty(), false,
         );
         let ed = &mut app.ed;
         ed.new_place();
-        assert_eq!(ed.place_caption(""), "Baseplate - Studbench");
+        assert_eq!(ed.place_caption(""), "Baseplate - BloxStudio");
         let ws = ed.game.doc.workspace().unwrap();
         ed.game.doc.insert(ws, InstanceBuilder::new("Part"));
-        assert_eq!(ed.place_caption(""), "• Baseplate - Studbench");
+        assert_eq!(ed.place_caption(""), "• Baseplate - BloxStudio");
         ed.game.doc.mark_saved_at(ed.game.doc.place_revision);
-        assert_eq!(ed.place_caption(""), "Baseplate - Studbench");
+        assert_eq!(ed.place_caption(""), "Baseplate - BloxStudio");
     }
 
     #[test]
     fn join_current_team_create_prompts_before_discarding_unsaved_edits() {
         let ctx = egui::Context::default();
-        let mut app = super::StudbenchApp::new_in(
+        let mut app = super::BloxStudioApp::new_in(
             &ctx,
             None,
             None,
@@ -8956,7 +8954,7 @@ mod insert_gui_tests {
             false,
         );
         let ed = &mut app.ed;
-        ed.game.doc.cloud = Some(studbench_account::CloudOrigin {
+        ed.game.doc.cloud = Some(bloxstudio_account::CloudOrigin {
             universe_id: 111,
             place_id: 222,
             version: 3,
@@ -8964,7 +8962,7 @@ mod insert_gui_tests {
             experience: "My Game".into(),
             root_place_id: 222,
             creator_id: 1,
-            creator_type: studbench_account::CreatorKind::User,
+            creator_type: bloxstudio_account::CreatorKind::User,
             creator_name: "tester".into(),
             team_create: Some(false),
             local_copy: false,
@@ -8992,11 +8990,11 @@ mod insert_gui_tests {
     #[test]
     fn vim_saveas_exports_only_script_text_and_keeps_the_place_dirty() {
         let ctx = egui::Context::default();
-        let mut app = super::StudbenchApp::new_in(&ctx, None, None, None, super::Harness::test_empty(), false);
+        let mut app = super::BloxStudioApp::new_in(&ctx, None, None, None, super::Harness::test_empty(), false);
         let ed = &mut app.ed;
         let ws = ed.game.doc.find_child(ed.game.doc.dom.root_ref(), "Workspace").unwrap();
         let script = ed.game.doc.insert(ws, InstanceBuilder::new("Script").with_property("Source", "print(42)"));
-        let tmp = std::env::temp_dir().join(format!("studbench-vim-{}.lua", std::process::id()));
+        let tmp = std::env::temp_dir().join(format!("bloxstudio-vim-{}.lua", std::process::id()));
         let purpose = crate::file_dialog::Purpose::SaveScript { document: ed.game.doc.id, script };
         for answer in [None, Some(tmp.with_extension("rbxl")), Some(tmp.join("missing/script.lua"))] {
             let (tx, rx) = std::sync::mpsc::channel();
@@ -9019,7 +9017,7 @@ mod insert_gui_tests {
     #[test]
     fn closing_focused_script_transfers_keyboard_focus_to_adjacent_script() {
         let ctx = egui::Context::default();
-        let mut app = super::StudbenchApp::new_in(&ctx, None, None, None, super::Harness::test_empty(), false);
+        let mut app = super::BloxStudioApp::new_in(&ctx, None, None, None, super::Harness::test_empty(), false);
         let ed = &mut app.ed;
         let ws = ed.game.doc.workspace().unwrap();
         let script = ed.game.doc.insert(ws, InstanceBuilder::new("Script"));
@@ -9037,7 +9035,7 @@ mod insert_gui_tests {
     #[test]
     fn confirm_saving_runs_followup_only_when_save_cleans_doc() {
         let ctx = egui::Context::default();
-        let mut app = super::StudbenchApp::new_in(
+        let mut app = super::BloxStudioApp::new_in(
             &ctx,
             None,
             None,
@@ -9078,7 +9076,7 @@ mod insert_gui_tests {
     #[test]
     fn mobile_place_worker_retains_dirty_document_on_failure_then_opens_a_valid_place() {
         let ctx = egui::Context::default();
-        let mut app = super::StudbenchApp::new_in(
+        let mut app = super::BloxStudioApp::new_in(
             &ctx, None, None, None, super::Harness::test_empty(), false,
         );
         let ed = &mut app.ed;
@@ -9113,7 +9111,7 @@ mod insert_gui_tests {
     #[test]
     fn mobile_open_model_inserts_into_the_dirty_place() {
         let ctx = egui::Context::default();
-        let mut app = super::StudbenchApp::new_in(
+        let mut app = super::BloxStudioApp::new_in(
             &ctx, None, None, None, super::Harness::test_empty(), false,
         );
         let ed = &mut app.ed;
@@ -9138,7 +9136,7 @@ mod insert_gui_tests {
     #[test]
     fn open_path_model_places_it_in_workspace_not_datamodel_root() {
         let ctx = egui::Context::default();
-        let mut app = super::StudbenchApp::new_in(
+        let mut app = super::BloxStudioApp::new_in(
             &ctx, None, None, None, super::Harness::test_empty(), false,
         );
         let ed = &mut app.ed;
@@ -9163,7 +9161,7 @@ mod insert_gui_tests {
         let _ = std::fs::remove_file(&path);
 
         assert_ne!(ed.game.doc.id, orig_doc_id);
-        assert_eq!(ed.game.doc.kind, studbench_core::doc::DocKind::Place);
+        assert_eq!(ed.game.doc.kind, bloxstudio_core::doc::DocKind::Place);
         assert!(ed.game.doc.path.is_none(), "opening a model must not bind doc.path to the .rbxm file");
         assert!(!ed.game.doc.dirty(), "freshly opened model place should start clean");
         let root = ed.game.doc.dom.root_ref();
@@ -9204,7 +9202,7 @@ mod insert_gui_tests {
     #[test]
     fn open_place_dialog_model_inserts_into_open_place_workspace() {
         let ctx = egui::Context::default();
-        let mut app = super::StudbenchApp::new_in(
+        let mut app = super::BloxStudioApp::new_in(
             &ctx, None, None, None, super::Harness::test_empty(), false,
         );
         let ed = &mut app.ed;
@@ -9258,9 +9256,9 @@ mod insert_gui_tests {
 
     #[test]
     fn beta_publish_blocks_only_published_versions_and_rechecks_the_picker() {
-        use studbench_account::VersionType::{Published, Saved};
+        use bloxstudio_account::VersionType::{Published, Saved};
         let ctx = egui::Context::default();
-        let mut app = super::StudbenchApp::new_in(
+        let mut app = super::BloxStudioApp::new_in(
             &ctx, None, None, None, super::Harness::test_empty(), false,
         );
         let ed = &mut app.ed;
@@ -9295,7 +9293,7 @@ mod insert_gui_tests {
     #[test]
     fn save_refused_during_playtest_preserves_original_file_and_server_scripts() {
         let ctx = egui::Context::default();
-        let mut app = super::StudbenchApp::new_in(
+        let mut app = super::BloxStudioApp::new_in(
             &ctx,
             None,
             None,
@@ -9317,19 +9315,19 @@ mod insert_gui_tests {
                 .with_property("Source", "print('keep me')".to_string()),
         );
         let tmp = std::env::temp_dir().join(format!(
-            "studbench-play-save-guard-{}.rbxl",
+            "bloxstudio-play-save-guard-{}.rbxl",
             std::process::id()
         ));
         ed.save_to(tmp.clone());
         let original_bytes = std::fs::read(&tmp).expect("initial place saved");
 
-        ed.start_play(studbench_engine::runtime::RunMode::Play);
+        ed.start_play(bloxstudio_engine::runtime::RunMode::Play);
         assert!(ed.game.is_playing(), "playtest should be running");
 
         ed.run_action("save");
         ed.run_action("save_as");
         ed.save_to(tmp.clone());
-        ed.save_cloud(studbench_account::VersionType::Saved, false);
+        ed.save_cloud(bloxstudio_account::VersionType::Saved, false);
 
         assert!(
             !ed.dialogs.pending_is(&crate::file_dialog::Purpose::SaveAs),
@@ -9366,7 +9364,7 @@ mod insert_gui_tests {
         let mut harness = super::Harness::test_empty();
         harness.no_plugins = true;
         harness.no_addons = true;
-        let mut app = super::StudbenchApp::new_in(&ctx, None, None, None, harness, false);
+        let mut app = super::BloxStudioApp::new_in(&ctx, None, None, None, harness, false);
         let ed = &mut app.ed;
         ed.start.visible = false;
         ed.physical_drag = false;
@@ -9377,7 +9375,7 @@ mod insert_gui_tests {
         ed.game.cam.pitch = -0.5;
         let center = Vec3::new(0., 3., 0.);
         let ws = ed.game.doc.workspace().unwrap();
-        let part = ed.game.doc.insert(ws, studbench_core::doc::new_part(
+        let part = ed.game.doc.insert(ws, bloxstudio_core::doc::new_part(
             "Probe", 1, center, Vec3::new(4., 2., 2.), [160, 160, 160],
         ));
         ed.select(vec![part]);
@@ -9421,7 +9419,7 @@ mod insert_gui_tests {
     #[test]
     fn ctrl_shortcuts_unbound_during_playtest() {
         let ctx = egui::Context::default();
-        let mut app = super::StudbenchApp::new_in(
+        let mut app = super::BloxStudioApp::new_in(
             &ctx,
             None,
             None,
@@ -9442,7 +9440,7 @@ mod insert_gui_tests {
         );
         ed.game.doc.selection = vec![part];
 
-        ed.start_play(studbench_engine::runtime::RunMode::Play);
+        ed.start_play(bloxstudio_engine::runtime::RunMode::Play);
         assert!(ed.game.is_playing(), "playtest should be running");
         let logs_before = ed.game.log.len();
         let children_before = ed.game.doc.dom.get_by_ref(ws).unwrap().children().len();
@@ -9560,7 +9558,7 @@ mod insert_gui_tests {
     #[test]
     fn inserted_block_and_wedge_parts_have_unit_height() {
         let ctx = egui::Context::default();
-        let mut app = super::StudbenchApp::new_in(
+        let mut app = super::BloxStudioApp::new_in(
             &ctx,
             None,
             None,
@@ -9590,7 +9588,7 @@ mod insert_gui_tests {
     #[test]
     fn web_beforeunload_prompts_only_for_unsaved_open_place() {
         let ctx = egui::Context::default();
-        let mut app = super::StudbenchApp::new_in(
+        let mut app = super::BloxStudioApp::new_in(
             &ctx,
             None,
             None,
@@ -9747,7 +9745,7 @@ fn apply_android_ime_event(ev: &str, events: &mut Vec<egui::Event>) {
 /// Injects queued IME text/key events from Android's `ImeBridgeView` into `RawInput`.
 #[cfg(target_os = "android")]
 fn drain_android_ime_events(raw: &mut egui::RawInput) {
-    for ev in studbench_core::android_ffi::take_ime_events() {
+    for ev in bloxstudio_core::android_ffi::take_ime_events() {
         apply_android_ime_event(&ev, &mut raw.events);
     }
 }
@@ -10017,14 +10015,14 @@ fn apply_ios_input_event(ev: &str, events: &mut Vec<egui::Event>) -> Option<bool
 #[cfg(any(target_os = "ios", test))]
 fn parse_ios_native_text_command(
     ev: &str,
-) -> Option<egui::widgets::text_edit::StudbenchNativeTextCommand> {
-    use egui::widgets::text_edit::StudbenchNativeTextCommand;
+) -> Option<egui::widgets::text_edit::BloxStudioNativeTextCommand> {
+    use egui::widgets::text_edit::BloxStudioNativeTextCommand;
     if let Some(rest) = ev.strip_prefix("S:") {
         let mut parts = rest.splitn(3, ':');
         let widget_id_raw = parts.next()?.parse::<u64>().ok()?;
         let start_char = parts.next()?.parse::<usize>().ok()?;
         let end_char = parts.next()?.parse::<usize>().ok()?;
-        return Some(StudbenchNativeTextCommand::SetSelection {
+        return Some(BloxStudioNativeTextCommand::SetSelection {
             widget_id_raw,
             start_char,
             end_char,
@@ -10036,7 +10034,7 @@ fn parse_ios_native_text_command(
         let start_char = parts.next()?.parse::<usize>().ok()?;
         let end_char = parts.next()?.parse::<usize>().ok()?;
         let text = parts.next()?.to_owned();
-        return Some(StudbenchNativeTextCommand::ReplaceRange {
+        return Some(BloxStudioNativeTextCommand::ReplaceRange {
             widget_id_raw,
             start_char,
             end_char,
@@ -10087,7 +10085,7 @@ fn drain_ios_input_events(ctx: &egui::Context, raw: &mut egui::RawInput) -> bool
     static LAST_MOD_MASK: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
     static DEFERRED: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
-    let mask = studbench_core::ios_ffi::modifier_flags();
+    let mask = bloxstudio_core::ios_ffi::modifier_flags();
     let prev = LAST_MOD_MASK.swap(mask, std::sync::atomic::Ordering::Relaxed);
     if mask != prev {
         raw.events.push(egui::Event::ModifiersChanged(ios_mods_from_mask(mask)));
@@ -10097,7 +10095,7 @@ fn drain_ios_input_events(ctx: &egui::Context, raw: &mut egui::RawInput) -> bool
         .lock()
         .map(|mut q| std::mem::take(&mut *q))
         .unwrap_or_default();
-    incoming.extend(studbench_core::ios_ffi::take_input_events());
+    incoming.extend(bloxstudio_core::ios_ffi::take_input_events());
 
     let (ready, deferred) = partition_ios_input_events(incoming);
     if !deferred.is_empty() {
@@ -10124,10 +10122,10 @@ fn drain_ios_input_events(ctx: &egui::Context, raw: &mut egui::RawInput) -> bool
         }
     }
     if !native_text_cmds.is_empty() {
-        let key = egui::Id::new(egui::widgets::text_edit::STUDBENCH_NATIVE_TEXT_CMDS_KEY);
+        let key = egui::Id::new(egui::widgets::text_edit::BLOXSTUDIO_NATIVE_TEXT_CMDS_KEY);
         ctx.data_mut(|d| {
             let mut existing = d
-                .get_temp::<Vec<egui::widgets::text_edit::StudbenchNativeTextCommand>>(key)
+                .get_temp::<Vec<egui::widgets::text_edit::BloxStudioNativeTextCommand>>(key)
                 .unwrap_or_default();
             existing.extend(native_text_cmds);
             d.insert_temp(key, existing);
@@ -10321,8 +10319,8 @@ pub(crate) fn lift_for_keyboard_height(ctx: &egui::Context, keyboard: f32) -> f3
     let layers: Vec<egui::LayerId> = ctx.memory(|memory| memory.layer_ids().collect());
     // The handle Areas are positioned from the already transformed caret.
     // Their hit rectangles and paint must both stay in screen coordinates.
-    let handles = ctx.data(|d| d.get_temp::<egui::Id>(egui::Id::new("studbench_touch_sel_handles_owner")))
-        .map(|owner| [owner.with("studbench_sel_handle_start"), owner.with("studbench_sel_handle_end")]);
+    let handles = ctx.data(|d| d.get_temp::<egui::Id>(egui::Id::new("bloxstudio_touch_sel_handles_owner")))
+        .map(|owner| [owner.with("bloxstudio_sel_handle_start"), owner.with("bloxstudio_sel_handle_end")]);
     for layer in layers {
         let handle = layer.order == egui::Order::Foreground
             && handles.is_some_and(|ids| ids.contains(&layer.id));
@@ -10340,7 +10338,7 @@ fn play_place_title(title: &str) -> &str {
 #[test]
 fn status_bar_reserves_space_for_counters() {
     let ctx = egui::Context::default();
-    let mut app = StudbenchApp::new_in(&ctx, None, None, None, Harness::test_empty(), false);
+    let mut app = BloxStudioApp::new_in(&ctx, None, None, None, Harness::test_empty(), false);
     app.ed.fps = 56.0;
     app.ed.game.snap_move = false;
     for width in [260.0, 1000.0] {
@@ -10377,7 +10375,7 @@ mod dock_tabs_tests {
     #[test]
     fn document_and_multi_tabs_do_not_fill_tab_bar() {
         let ctx = egui::Context::default();
-        let mut app = StudbenchApp::new_in(&ctx, None, None, None, Harness::test_empty(), false);
+        let mut app = BloxStudioApp::new_in(&ctx, None, None, None, Harness::test_empty(), false);
         let windows = Vec::new();
         let viewer = Viewer { ed: &mut app.ed, window: None, single_leaf: false, windows: &windows };
         let script = Tab::Script(Ref::new());
@@ -10568,10 +10566,10 @@ mod dock_tabs_tests {
 
     #[test]
     fn document_play_tabs_titles_and_switch_helpers() {
-        use studbench_player::play::ClientWindowState;
+        use bloxstudio_player::play::ClientWindowState;
 
         let ctx = egui::Context::default();
-        let mut app = StudbenchApp::new_in(&ctx, None, None, None, Harness::test_empty(), false);
+        let mut app = BloxStudioApp::new_in(&ctx, None, None, None, Harness::test_empty(), false);
         app.ed.game.fixed_dt = Some(1.0 / 60.0);
         app.ed.game.doc.title = "MyPlace".to_string();
         app.ed.start_play_multi(1);
@@ -10641,10 +10639,10 @@ mod dock_tabs_tests {
 
     #[test]
     fn document_play_tabs_close_and_stop_cleanup() {
-        use studbench_player::play::ClientWindowState;
+        use bloxstudio_player::play::ClientWindowState;
 
         let ctx = egui::Context::default();
-        let mut app = StudbenchApp::new_in(&ctx, None, None, None, Harness::test_empty(), false);
+        let mut app = BloxStudioApp::new_in(&ctx, None, None, None, Harness::test_empty(), false);
         app.ed.game.fixed_dt = Some(1.0 / 60.0);
         app.ed.game.doc.title = "MyPlace".to_string();
         app.ed.ui.play_client_open_mode = crate::studio_ui::PlayClientOpenMode::Docked;
@@ -10708,15 +10706,15 @@ mod dock_tabs_tests {
 
     #[test]
     fn document_play_solo_client_tab_docks_beside_viewport_and_stop_restores_it() {
-        use studbench_player::play::ClientWindowState;
+        use bloxstudio_player::play::ClientWindowState;
 
         let ctx = egui::Context::default();
-        let mut app = StudbenchApp::new_in(&ctx, None, None, None, Harness::test_empty(), false);
+        let mut app = BloxStudioApp::new_in(&ctx, None, None, None, Harness::test_empty(), false);
         app.ed.game.fixed_dt = Some(1.0 / 60.0);
         app.ed.game.doc.title = "MyPlace".to_string();
         // The user's preference must not matter for Play Solo.
         app.ed.ui.play_client_open_mode = crate::studio_ui::PlayClientOpenMode::OsWindow;
-        app.ed.start_play(studbench_engine::runtime::RunMode::Play);
+        app.ed.start_play(bloxstudio_engine::runtime::RunMode::Play);
         {
             let s = app.ed.game.play.as_mut().expect("play session");
             assert!(!s.multi_client);
@@ -10763,13 +10761,13 @@ mod dock_tabs_tests {
 
     #[test]
     fn play_solo_delayed_client_tab_respects_initial_side() {
-        use studbench_player::play::ClientWindowState;
+        use bloxstudio_player::play::ClientWindowState;
 
         let ctx = egui::Context::default();
-        let mut app = StudbenchApp::new_in(&ctx, None, None, None, Harness::test_empty(), false);
+        let mut app = BloxStudioApp::new_in(&ctx, None, None, None, Harness::test_empty(), false);
         app.ed.game.fixed_dt = Some(1.0 / 60.0);
         for initial_focus in [Some(0), None] {
-            app.ed.start_play(studbench_engine::runtime::RunMode::Play);
+            app.ed.start_play(bloxstudio_engine::runtime::RunMode::Play);
             let s = app.ed.game.play.as_mut().unwrap();
             s.multi_window = true;
             s.client_count = 1;
@@ -10787,10 +10785,10 @@ mod dock_tabs_tests {
 
     #[test]
     fn document_play_tabs_toggle_and_click_pin_semantics() {
-        use studbench_player::play::ClientWindowState;
+        use bloxstudio_player::play::ClientWindowState;
 
         let ctx = egui::Context::default();
-        let mut app = StudbenchApp::new_in(&ctx, None, None, None, Harness::test_empty(), false);
+        let mut app = BloxStudioApp::new_in(&ctx, None, None, None, Harness::test_empty(), false);
         app.ed.game.fixed_dt = Some(1.0 / 60.0);
         app.ed.game.doc.title = "MyPlace".to_string();
         app.ed.start_play_multi(2);
@@ -10834,10 +10832,10 @@ mod dock_tabs_tests {
 
     #[test]
     fn os_unfocus_preserves_active_play_client_for_screenshots() {
-        use studbench_player::play::ClientWindowState;
+        use bloxstudio_player::play::ClientWindowState;
 
         let ctx = egui::Context::default();
-        let mut app = StudbenchApp::new_in(&ctx, None, None, None, Harness::test_empty(), false);
+        let mut app = BloxStudioApp::new_in(&ctx, None, None, None, Harness::test_empty(), false);
         app.ed.game.fixed_dt = Some(1.0 / 60.0);
         app.ed.start_play_multi(2);
         {
@@ -10851,7 +10849,7 @@ mod dock_tabs_tests {
             s.focused_client = Some(0);
         }
 
-        // Simulate OS focus leaving all Studbench windows (e.g. OS screenshot overlay).
+        // Simulate OS focus leaving all BloxStudio windows (e.g. OS screenshot overlay).
         ctx.begin_pass(egui::RawInput { focused: false, ..Default::default() });
         app.ed.ui.play_client_popped_focused = None;
         app.ed.ui.play_client_main_drawn = vec![0];
@@ -11308,7 +11306,7 @@ pub(crate) fn selection_should_ungroup_doc(doc: &Document) -> bool {
 mod selection_ungroup_tests {
     use super::selection_should_ungroup_doc;
     use rbx_dom_weak::InstanceBuilder;
-    use studbench_core::doc::Document;
+    use bloxstudio_core::doc::Document;
 
     #[test]
     fn selection_should_ungroup_for_single_model_or_folder_only() {
@@ -11561,7 +11559,7 @@ fn ctrl_l_routes_to_active_clip_before_workspace() {
     let mut harness = Harness::test_empty();
     harness.no_plugins = true;
     harness.no_addons = true;
-    let mut app = StudbenchApp::new_in(&ctx, None, None, None, harness, false);
+    let mut app = BloxStudioApp::new_in(&ctx, None, None, None, harness, false);
     let ed = &mut app.ed;
     ed.plugins.load_native(PLUGIN_ID).unwrap();
     let hosted = ed.plugins.native_mut().find_mut(PLUGIN_ID).unwrap();
@@ -11608,7 +11606,7 @@ mod explorer_shortcut_tests {
         let mut harness = Harness::test_empty();
         harness.no_plugins = true;
         harness.no_addons = true;
-        let mut app = StudbenchApp::new_in(&ctx, None, None, None, harness, false);
+        let mut app = BloxStudioApp::new_in(&ctx, None, None, None, harness, false);
         let ed = &mut app.ed;
         ed.game.doc = Document::new_place();
         let parent = ed.game.doc.default_parent();
@@ -11649,7 +11647,7 @@ fn clip_alt_g_resets_in_viewport_without_toggling_workspace_grid() {
     let mut harness = Harness::test_empty();
     harness.no_plugins = true;
     harness.no_addons = true;
-    let mut app = StudbenchApp::new_in(&ctx, None, None, None, harness, false);
+    let mut app = BloxStudioApp::new_in(&ctx, None, None, None, harness, false);
     let ed = &mut app.ed;
     ed.plugins.load_native(PLUGIN_ID).unwrap();
     let hosted = ed.plugins.native_mut().find_mut(PLUGIN_ID).unwrap();
@@ -11664,7 +11662,7 @@ fn clip_alt_g_resets_in_viewport_without_toggling_workspace_grid() {
     state.rig_cache.root_ref = Some(ed.game.doc.dom.root_ref());
     ops::create_new_animation(state, "Test".into());
     let path = vec!["Head".to_owned()];
-    let xf = studbench_core::math::Xform {
+    let xf = bloxstudio_core::math::Xform {
         pos: glam::Vec3::Y,
         rot: glam::Mat3::from_rotation_y(0.5),
     };
@@ -11735,14 +11733,14 @@ mod mobile_text_selection_tests {
     use super::parse_ios_native_text_command;
     use crate::android_bridge::build_ios_text_selection_payload;
     use egui::widgets::text_edit::{
-        STUDBENCH_FOCUSED_TEXT_SNAPSHOT_KEY, STUDBENCH_NATIVE_TEXT_CMDS_KEY,
-        StudbenchFocusedTextSnapshot, StudbenchNativeTextCommand,
+        BLOXSTUDIO_FOCUSED_TEXT_SNAPSHOT_KEY, BLOXSTUDIO_NATIVE_TEXT_CMDS_KEY,
+        BloxStudioFocusedTextSnapshot, BloxStudioNativeTextCommand,
     };
 
     #[test]
     fn parses_ios_native_selection_and_replace_commands() {
         match parse_ios_native_text_command("S:42:3:9") {
-            Some(StudbenchNativeTextCommand::SetSelection {
+            Some(BloxStudioNativeTextCommand::SetSelection {
                 widget_id_raw: 42,
                 start_char: 3,
                 end_char: 9,
@@ -11750,7 +11748,7 @@ mod mobile_text_selection_tests {
             other => panic!("unexpected SetSelection parse: {other:?}"),
         }
         match parse_ios_native_text_command("R:99:1:4:hello:world\nnext") {
-            Some(StudbenchNativeTextCommand::ReplaceRange {
+            Some(BloxStudioNativeTextCommand::ReplaceRange {
                 widget_id_raw: 99,
                 start_char: 1,
                 end_char: 4,
@@ -11780,8 +11778,8 @@ mod mobile_text_selection_tests {
             )).count();
             assert_eq!(lines, expected_lines);
             assert!(out.platform_output.ime.unwrap().cursor_rect.height() > 0.0);
-            let snapshot = ctx.data(|d| d.get_temp::<StudbenchFocusedTextSnapshot>(
-                egui::Id::new(STUDBENCH_FOCUSED_TEXT_SNAPSHOT_KEY),
+            let snapshot = ctx.data(|d| d.get_temp::<BloxStudioFocusedTextSnapshot>(
+                egui::Id::new(BLOXSTUDIO_FOCUSED_TEXT_SNAPSHOT_KEY),
             )).unwrap();
             assert_eq!(snapshot.widget_id, id);
             assert!(!snapshot.rows.is_empty());
@@ -11833,8 +11831,8 @@ mod mobile_text_selection_tests {
         ctx.memory_mut(|m| m.request_focus(edit_id));
         ctx.data_mut(|d| {
             d.insert_temp(
-                egui::Id::new(STUDBENCH_NATIVE_TEXT_CMDS_KEY),
-                vec![StudbenchNativeTextCommand::SetSelection {
+                egui::Id::new(BLOXSTUDIO_NATIVE_TEXT_CMDS_KEY),
+                vec![BloxStudioNativeTextCommand::SetSelection {
                     widget_id_raw: edit_id.value(),
                     start_char: 3,
                     end_char: 10,
@@ -11847,8 +11845,8 @@ mod mobile_text_selection_tests {
 
         let snap = ctx
             .data(|d| {
-                d.get_temp::<StudbenchFocusedTextSnapshot>(egui::Id::new(
-                    STUDBENCH_FOCUSED_TEXT_SNAPSHOT_KEY,
+                d.get_temp::<BloxStudioFocusedTextSnapshot>(egui::Id::new(
+                    BLOXSTUDIO_FOCUSED_TEXT_SNAPSHOT_KEY,
                 ))
             })
             .expect("focused TextEdit must publish snapshot");
@@ -11896,8 +11894,8 @@ mod mobile_text_selection_tests {
         // Frame 2: apply ReplaceRange ("😀 world" -> "rust").
         ctx.data_mut(|d| {
             d.insert_temp(
-                egui::Id::new(STUDBENCH_NATIVE_TEXT_CMDS_KEY),
-                vec![StudbenchNativeTextCommand::ReplaceRange {
+                egui::Id::new(BLOXSTUDIO_NATIVE_TEXT_CMDS_KEY),
+                vec![BloxStudioNativeTextCommand::ReplaceRange {
                     widget_id_raw: edit_id.value(),
                     start_char: 3,
                     end_char: 10,
@@ -11952,8 +11950,8 @@ mod mobile_text_selection_tests {
         ctx.memory_mut(|m| m.request_focus(edit_id));
         ctx.data_mut(|d| {
             d.insert_temp(
-                egui::Id::new(STUDBENCH_NATIVE_TEXT_CMDS_KEY),
-                vec![StudbenchNativeTextCommand::SetSelection {
+                egui::Id::new(BLOXSTUDIO_NATIVE_TEXT_CMDS_KEY),
+                vec![BloxStudioNativeTextCommand::SetSelection {
                     widget_id_raw: edit_id.value(),
                     start_char: 6,
                     end_char: 10,
@@ -11975,7 +11973,7 @@ mod mobile_text_selection_tests {
         let (_out_settle, _) = run_frame(&mut text, vec![]);
 
         let handles = ctx
-            .data(|d| d.get_temp::<Vec<egui::Rect>>(egui::Id::new("studbench_touch_sel_handles")))
+            .data(|d| d.get_temp::<Vec<egui::Rect>>(egui::Id::new("bloxstudio_touch_sel_handles")))
             .expect("custom touch selection handles should be registered");
         assert_eq!(handles.len(), 2);
         let start_handle_center = handles[0].center();
@@ -12031,7 +12029,7 @@ mod mobile_text_selection_tests {
     #[test]
     fn ios_autocorrect_replace_range_plus_same_frame_text_inserts_at_updated_caret() {
         use egui::widgets::text_edit::{
-            StudbenchNativeTextCommand, STUDBENCH_NATIVE_TEXT_CMDS_KEY,
+            BloxStudioNativeTextCommand, BLOXSTUDIO_NATIVE_TEXT_CMDS_KEY,
         };
 
         let ctx = egui::Context::default();
@@ -12066,8 +12064,8 @@ mod mobile_text_selection_tests {
         // than the original 3 chars) AND same-frame Event::Text(" ").
         ctx.data_mut(|d| {
             d.insert_temp(
-                egui::Id::new(STUDBENCH_NATIVE_TEXT_CMDS_KEY),
-                vec![StudbenchNativeTextCommand::ReplaceRange {
+                egui::Id::new(BLOXSTUDIO_NATIVE_TEXT_CMDS_KEY),
+                vec![BloxStudioNativeTextCommand::ReplaceRange {
                     widget_id_raw: edit_id.value(),
                     start_char: 0,
                     end_char: 3,
@@ -12123,11 +12121,11 @@ mod zoom_shortcut_tests {
         out.textures_delta.clear();
     }
 
-    fn app(ctx: &egui::Context) -> StudbenchApp {
+    fn app(ctx: &egui::Context) -> BloxStudioApp {
         let mut harness = Harness::test_empty();
         harness.no_plugins = true;
         harness.no_addons = true;
-        StudbenchApp::new_in(ctx, None, None, None, harness, false)
+        BloxStudioApp::new_in(ctx, None, None, None, harness, false)
     }
 
     /// Ctrl+= / Ctrl+- / Ctrl+0 change the UI zoom, and egui's own keyboard

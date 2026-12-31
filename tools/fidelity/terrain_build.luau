@@ -1,4 +1,4 @@
--- Terrain comparison place (round 21): the same voxels in Studio and studbench.
+-- Terrain comparison place (round 21): the same voxels in Studio and bloxstudio.
 local T = workspace.Terrain
 local M = Enum.Material
 local mats = {M.Grass, M.Slate, M.Concrete, M.Brick, M.Sand, M.WoodPlanks, M.Rock, M.Glacier, M.Snow,

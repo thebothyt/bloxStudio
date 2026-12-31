@@ -1,36 +1,36 @@
 //! Touch-friendly floating `Cut | Copy | Paste | Select All` callout menu and
 //! stationary long-press handler for focused `TextEdit` widgets (and other
-//! `StudbenchFocusedTextSnapshot` owners) on Android and non-iOS touch screens.
+//! `BloxStudioFocusedTextSnapshot` owners) on Android and non-iOS touch screens.
 //!
 //! On native iOS, Apple's `UITextInteraction` renders the system callout menu,
 //! so this module stays inactive unless native iOS text selection is disabled.
 
 use eframe::egui;
 use eframe::egui::widgets::text_edit::{
-    STUDBENCH_FOCUSED_TEXT_SNAPSHOT_KEY, STUDBENCH_NATIVE_TEXT_CMDS_KEY, StudbenchFocusedTextSnapshot,
-    StudbenchNativeTextCommand,
+    BLOXSTUDIO_FOCUSED_TEXT_SNAPSHOT_KEY, BLOXSTUDIO_NATIVE_TEXT_CMDS_KEY, BloxStudioFocusedTextSnapshot,
+    BloxStudioNativeTextCommand,
 };
 use eframe::egui::{Color32, Pos2, Rect, RichText, Stroke, TouchId, TouchPhase, Vec2};
-use studbench_core::time::Instant;
-use studbench_engine::theme;
+use bloxstudio_core::time::Instant;
+use bloxstudio_engine::theme;
 
 /// Global-coordinate rect of the currently rendered floating text action bar.
-pub const TOUCH_TEXT_MENU_RECT_KEY: &str = "studbench_touch_text_menu_rect";
+pub const TOUCH_TEXT_MENU_RECT_KEY: &str = "bloxstudio_touch_text_menu_rect";
 /// Frame number when `TOUCH_TEXT_MENU_RECT_KEY` was last rendered.
-pub const TOUCH_TEXT_MENU_FRAME_KEY: &str = "studbench_touch_text_menu_frame";
+pub const TOUCH_TEXT_MENU_FRAME_KEY: &str = "bloxstudio_touch_text_menu_frame";
 /// `egui::Id` of the focused text widget that owns the current floating bar.
-pub const TOUCH_TEXT_MENU_OWNER_KEY: &str = "studbench_touch_text_menu_owner";
+pub const TOUCH_TEXT_MENU_OWNER_KEY: &str = "bloxstudio_touch_text_menu_owner";
 /// `(owner_id, until_frame)` keeping focus alive across a floating-bar action
 /// (press, click, and the next frame's event delivery).
-pub const TOUCH_TEXT_KEEP_FOCUS_KEY: &str = "studbench_touch_text_keep_focus";
+pub const TOUCH_TEXT_KEEP_FOCUS_KEY: &str = "bloxstudio_touch_text_keep_focus";
 
-const TOUCH_TEXT_SUPPRESS_KEY: &str = "studbench_touch_text_menu_suppress";
-const TOUCH_TEXT_STATE_KEY: &str = "studbench_touch_text_menu_state";
-const TOUCH_TEXT_PENDING_ACTION_KEY: &str = "studbench_touch_text_pending_action";
+const TOUCH_TEXT_SUPPRESS_KEY: &str = "bloxstudio_touch_text_menu_suppress";
+const TOUCH_TEXT_STATE_KEY: &str = "bloxstudio_touch_text_menu_state";
+const TOUCH_TEXT_PENDING_ACTION_KEY: &str = "bloxstudio_touch_text_pending_action";
 
-const TOUCH_SEL_HANDLES_KEY: &str = "studbench_touch_sel_handles";
-const TOUCH_SEL_HANDLES_FRAME_KEY: &str = "studbench_touch_sel_handles_frame";
-const TOUCH_SEL_HANDLES_OWNER_KEY: &str = "studbench_touch_sel_handles_owner";
+const TOUCH_SEL_HANDLES_KEY: &str = "bloxstudio_touch_sel_handles";
+const TOUCH_SEL_HANDLES_FRAME_KEY: &str = "bloxstudio_touch_sel_handles_frame";
+const TOUCH_SEL_HANDLES_OWNER_KEY: &str = "bloxstudio_touch_sel_handles_owner";
 
 /// Stationary long-press threshold in seconds — intentionally slightly shorter
 /// than `TouchScroll`'s `HOLD_PASS_S` (0.36 s) so holding down on already-
@@ -104,14 +104,14 @@ fn is_suppressed(ctx: &egui::Context, widget_id: egui::Id, frame_nr: u64) -> boo
 pub fn is_enabled(ctx: &egui::Context) -> bool {
     let native_ios = cfg!(target_os = "ios")
         && ctx.data(|d| {
-            d.get_temp::<bool>(egui::Id::new("studbench_ios_native_sel_enabled"))
+            d.get_temp::<bool>(egui::Id::new("bloxstudio_ios_native_sel_enabled"))
                 .unwrap_or(true)
         });
     if native_ios || crate::virtual_mouse::is_physical_mouse_active() {
         return false;
     }
     cfg!(target_os = "android")
-        || studbench_core::studbench_settings::touch_device()
+        || bloxstudio_core::bloxstudio_settings::touch_device()
         || ctx.input(|i| i.has_touch_screen())
 }
 
@@ -156,7 +156,7 @@ pub fn overlay_owns_pointer(ctx: &egui::Context, widget_id: egui::Id, pos: Optio
         return true;
     }
     let dragging_handle = ctx.data(|d| {
-        d.get_temp::<(bool, usize)>(widget_id.with("studbench_sel_handle_drag"))
+        d.get_temp::<(bool, usize)>(widget_id.with("bloxstudio_sel_handle_drag"))
             .is_some()
     }) && ctx.input(|i| i.pointer.primary_down());
     if dragging_handle {
@@ -207,11 +207,11 @@ fn queue_action(ctx: &egui::Context, action: PendingTouchTextAction) {
     });
 }
 
-fn push_native_text_cmd(ctx: &egui::Context, cmd: StudbenchNativeTextCommand) {
-    let key = egui::Id::new(STUDBENCH_NATIVE_TEXT_CMDS_KEY);
+fn push_native_text_cmd(ctx: &egui::Context, cmd: BloxStudioNativeTextCommand) {
+    let key = egui::Id::new(BLOXSTUDIO_NATIVE_TEXT_CMDS_KEY);
     ctx.data_mut(|d| {
         let mut cmds = d
-            .get_temp::<Vec<StudbenchNativeTextCommand>>(key)
+            .get_temp::<Vec<BloxStudioNativeTextCommand>>(key)
             .unwrap_or_default();
         cmds.push(cmd);
         d.insert_temp(key, cmds);
@@ -221,11 +221,11 @@ fn push_native_text_cmd(ctx: &egui::Context, cmd: StudbenchNativeTextCommand) {
 fn active_snapshot(
     ctx: &egui::Context,
     max_frame_age: u64,
-) -> Option<StudbenchFocusedTextSnapshot> {
+) -> Option<BloxStudioFocusedTextSnapshot> {
     let cur = ctx.cumulative_frame_nr();
     let focused = ctx.memory(|m| m.focused());
     ctx.data(|d| {
-        d.get_temp::<StudbenchFocusedTextSnapshot>(egui::Id::new(STUDBENCH_FOCUSED_TEXT_SNAPSHOT_KEY))
+        d.get_temp::<BloxStudioFocusedTextSnapshot>(egui::Id::new(BLOXSTUDIO_FOCUSED_TEXT_SNAPSHOT_KEY))
     })
     .filter(|s| {
         cur.saturating_sub(s.frame) <= max_frame_age
@@ -249,7 +249,7 @@ fn sel_handles_contain(ctx: &egui::Context, pos: Pos2) -> bool {
     })
 }
 
-fn layer_above_snapshot_at(ctx: &egui::Context, snap: &StudbenchFocusedTextSnapshot, pos: Pos2) -> bool {
+fn layer_above_snapshot_at(ctx: &egui::Context, snap: &BloxStudioFocusedTextSnapshot, pos: Pos2) -> bool {
     let Some(hit_layer) = ctx.layer_id_at(pos) else {
         return false;
     };
@@ -284,7 +284,7 @@ fn utf16_to_local_char(text: &str, target_utf16: u32) -> usize {
 }
 
 /// Finds the nearest local character index inside `snap.text` for a screen-space `pos`.
-fn local_char_index_at_pos(snap: &StudbenchFocusedTextSnapshot, pos: Pos2) -> Option<usize> {
+fn local_char_index_at_pos(snap: &BloxStudioFocusedTextSnapshot, pos: Pos2) -> Option<usize> {
     if snap.rows.is_empty() {
         return None;
     }
@@ -363,7 +363,7 @@ fn word_range_at(text: &str, char_idx: usize) -> Option<(usize, usize)> {
 
 /// Extracts the currently selected slice from `snap.text` if the entire
 /// selection lies inside `snap`'s visible text window.
-fn selected_text_in_window(snap: &StudbenchFocusedTextSnapshot) -> Option<String> {
+fn selected_text_in_window(snap: &BloxStudioFocusedTextSnapshot) -> Option<String> {
     if snap.sel_start_char >= snap.sel_end_char {
         return None;
     }
@@ -391,7 +391,7 @@ fn selected_text_in_window(snap: &StudbenchFocusedTextSnapshot) -> Option<String
 
 /// Computes the screen-space bounding rectangle of the active selection range
 /// within `snap`, clamped to `snap.field_rect`.
-fn selection_rect_for_snapshot(snap: &StudbenchFocusedTextSnapshot) -> Option<Rect> {
+fn selection_rect_for_snapshot(snap: &BloxStudioFocusedTextSnapshot) -> Option<Rect> {
     if snap.rows.is_empty() {
         return None;
     }
@@ -451,10 +451,10 @@ fn selection_rect_for_snapshot(snap: &StudbenchFocusedTextSnapshot) -> Option<Re
 }
 
 impl TouchTextMenuController {
-    /// Runs from `StudbenchApp::raw_input_hook` *before* `TouchScroll::process`
+    /// Runs from `BloxStudioApp::raw_input_hook` *before* `TouchScroll::process`
     /// to:
     /// 1. Deliver any queued floating-bar action (`Copy` / `Cut` / `Paste` /
-    ///    `SelectAll`) into `raw.events` / `STUDBENCH_NATIVE_TEXT_CMDS_KEY`.
+    ///    `SelectAll`) into `raw.events` / `BLOXSTUDIO_NATIVE_TEXT_CMDS_KEY`.
     /// 2. Detect stationary touch long-presses inside the focused text widget
     ///    and open the floating callout bar *without* collapsing an existing
     ///    selection.
@@ -501,7 +501,7 @@ impl TouchTextMenuController {
                 } => {
                     push_native_text_cmd(
                         ctx,
-                        StudbenchNativeTextCommand::SetSelection {
+                        BloxStudioNativeTextCommand::SetSelection {
                             widget_id_raw,
                             start_char: 0,
                             end_char: total_chars,
@@ -521,7 +521,7 @@ impl TouchTextMenuController {
         }
         let native_ios = cfg!(target_os = "ios")
             && ctx.data(|d| {
-                d.get_temp::<bool>(egui::Id::new("studbench_ios_native_sel_enabled"))
+                d.get_temp::<bool>(egui::Id::new("bloxstudio_ios_native_sel_enabled"))
                     .unwrap_or(true)
             });
         if native_ios || crate::virtual_mouse::is_physical_mouse_active() {
@@ -616,7 +616,7 @@ impl TouchTextMenuController {
                             if let Some((lo, hi)) = word_range_at(&snap.text, local_idx) {
                                 push_native_text_cmd(
                                     ctx,
-                                    StudbenchNativeTextCommand::SetSelection {
+                                    BloxStudioNativeTextCommand::SetSelection {
                                         widget_id_raw: snap.widget_id.value(),
                                         start_char: snap.window_base_char + lo,
                                         end_char: snap.window_base_char + hi,
@@ -719,7 +719,7 @@ pub fn show(ctx: &egui::Context) {
             let lift = ctx
                 .data(|d| d.get_temp::<f32>(egui::Id::new("ios_keyboard_lift")))
                 .unwrap_or(0.0);
-            egui::Area::new(egui::Id::new("studbench_touch_text_copied_toast"))
+            egui::Area::new(egui::Id::new("bloxstudio_touch_text_copied_toast"))
                 .order(egui::Order::Tooltip)
                 .interactable(false)
                 .pivot(egui::Align2::CENTER_CENTER)
@@ -792,7 +792,7 @@ pub fn show(ctx: &egui::Context) {
 
     let dragging_handle = primary_down
         && ctx.data(|d| {
-            d.get_temp::<(bool, usize)>(snap.widget_id.with("studbench_sel_handle_drag"))
+            d.get_temp::<(bool, usize)>(snap.widget_id.with("bloxstudio_sel_handle_drag"))
                 .is_some()
         });
     if dragging_handle {
@@ -915,7 +915,7 @@ pub fn show(ctx: &egui::Context) {
     let mut action_taken: Option<&'static str> = None;
     let mut keep_focus_now = false;
 
-    let area_out = egui::Area::new(egui::Id::new("studbench_touch_text_action_bar"))
+    let area_out = egui::Area::new(egui::Id::new("bloxstudio_touch_text_action_bar"))
         .order(egui::Order::Tooltip)
         .fixed_pos(local_pos)
         .default_size(Vec2::new(est_w, est_h))
@@ -1126,7 +1126,7 @@ mod tests {
 
     #[test]
     fn touch_selection_shows_action_bar_clamped_and_copies_without_blur() {
-        let _touch = studbench_core::studbench_settings::override_ui_mode_for_thread(
+        let _touch = bloxstudio_core::bloxstudio_settings::override_ui_mode_for_thread(
             Some(true),
             Some(true),
         );
@@ -1253,7 +1253,7 @@ mod tests {
 
     #[test]
     fn long_press_on_selected_text_preserves_selection_and_reopens_menu() {
-        let _touch = studbench_core::studbench_settings::override_ui_mode_for_thread(
+        let _touch = bloxstudio_core::bloxstudio_settings::override_ui_mode_for_thread(
             Some(true),
             Some(true),
         );
@@ -1378,7 +1378,7 @@ mod tests {
 
     #[test]
     fn long_press_on_unselected_text_selects_word_and_opens_menu() {
-        let _touch = studbench_core::studbench_settings::override_ui_mode_for_thread(
+        let _touch = bloxstudio_core::bloxstudio_settings::override_ui_mode_for_thread(
             Some(true),
             Some(true),
         );
@@ -1476,7 +1476,7 @@ mod tests {
 
     #[test]
     fn suppressed_widget_hides_generic_touch_menu() {
-        let _touch = studbench_core::studbench_settings::override_ui_mode_for_thread(
+        let _touch = bloxstudio_core::bloxstudio_settings::override_ui_mode_for_thread(
             Some(true),
             Some(true),
         );
@@ -1508,7 +1508,7 @@ mod tests {
 
     #[test]
     fn cut_and_paste_actions_mutate_text_and_keep_focus() {
-        let _touch = studbench_core::studbench_settings::override_ui_mode_for_thread(
+        let _touch = bloxstudio_core::bloxstudio_settings::override_ui_mode_for_thread(
             Some(true),
             Some(true),
         );
@@ -1614,7 +1614,7 @@ mod tests {
 
     #[test]
     fn floating_bar_renders_above_foreground_drawer_and_clamps_near_top_and_ime() {
-        let _touch = studbench_core::studbench_settings::override_ui_mode_for_thread(
+        let _touch = bloxstudio_core::bloxstudio_settings::override_ui_mode_for_thread(
             Some(true),
             Some(true),
         );
@@ -1659,7 +1659,7 @@ mod tests {
             .expect("floating bar must appear for TextEdit inside Foreground drawer");
         let bar_layer = egui::LayerId::new(
             egui::Order::Tooltip,
-            egui::Id::new("studbench_touch_text_action_bar"),
+            egui::Id::new("bloxstudio_touch_text_action_bar"),
         );
         let drawer_layer = egui::LayerId::new(
             egui::Order::Foreground,

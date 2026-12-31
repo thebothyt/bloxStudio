@@ -52,19 +52,19 @@ private typealias ObjcExceptionCallback = @convention(c) (
 private var gPreviousObjCExceptionHandler: (@convention(c) (NSException) -> Void)?
 private var gObjcExceptionCb: ObjcExceptionCallback?
 
-private let studbenchUncaughtObjCExceptionHandler: @convention(c) (NSException) -> Void = { exception in
+private let bloxstudioUncaughtObjCExceptionHandler: @convention(c) (NSException) -> Void = { exception in
     let name = exception.name.rawValue
     let reason = exception.reason ?? ""
     let stack = exception.callStackSymbols.joined(separator: "\n")
-    StudbenchIosBridge.shared.recordUncaughtException(name: name, reason: reason, stack: stack)
+    BloxStudioIosBridge.shared.recordUncaughtException(name: name, reason: reason, stack: stack)
     gPreviousObjCExceptionHandler?(exception)
 }
 
 /// Real `UIApplicationDelegate` instantiated by `UIApplicationMain` (wired via
 /// vendored `winit`). Handles cold- and warm-launch document opens from the iOS
 /// Files app, AirDrop, Discord, and the Share Sheet.
-@objc(StudbenchAppDelegate)
-public final class StudbenchAppDelegate: NSObject, UIApplicationDelegate {
+@objc(BloxStudioAppDelegate)
+public final class BloxStudioAppDelegate: NSObject, UIApplicationDelegate {
     public override init() {
         super.init()
     }
@@ -74,7 +74,7 @@ public final class StudbenchAppDelegate: NSObject, UIApplicationDelegate {
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
         if let url = launchOptions?[.url] as? URL {
-            StudbenchIosBridge.shared.noteLaunchURL(url)
+            BloxStudioIosBridge.shared.noteLaunchURL(url)
         }
         return true
     }
@@ -88,7 +88,7 @@ public final class StudbenchAppDelegate: NSObject, UIApplicationDelegate {
             name: "Default Configuration",
             sessionRole: connectingSceneSession.role
         )
-        config.delegateClass = StudbenchSceneDelegate.self
+        config.delegateClass = BloxStudioSceneDelegate.self
         return config
     }
 
@@ -97,8 +97,8 @@ public final class StudbenchAppDelegate: NSObject, UIApplicationDelegate {
         open url: URL,
         options: [UIApplication.OpenURLOptionsKey: Any] = [:]
     ) -> Bool {
-        StudbenchIosBridge.shared.clearLaunchURL()
-        return StudbenchIosBridge.shared.handleIncomingOpenURL(url)
+        BloxStudioIosBridge.shared.clearLaunchURL()
+        return BloxStudioIosBridge.shared.handleIncomingOpenURL(url)
     }
 }
 
@@ -107,8 +107,8 @@ public final class StudbenchAppDelegate: NSObject, UIApplicationDelegate {
 /// `_UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption`).
 /// Vendored `winit` attaches its `WinitUIWindow` to the connected `UIWindowScene`
 /// and assigns `self.window`.
-@objc(StudbenchSceneDelegate)
-public final class StudbenchSceneDelegate: UIResponder, UIWindowSceneDelegate {
+@objc(BloxStudioSceneDelegate)
+public final class BloxStudioSceneDelegate: UIResponder, UIWindowSceneDelegate {
     @objc public var window: UIWindow?
 
     public func scene(
@@ -117,25 +117,25 @@ public final class StudbenchSceneDelegate: UIResponder, UIWindowSceneDelegate {
         options connectionOptions: UIScene.ConnectionOptions
     ) {
         guard let windowScene = scene as? UIWindowScene else { return }
-        StudbenchIosBridge.shared.attachWindowScene(windowScene, delegate: self)
+        BloxStudioIosBridge.shared.attachWindowScene(windowScene, delegate: self)
         for ctx in connectionOptions.urlContexts {
-            StudbenchIosBridge.shared.noteLaunchURL(ctx.url)
+            BloxStudioIosBridge.shared.noteLaunchURL(ctx.url)
         }
     }
 
     public func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
         for ctx in URLContexts {
-            StudbenchIosBridge.shared.clearLaunchURL()
-            _ = StudbenchIosBridge.shared.handleIncomingOpenURL(ctx.url)
+            BloxStudioIosBridge.shared.clearLaunchURL()
+            _ = BloxStudioIosBridge.shared.handleIncomingOpenURL(ctx.url)
         }
     }
 
     public func sceneDidBecomeActive(_ scene: UIScene) {
-        StudbenchIosBridge.shared.onSceneDidBecomeActive()
+        BloxStudioIosBridge.shared.onSceneDidBecomeActive()
     }
 }
 
-private final class StudbenchIosTextPosition: UITextPosition {
+private final class BloxStudioIosTextPosition: UITextPosition {
     let offset: Int
 
     init(offset: Int) {
@@ -144,7 +144,7 @@ private final class StudbenchIosTextPosition: UITextPosition {
     }
 
     override func isEqual(_ object: Any?) -> Bool {
-        guard let other = object as? StudbenchIosTextPosition else { return false }
+        guard let other = object as? BloxStudioIosTextPosition else { return false }
         return offset == other.offset
     }
 
@@ -153,15 +153,15 @@ private final class StudbenchIosTextPosition: UITextPosition {
     }
 }
 
-private final class StudbenchIosTextRange: UITextRange {
-    let startPos: StudbenchIosTextPosition
-    let endPos: StudbenchIosTextPosition
+private final class BloxStudioIosTextRange: UITextRange {
+    let startPos: BloxStudioIosTextPosition
+    let endPos: BloxStudioIosTextPosition
 
     init(start: Int, end: Int) {
         let lo = min(start, end)
         let hi = max(start, end)
-        self.startPos = StudbenchIosTextPosition(offset: lo)
-        self.endPos = StudbenchIosTextPosition(offset: hi)
+        self.startPos = BloxStudioIosTextPosition(offset: lo)
+        self.endPos = BloxStudioIosTextPosition(offset: hi)
         super.init()
     }
 
@@ -170,7 +170,7 @@ private final class StudbenchIosTextRange: UITextRange {
     override var isEmpty: Bool { startPos.offset == endPos.offset }
 
     override func isEqual(_ object: Any?) -> Bool {
-        guard let other = object as? StudbenchIosTextRange else { return false }
+        guard let other = object as? BloxStudioIosTextRange else { return false }
         return startPos.offset == other.startPos.offset && endPos.offset == other.endPos.offset
     }
 
@@ -182,7 +182,7 @@ private final class StudbenchIosTextRange: UITextRange {
     }
 }
 
-private final class StudbenchIosTextSelectionRect: UITextSelectionRect {
+private final class BloxStudioIosTextSelectionRect: UITextSelectionRect {
     private let _rect: CGRect
     private let _writingDirection: NSWritingDirection
     private let _containsStart: Bool
@@ -246,8 +246,8 @@ private struct SyncedTextSnapshotPayload: Decodable {
 /// - Marked-text / IME composition support and reliable Return key delivery
 /// - Pass-through `hitTest` outside the active focused `TextEdit` rect (and on any
 ///   overlapping egui popups/pills) so viewport, panels, and scrolling stay unaffected
-private final class StudbenchIosTextInputView: UIView, UITextInput, UITextInteractionDelegate, UIGestureRecognizerDelegate {
-    weak var bridge: StudbenchIosBridge?
+private final class BloxStudioIosTextInputView: UIView, UITextInput, UITextInteractionDelegate, UIGestureRecognizerDelegate {
+    weak var bridge: BloxStudioIosBridge?
     weak var inputDelegate: UITextInputDelegate?
     var markedTextStyle: [NSAttributedString.Key: Any]?
 
@@ -302,7 +302,7 @@ private final class StudbenchIosTextInputView: UIView, UITextInput, UITextIntera
     var hasActiveMarkedText: Bool { !markedText.isEmpty }
     var hasSyncedSelection: Bool { hasSyncedDocument && selStartUtf16 < selEndUtf16 }
 
-    init(bridge: StudbenchIosBridge) {
+    init(bridge: BloxStudioIosBridge) {
         self.bridge = bridge
         super.init(frame: .zero)
         self.isUserInteractionEnabled = true
@@ -449,8 +449,8 @@ private final class StudbenchIosTextInputView: UIView, UITextInput, UITextIntera
 
     private func isNearSelectionHandle(_ point: CGPoint) -> Bool {
         guard hasSyncedDocument, selStartUtf16 < selEndUtf16 else { return false }
-        let startCaret = caretRect(for: StudbenchIosTextPosition(offset: selStartUtf16))
-        let endCaret = caretRect(for: StudbenchIosTextPosition(offset: selEndUtf16))
+        let startCaret = caretRect(for: BloxStudioIosTextPosition(offset: selStartUtf16))
+        let endCaret = caretRect(for: BloxStudioIosTextPosition(offset: selEndUtf16))
         let grabPad: CGFloat = 28.0
         let startZone = startCaret.insetBy(dx: -grabPad, dy: -grabPad)
         let endZone = endCaret.insetBy(dx: -grabPad, dy: -grabPad)
@@ -556,9 +556,9 @@ private final class StudbenchIosTextInputView: UIView, UITextInput, UITextIntera
         } else {
             inputDelegate?.selectionWillChange(self)
             if count == 3 {
-                selectedTextRange = StudbenchIosTextRange(start: row.startUtf16, end: row.endUtf16)
+                selectedTextRange = BloxStudioIosTextRange(start: row.startUtf16, end: row.endUtf16)
             } else {
-                selectedTextRange = StudbenchIosTextRange(start: offset, end: offset)
+                selectedTextRange = BloxStudioIosTextRange(start: offset, end: offset)
             }
             inputDelegate?.selectionDidChange(self)
             refreshSelectionDisplay(resetBlink: count != 3)
@@ -874,7 +874,7 @@ private final class StudbenchIosTextInputView: UIView, UITextInput, UITextIntera
 
     override func select(_ sender: Any?) {
         guard hasSyncedDocument, docUtf16Count > 0 else { return }
-        let pos = StudbenchIosTextPosition(offset: selStartUtf16)
+        let pos = BloxStudioIosTextPosition(offset: selStartUtf16)
         let fwd = UITextDirection(rawValue: UITextStorageDirection.forward.rawValue)
         let bwd = UITextDirection(rawValue: UITextStorageDirection.backward.rawValue)
         if let wordRange = tokenizer.rangeEnclosingPosition(pos, with: .word, inDirection: fwd)
@@ -1104,24 +1104,24 @@ private final class StudbenchIosTextInputView: UIView, UITextInput, UITextIntera
     // MARK: - UITextInput
 
     var beginningOfDocument: UITextPosition {
-        StudbenchIosTextPosition(offset: 0)
+        BloxStudioIosTextPosition(offset: 0)
     }
 
     var endOfDocument: UITextPosition {
-        StudbenchIosTextPosition(offset: docUtf16Length)
+        BloxStudioIosTextPosition(offset: docUtf16Length)
     }
 
     var selectedTextRange: UITextRange? {
         get {
             if hasSyncedDocument {
-                return StudbenchIosTextRange(start: selStartUtf16, end: selEndUtf16)
+                return BloxStudioIosTextRange(start: selStartUtf16, end: selEndUtf16)
             }
             let pos = defaultCaretOffset
-            return StudbenchIosTextRange(start: pos, end: pos)
+            return BloxStudioIosTextRange(start: pos, end: pos)
         }
         set {
             guard hasSyncedDocument else { return }
-            guard let r = newValue as? StudbenchIosTextRange else { return }
+            guard let r = newValue as? BloxStudioIosTextRange else { return }
             let lo = clampOffset(r.startPos.offset)
             let hi = clampOffset(r.endPos.offset)
             if lo == selStartUtf16 && hi == selEndUtf16 {
@@ -1143,9 +1143,9 @@ private final class StudbenchIosTextInputView: UIView, UITextInput, UITextIntera
         if hasSyncedDocument {
             let end = clampOffset(selEndUtf16)
             let start = max(0, end - markedText.utf16.count)
-            return StudbenchIosTextRange(start: start, end: end)
+            return BloxStudioIosTextRange(start: start, end: end)
         }
-        return StudbenchIosTextRange(start: 1, end: 1 + markedText.utf16.count)
+        return BloxStudioIosTextRange(start: 1, end: 1 + markedText.utf16.count)
     }
 
     var tokenizer: UITextInputTokenizer {
@@ -1153,7 +1153,7 @@ private final class StudbenchIosTextInputView: UIView, UITextInput, UITextIntera
     }
 
     func text(in range: UITextRange) -> String? {
-        guard let r = range as? StudbenchIosTextRange else { return nil }
+        guard let r = range as? BloxStudioIosTextRange else { return nil }
         let doc = activeDocument
         let utf16 = doc.utf16
         let start = clampOffset(r.startPos.offset)
@@ -1167,7 +1167,7 @@ private final class StudbenchIosTextInputView: UIView, UITextInput, UITextIntera
 
     func replace(_ range: UITextRange, withText text: String) {
         if hasSyncedDocument {
-            guard isEditableField, let r = range as? StudbenchIosTextRange else { return }
+            guard isEditableField, let r = range as? BloxStudioIosTextRange else { return }
             flushMarkedTextToBackspace()
             let lo = clampOffset(r.startPos.offset)
             let hi = clampOffset(r.endPos.offset)
@@ -1204,21 +1204,21 @@ private final class StudbenchIosTextInputView: UIView, UITextInput, UITextIntera
     }
 
     func textRange(from fromPosition: UITextPosition, to toPosition: UITextPosition) -> UITextRange? {
-        guard let a = fromPosition as? StudbenchIosTextPosition,
-              let b = toPosition as? StudbenchIosTextPosition
+        guard let a = fromPosition as? BloxStudioIosTextPosition,
+              let b = toPosition as? BloxStudioIosTextPosition
         else { return nil }
-        return StudbenchIosTextRange(start: clampOffset(a.offset), end: clampOffset(b.offset))
+        return BloxStudioIosTextRange(start: clampOffset(a.offset), end: clampOffset(b.offset))
     }
 
     func position(from position: UITextPosition, offset: Int) -> UITextPosition? {
-        guard let p = position as? StudbenchIosTextPosition else { return nil }
+        guard let p = position as? BloxStudioIosTextPosition else { return nil }
         let target = p.offset + offset
         guard target >= 0 && target <= docUtf16Length else { return nil }
-        return StudbenchIosTextPosition(offset: target)
+        return BloxStudioIosTextPosition(offset: target)
     }
 
     func position(from position: UITextPosition, in direction: UITextLayoutDirection, offset: Int) -> UITextPosition? {
-        guard let p = position as? StudbenchIosTextPosition else { return nil }
+        guard let p = position as? BloxStudioIosTextPosition else { return nil }
         if hasSyncedDocument && !syncedRows.isEmpty && (direction == .up || direction == .down) {
             let caret = caretRect(for: p)
             let rowStep = max(caret.height, 16.0)
@@ -1239,8 +1239,8 @@ private final class StudbenchIosTextInputView: UIView, UITextInput, UITextIntera
     }
 
     func compare(_ position: UITextPosition, to other: UITextPosition) -> ComparisonResult {
-        guard let a = position as? StudbenchIosTextPosition,
-              let b = other as? StudbenchIosTextPosition
+        guard let a = position as? BloxStudioIosTextPosition,
+              let b = other as? BloxStudioIosTextPosition
         else { return .orderedSame }
         if a.offset < b.offset { return .orderedAscending }
         if a.offset > b.offset { return .orderedDescending }
@@ -1248,14 +1248,14 @@ private final class StudbenchIosTextInputView: UIView, UITextInput, UITextIntera
     }
 
     func offset(from: UITextPosition, to toPosition: UITextPosition) -> Int {
-        guard let a = from as? StudbenchIosTextPosition,
-              let b = toPosition as? StudbenchIosTextPosition
+        guard let a = from as? BloxStudioIosTextPosition,
+              let b = toPosition as? BloxStudioIosTextPosition
         else { return 0 }
         return b.offset - a.offset
     }
 
     func position(within range: UITextRange, farthestIn direction: UITextLayoutDirection) -> UITextPosition? {
-        guard let r = range as? StudbenchIosTextRange else { return nil }
+        guard let r = range as? BloxStudioIosTextRange else { return nil }
         switch direction {
         case .left, .up:
             return r.startPos
@@ -1267,11 +1267,11 @@ private final class StudbenchIosTextInputView: UIView, UITextInput, UITextIntera
     }
 
     func characterRange(byExtending position: UITextPosition, in direction: UITextLayoutDirection) -> UITextRange? {
-        guard let p = position as? StudbenchIosTextPosition else { return nil }
+        guard let p = position as? BloxStudioIosTextPosition else { return nil }
         let backwards = direction == .left || direction == .up
         guard let range = adjacentCharacter(in: activeDocument, at: clampOffset(p.offset), backwards: backwards)
         else { return nil }
-        return StudbenchIosTextRange(start: range.lowerBound, end: range.upperBound)
+        return BloxStudioIosTextRange(start: range.lowerBound, end: range.upperBound)
     }
 
     func baseWritingDirection(for position: UITextPosition, in direction: UITextStorageDirection) -> NSWritingDirection {
@@ -1302,7 +1302,7 @@ private final class StudbenchIosTextInputView: UIView, UITextInput, UITextIntera
     }
 
     func firstRect(for range: UITextRange) -> CGRect {
-        if hasSyncedDocument, let r = range as? StudbenchIosTextRange {
+        if hasSyncedDocument, let r = range as? BloxStudioIosTextRange {
             let rects = selectionRects(for: r)
             if let first = rects.first, !first.rect.isEmpty {
                 return first.rect
@@ -1313,7 +1313,7 @@ private final class StudbenchIosTextInputView: UIView, UITextInput, UITextIntera
     }
 
     func caretRect(for position: UITextPosition) -> CGRect {
-        if hasSyncedDocument, let p = position as? StudbenchIosTextPosition {
+        if hasSyncedDocument, let p = position as? BloxStudioIosTextPosition {
             let off = clampOffset(p.offset)
             if let idx = rowIndex(forUtf16Offset: off) {
                 let row = syncedRows[idx]
@@ -1331,7 +1331,7 @@ private final class StudbenchIosTextInputView: UIView, UITextInput, UITextIntera
     }
 
     func selectionRects(for range: UITextRange) -> [UITextSelectionRect] {
-        guard hasSyncedDocument, let r = range as? StudbenchIosTextRange, !syncedRows.isEmpty else {
+        guard hasSyncedDocument, let r = range as? BloxStudioIosTextRange, !syncedRows.isEmpty else {
             return []
         }
         let lo = clampOffset(r.startPos.offset)
@@ -1367,7 +1367,7 @@ private final class StudbenchIosTextInputView: UIView, UITextInput, UITextIntera
             let containsStart = lo >= row.startUtf16 && lo <= rowSpanEnd
             let containsEnd = hi >= row.startUtf16 && hi <= rowSpanEnd
             out.append(
-                StudbenchIosTextSelectionRect(
+                BloxStudioIosTextSelectionRect(
                     rect: clipped,
                     containsStart: containsStart,
                     containsEnd: containsEnd
@@ -1380,23 +1380,23 @@ private final class StudbenchIosTextInputView: UIView, UITextInput, UITextIntera
     func closestPosition(to point: CGPoint) -> UITextPosition? {
         if hasSyncedDocument, let row = syncedRows.closestRow(to: point) {
             let off = clampOffset(row.closestOffset(toX: point.x))
-            return StudbenchIosTextPosition(offset: off)
+            return BloxStudioIosTextPosition(offset: off)
         }
-        return StudbenchIosTextPosition(offset: defaultCaretOffset)
+        return BloxStudioIosTextPosition(offset: defaultCaretOffset)
     }
 
     func closestPosition(to point: CGPoint, within range: UITextRange) -> UITextPosition? {
-        guard let r = range as? StudbenchIosTextRange else { return range.end }
-        guard let pos = closestPosition(to: point) as? StudbenchIosTextPosition else { return r.endPos }
+        guard let r = range as? BloxStudioIosTextRange else { return range.end }
+        guard let pos = closestPosition(to: point) as? BloxStudioIosTextPosition else { return r.endPos }
         let clamped = max(r.startPos.offset, min(r.endPos.offset, pos.offset))
-        return StudbenchIosTextPosition(offset: clamped)
+        return BloxStudioIosTextPosition(offset: clamped)
     }
 
     func characterRange(at point: CGPoint) -> UITextRange? {
         guard hasSyncedDocument else { return selectedTextRange }
         guard let range = syncedRows.closestRow(to: point)?.characterRange(atX: point.x, in: docText)
         else { return nil }
-        return StudbenchIosTextRange(start: range.lowerBound, end: range.upperBound)
+        return BloxStudioIosTextRange(start: range.lowerBound, end: range.upperBound)
     }
 
     func textStyling(at position: UITextPosition, in direction: UITextStorageDirection) -> [NSAttributedString.Key: Any]? {
@@ -1476,9 +1476,9 @@ private final class StudbenchIosTextInputView: UIView, UITextInput, UITextIntera
     }
 }
 
-/// Native UIKit/AVFoundation bridge called from Rust (`crates/studbench-core/src/ios_ffi.rs`).
-private final class StudbenchIosBridge: NSObject {
-    static let shared = StudbenchIosBridge()
+/// Native UIKit/AVFoundation bridge called from Rust (`crates/bloxstudio-core/src/ios_ffi.rs`).
+private final class BloxStudioIosBridge: NSObject {
+    static let shared = BloxStudioIosBridge()
 
     private let lock = NSLock()
     private var cachedSafeInsets: (Float, Float, Float, Float) = (0, 0, 0, 0)
@@ -1502,7 +1502,7 @@ private final class StudbenchIosBridge: NSObject {
     private var isReloadingTextTraits = false
     private var nativeAccessoryHidden = false
     private var keyboardAutocorrect = false
-    private var textInputView: StudbenchIosTextInputView?
+    private var textInputView: BloxStudioIosTextInputView?
     private var hardwareKeyboardConnected = false
     private var sawHardwareKey = false
     private var modifierMask: UInt32 = 0
@@ -1525,10 +1525,10 @@ private final class StudbenchIosBridge: NSObject {
     private var backgroundTaskId: UIBackgroundTaskIdentifier = .invalid
 
     func install() {
-        // Keep `StudbenchAppDelegate` and `StudbenchSceneDelegate` linked and
+        // Keep `BloxStudioAppDelegate` and `BloxStudioSceneDelegate` linked and
         // registered with the ObjC runtime before `winit` calls `UIApplicationMain`.
-        _ = StudbenchAppDelegate.self
-        _ = StudbenchSceneDelegate.self
+        _ = BloxStudioAppDelegate.self
+        _ = BloxStudioSceneDelegate.self
         installUncaughtExceptionHandlerIfNeeded()
         // Create `Documents/` and `Documents/Logs/` immediately before touching
         // UIKit, Audio, or GameController so Files.app and early crash reports
@@ -1566,7 +1566,7 @@ private final class StudbenchIosBridge: NSObject {
         exceptionHandlerInstalled = true
         lock.unlock()
         gPreviousObjCExceptionHandler = NSGetUncaughtExceptionHandler()
-        NSSetUncaughtExceptionHandler(studbenchUncaughtObjCExceptionHandler)
+        NSSetUncaughtExceptionHandler(bloxstudioUncaughtObjCExceptionHandler)
     }
 
     func setObjcExceptionCallback(_ cb: ObjcExceptionCallback?) {
@@ -1574,7 +1574,7 @@ private final class StudbenchIosBridge: NSObject {
     }
 
     func recordUncaughtException(name: String, reason: String, stack: String) {
-        NSLog("[StudbenchIosBridge] Uncaught NSException %@: %@\n%@", name, reason, stack)
+        NSLog("[BloxStudioIosBridge] Uncaught NSException %@: %@\n%@", name, reason, stack)
         if let cb = gObjcExceptionCb {
             name.withCString { namePtr in
                 reason.withCString { reasonPtr in
@@ -1594,7 +1594,7 @@ private final class StudbenchIosBridge: NSObject {
             return
         }
         let crashDir = caches
-            .appendingPathComponent("studbench", isDirectory: true)
+            .appendingPathComponent("bloxstudio", isDirectory: true)
             .appendingPathComponent("crash", isDirectory: true)
         try? fm.createDirectory(at: crashDir, withIntermediateDirectories: true)
         let df = DateFormatter()
@@ -1605,9 +1605,9 @@ private final class StudbenchIosBridge: NSObject {
         let path = crashDir.appendingPathComponent("\(stamp)-\(pid).txt")
         let summary = reason.isEmpty ? name : "\(name): \(reason)"
         let body = """
-        studbench crashed: fatal objc exception: \(summary)
+        bloxstudio crashed: fatal objc exception: \(summary)
 
-        studbench (ios pre-init) crashed: objc exception
+        bloxstudio (ios pre-init) crashed: objc exception
         pid \(pid)
 
         NSException: \(name)
@@ -1656,9 +1656,9 @@ private final class StudbenchIosBridge: NSObject {
         let fm = FileManager.default
         if let docs = fm.urls(for: .documentDirectory, in: .userDomainMask).first {
             try? fm.createDirectory(at: docs, withIntermediateDirectories: true)
-            // iOS Files hides an app's "On My iPhone/iPad > Studbench" folder while
+            // iOS Files hides an app's "On My iPhone/iPad > BloxStudio" folder while
             // `Documents/` is empty. Pre-create user-facing subfolders so the
-            // Studbench folder appears in Files immediately on first launch.
+            // BloxStudio folder appears in Files immediately on first launch.
             for folder in ["Projects", "Screenshots", "Addons", "Plugins", "AutoSaves", "Logs"] {
                 try? fm.createDirectory(
                     at: docs.appendingPathComponent(folder, isDirectory: true),
@@ -1678,7 +1678,7 @@ private final class StudbenchIosBridge: NSObject {
             options: []
         ) else { return }
         let cutoff = Date().addingTimeInterval(-3600.0)
-        for item in items where item.lastPathComponent.hasPrefix("studbench_export_") {
+        for item in items where item.lastPathComponent.hasPrefix("bloxstudio_export_") {
             let mtime = (try? item.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate)
                 ?? .distantPast
             if mtime < cutoff {
@@ -1946,7 +1946,7 @@ private final class StudbenchIosBridge: NSObject {
         endBackgroundKeepAliveTask()
         let app = UIApplication.shared
         var taskId: UIBackgroundTaskIdentifier = .invalid
-        taskId = app.beginBackgroundTask(withName: "StudbenchNetworkKeepAlive") { [weak self] in
+        taskId = app.beginBackgroundTask(withName: "BloxStudioNetworkKeepAlive") { [weak self] in
             if let self {
                 self.lock.lock()
                 let current = self.backgroundTaskId
@@ -2204,7 +2204,7 @@ private final class StudbenchIosBridge: NSObject {
         lock.unlock()
     }
 
-    fileprivate func ensureTextInputView(in root: UIView) -> StudbenchIosTextInputView {
+    fileprivate func ensureTextInputView(in root: UIView) -> BloxStudioIosTextInputView {
         lock.lock()
         let hidden = nativeAccessoryHidden
         let autocorrect = keyboardAutocorrect
@@ -2224,7 +2224,7 @@ private final class StudbenchIosBridge: NSObject {
             }
             return existing
         }
-        let view = StudbenchIosTextInputView(bridge: self)
+        let view = BloxStudioIosTextInputView(bridge: self)
         view.setNativeAccessoryHidden(hidden)
         view.setAutocorrectEnabled(autocorrect)
         view.frame = root.bounds
@@ -2288,7 +2288,7 @@ private final class StudbenchIosBridge: NSObject {
         guard Thread.isMainThread else { return }
         guard !openUrlHookInstalled else { return }
         guard let delegate = UIApplication.shared.delegate else { return }
-        if delegate is StudbenchAppDelegate {
+        if delegate is BloxStudioAppDelegate {
             openUrlHookInstalled = true
             return
         }
@@ -2300,7 +2300,7 @@ private final class StudbenchIosBridge: NSObject {
         let origImp = hadMethod ? class_getMethodImplementation(delegateCls, openSel) : nil
         let openBlock: @convention(block) (AnyObject, UIApplication, NSURL, NSDictionary) -> Bool = { obj, app, nsUrl, options in
             let url = nsUrl as URL
-            if StudbenchIosBridge.shared.handleIncomingOpenURL(url) {
+            if BloxStudioIosBridge.shared.handleIncomingOpenURL(url) {
                 return true
             }
             if hadMethod, let origImp {
@@ -2360,7 +2360,7 @@ private final class StudbenchIosBridge: NSObject {
         let ext = url.pathExtension.lowercased()
         let supported = ["rbxl", "rbxlx", "rbxm", "rbxmx", "lua", "luau"]
         guard supported.contains(ext) else {
-            NSLog("[StudbenchIosBridge] handleIncomingOpenURL: ignoring unsupported file %@", url.path)
+            NSLog("[BloxStudioIosBridge] handleIncomingOpenURL: ignoring unsupported file %@", url.path)
             return false
         }
 
@@ -2425,7 +2425,7 @@ private final class StudbenchIosBridge: NSObject {
             let canPerformSel = #selector(UIResponder.canPerformAction(_:withSender:))
             let origCanPerform = class_getMethodImplementation(viewCls, canPerformSel)
             let canPerformBlock: @convention(block) (AnyObject, Selector, AnyObject?) -> Bool = { obj, action, sender in
-                if StudbenchIosBridge.shared.canPerformEditAction(action) {
+                if BloxStudioIosBridge.shared.canPerformEditAction(action) {
                     return true
                 }
                 guard let origCanPerform else { return false }
@@ -2440,16 +2440,16 @@ private final class StudbenchIosBridge: NSObject {
             class_replaceMethod(viewCls, canPerformSel, imp_implementationWithBlock(canPerformBlock), "B@::@")
 
             let pasteBlock: @convention(block) (AnyObject, AnyObject?) -> Void = { _, _ in
-                StudbenchIosBridge.shared.enqueuePaste(shift: false)
+                BloxStudioIosBridge.shared.enqueuePaste(shift: false)
             }
             let copyBlock: @convention(block) (AnyObject, AnyObject?) -> Void = { _, _ in
-                StudbenchIosBridge.shared.enqueueSimpleAction("A:copy")
+                BloxStudioIosBridge.shared.enqueueSimpleAction("A:copy")
             }
             let cutBlock: @convention(block) (AnyObject, AnyObject?) -> Void = { _, _ in
-                StudbenchIosBridge.shared.enqueueSimpleAction("A:cut")
+                BloxStudioIosBridge.shared.enqueueSimpleAction("A:cut")
             }
             let selectAllBlock: @convention(block) (AnyObject, AnyObject?) -> Void = { _, _ in
-                StudbenchIosBridge.shared.enqueueSimpleAction("A:select_all")
+                BloxStudioIosBridge.shared.enqueueSimpleAction("A:select_all")
             }
             class_replaceMethod(viewCls, #selector(UIResponderStandardEditActions.paste(_:)), imp_implementationWithBlock(pasteBlock), "v@:@")
             class_replaceMethod(viewCls, #selector(UIResponderStandardEditActions.copy(_:)), imp_implementationWithBlock(copyBlock), "v@:@")
@@ -2464,7 +2464,7 @@ private final class StudbenchIosBridge: NSObject {
             let becomeSel = #selector(UIResponder.becomeFirstResponder)
             let origBecome = class_getMethodImplementation(viewCls, becomeSel)
             let becomeBlock: @convention(block) (AnyObject) -> Bool = { obj in
-                let bridge = StudbenchIosBridge.shared
+                let bridge = BloxStudioIosBridge.shared
                 if let view = obj as? UIView,
                    !bridge.isRedirectingFirstResponder,
                    view.window?.rootViewController?.presentedViewController == nil
@@ -2484,7 +2484,7 @@ private final class StudbenchIosBridge: NSObject {
             let resignSel = #selector(UIResponder.resignFirstResponder)
             let origResign = class_getMethodImplementation(viewCls, resignSel)
             let resignBlock: @convention(block) (AnyObject) -> Bool = { obj in
-                let bridge = StudbenchIosBridge.shared
+                let bridge = BloxStudioIosBridge.shared
                 if !bridge.isRedirectingFirstResponder {
                     bridge.isRedirectingFirstResponder = true
                     bridge.resignTextInputIfNeeded()
@@ -2529,7 +2529,7 @@ private final class StudbenchIosBridge: NSObject {
             let vcCls: AnyClass = type(of: vc)
             let sel = #selector(getter: UIViewController.prefersPointerLocked)
             let block: @convention(block) (AnyObject) -> Bool = { _ in
-                StudbenchIosBridge.shared.isPointerLockedWanted()
+                BloxStudioIosBridge.shared.isPointerLockedWanted()
             }
             class_replaceMethod(vcCls, sel, imp_implementationWithBlock(block), "B@:")
         }
@@ -2693,11 +2693,11 @@ private final class StudbenchIosBridge: NSObject {
                     event.map { Unmanaged.passUnretained($0).toOpaque() }
                 )
             }
-            guard let window = obj as? UIWindow, StudbenchIosBridge.shared.shouldInterceptWindow(window) else {
+            guard let window = obj as? UIWindow, BloxStudioIosBridge.shared.shouldInterceptWindow(window) else {
                 forward(presses)
                 return
             }
-            let unhandled = StudbenchIosBridge.shared.handlePresses(window: window, presses: presses, phase: phase)
+            let unhandled = BloxStudioIosBridge.shared.handlePresses(window: window, presses: presses, phase: phase)
             if !unhandled.isEmpty {
                 forward(unhandled as NSSet)
             }
@@ -2827,7 +2827,7 @@ private final class StudbenchIosBridge: NSObject {
             }
 
             if textFocused {
-                // Let `StudbenchIosTextInputView` (`UITextInput`) handle plain/Shift/Option
+                // Let `BloxStudioIosTextInputView` (`UITextInput`) handle plain/Shift/Option
                 // typing and plain/Shift Backspace (preserves dead keys, accents, CJK
                 // composition, and OS key-repeat with zero double-input).
                 // Intercept plain Return directly unless an IME composition is active, so
@@ -2897,7 +2897,7 @@ private final class StudbenchIosBridge: NSObject {
         notifyThermalState()
     }
 
-    func attachWindowScene(_ windowScene: UIWindowScene, delegate: StudbenchSceneDelegate) {
+    func attachWindowScene(_ windowScene: UIWindowScene, delegate: BloxStudioSceneDelegate) {
         // If winit already created a window before `willConnectTo`, bind it to
         // the newly connected scene so it renders instead of staying invisible.
         guard delegate.window == nil else { return }
@@ -3079,7 +3079,7 @@ private final class StudbenchIosBridge: NSObject {
         // iCloud/FileProvider downloads complete and UIKit sandbox/tmp purges
         // never invalidate the path before Rust opens it asynchronously.
         guard let docs = fm.urls(for: .documentDirectory, in: .userDomainMask).first else {
-            NSLog("[StudbenchIosBridge] importScopedFile: missing Documents directory for %@", resolvedPath)
+            NSLog("[BloxStudioIosBridge] importScopedFile: missing Documents directory for %@", resolvedPath)
             return retainAndReturnOriginal()
         }
         let imported = docs.appendingPathComponent("Imported", isDirectory: true)
@@ -3097,7 +3097,7 @@ private final class StudbenchIosBridge: NSObject {
         do {
             try fm.createDirectory(at: slotDir, withIntermediateDirectories: true)
         } catch {
-            NSLog("[StudbenchIosBridge] importScopedFile: createDirectory failed for %@: %@", slotDir.path, error.localizedDescription)
+            NSLog("[BloxStudioIosBridge] importScopedFile: createDirectory failed for %@: %@", slotDir.path, error.localizedDescription)
             return retainAndReturnOriginal()
         }
 
@@ -3123,7 +3123,7 @@ private final class StudbenchIosBridge: NSObject {
                 } catch let secondErr {
                     copyError = secondErr
                     NSLog(
-                        "[StudbenchIosBridge] importScopedFile: coordinated copy failed for %@ (copyItem: %@, Data: %@)",
+                        "[BloxStudioIosBridge] importScopedFile: coordinated copy failed for %@ (copyItem: %@, Data: %@)",
                         srcURL.path,
                         firstErr.localizedDescription,
                         secondErr.localizedDescription
@@ -3134,7 +3134,7 @@ private final class StudbenchIosBridge: NSObject {
 
         if let coordinatorError {
             NSLog(
-                "[StudbenchIosBridge] importScopedFile: NSFileCoordinator error for %@: %@",
+                "[BloxStudioIosBridge] importScopedFile: NSFileCoordinator error for %@: %@",
                 url.path,
                 coordinatorError.localizedDescription
             )
@@ -3160,7 +3160,7 @@ private final class StudbenchIosBridge: NSObject {
                     return dest.path
                 } catch let directDataErr {
                     NSLog(
-                        "[StudbenchIosBridge] importScopedFile: direct fallback copy failed for %@ (copyItem: %@, Data: %@)",
+                        "[BloxStudioIosBridge] importScopedFile: direct fallback copy failed for %@ (copyItem: %@, Data: %@)",
                         resolvedPath,
                         directCopyErr.localizedDescription,
                         directDataErr.localizedDescription
@@ -3371,7 +3371,7 @@ private final class StudbenchIosBridge: NSObject {
     ) {
         let alert = UIAlertController(
             title: title,
-            message: "Save to On My iPhone/iPad > Studbench, or choose any folder in the Files app.",
+            message: "Save to On My iPhone/iPad > BloxStudio, or choose any folder in the Files app.",
             preferredStyle: .alert
         )
         alert.addTextField { tf in
@@ -3397,13 +3397,13 @@ private final class StudbenchIosBridge: NSObject {
             self.lock.unlock()
             let fm = FileManager.default
             let stageDir = fm.temporaryDirectory.appendingPathComponent(
-                "studbench_export_\(stamp)_\(seq)",
+                "bloxstudio_export_\(stamp)_\(seq)",
                 isDirectory: true
             )
             do {
                 try fm.createDirectory(at: stageDir, withIntermediateDirectories: true)
             } catch {
-                NSLog("[StudbenchIosBridge] presentSaveDialog: createDirectory failed for %@: %@", stageDir.path, error.localizedDescription)
+                NSLog("[BloxStudioIosBridge] presentSaveDialog: createDirectory failed for %@: %@", stageDir.path, error.localizedDescription)
                 completion(nil)
                 return
             }
@@ -3412,7 +3412,7 @@ private final class StudbenchIosBridge: NSObject {
             completion(stagedPath)
         })
 
-        alert.addAction(UIAlertAction(title: "Save to Studbench Folder", style: .default) { [weak alert] _ in
+        alert.addAction(UIAlertAction(title: "Save to BloxStudio Folder", style: .default) { [weak alert] _ in
             let raw = alert?.textFields?.first?.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             let safeName = (raw.isEmpty ? defaultName : raw).replacingOccurrences(of: "/", with: "_")
             guard let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else {
@@ -3456,7 +3456,7 @@ private final class StudbenchIosBridge: NSObject {
 
                 for item in items {
                     let name = item.lastPathComponent
-                    if name.hasSuffix(".tmp") || name.hasPrefix(".studbench_") {
+                    if name.hasSuffix(".tmp") || name.hasPrefix(".bloxstudio_") {
                         hasTmp = true
                         continue
                     }
@@ -3610,86 +3610,86 @@ private func dupCString(_ s: String?) -> UnsafeMutablePointer<CChar>? {
     return strdup(s)
 }
 
-@_cdecl("studbench_ios_init_bridge")
-public func studbench_ios_init_bridge() {
-    StudbenchIosBridge.shared.install()
+@_cdecl("bloxstudio_ios_init_bridge")
+public func bloxstudio_ios_init_bridge() {
+    BloxStudioIosBridge.shared.install()
 }
 
-@_cdecl("studbench_ios_free_str")
-public func studbench_ios_free_str(_ ptr: UnsafeMutablePointer<CChar>?) {
+@_cdecl("bloxstudio_ios_free_str")
+public func bloxstudio_ios_free_str(_ ptr: UnsafeMutablePointer<CChar>?) {
     if let ptr {
         free(ptr)
     }
 }
 
-@_cdecl("studbench_ios_safe_insets")
-public func studbench_ios_safe_insets(_ outLtrb: UnsafeMutablePointer<Float>?) {
+@_cdecl("bloxstudio_ios_safe_insets")
+public func bloxstudio_ios_safe_insets(_ outLtrb: UnsafeMutablePointer<Float>?) {
     guard let outLtrb else { return }
-    let (l, t, r, b) = StudbenchIosBridge.shared.safeInsets()
+    let (l, t, r, b) = BloxStudioIosBridge.shared.safeInsets()
     outLtrb[0] = l
     outLtrb[1] = t
     outLtrb[2] = r
     outLtrb[3] = b
 }
 
-@_cdecl("studbench_ios_ime_height")
-public func studbench_ios_ime_height() -> Float {
-    StudbenchIosBridge.shared.imeHeight()
+@_cdecl("bloxstudio_ios_ime_height")
+public func bloxstudio_ios_ime_height() -> Float {
+    BloxStudioIosBridge.shared.imeHeight()
 }
 
-@_cdecl("studbench_ios_take_input_blurred")
-public func studbench_ios_take_input_blurred() -> Bool {
-    StudbenchIosBridge.shared.takeInputBlurred()
+@_cdecl("bloxstudio_ios_take_input_blurred")
+public func bloxstudio_ios_take_input_blurred() -> Bool {
+    BloxStudioIosBridge.shared.takeInputBlurred()
 }
 
-@_cdecl("studbench_ios_show_keyboard")
-public func studbench_ios_show_keyboard() {
-    StudbenchIosBridge.shared.showKeyboard()
+@_cdecl("bloxstudio_ios_show_keyboard")
+public func bloxstudio_ios_show_keyboard() {
+    BloxStudioIosBridge.shared.showKeyboard()
 }
 
-@_cdecl("studbench_ios_hide_keyboard")
-public func studbench_ios_hide_keyboard() {
-    StudbenchIosBridge.shared.hideKeyboard()
+@_cdecl("bloxstudio_ios_hide_keyboard")
+public func bloxstudio_ios_hide_keyboard() {
+    BloxStudioIosBridge.shared.hideKeyboard()
 }
 
-@_cdecl("studbench_ios_set_keyboard_accessory_hidden")
-public func studbench_ios_set_keyboard_accessory_hidden(_ hidden: Bool) {
-    StudbenchIosBridge.shared.setKeyboardAccessoryHidden(hidden)
+@_cdecl("bloxstudio_ios_set_keyboard_accessory_hidden")
+public func bloxstudio_ios_set_keyboard_accessory_hidden(_ hidden: Bool) {
+    BloxStudioIosBridge.shared.setKeyboardAccessoryHidden(hidden)
 }
 
-@_cdecl("studbench_ios_set_keyboard_autocorrect")
-public func studbench_ios_set_keyboard_autocorrect(_ enabled: Bool) {
-    StudbenchIosBridge.shared.setKeyboardAutocorrect(enabled)
+@_cdecl("bloxstudio_ios_set_keyboard_autocorrect")
+public func bloxstudio_ios_set_keyboard_autocorrect(_ enabled: Bool) {
+    BloxStudioIosBridge.shared.setKeyboardAutocorrect(enabled)
 }
 
-@_cdecl("studbench_ios_sync_text_selection")
-public func studbench_ios_sync_text_selection(_ jsonUtf8: UnsafePointer<CChar>?) {
+@_cdecl("bloxstudio_ios_sync_text_selection")
+public func bloxstudio_ios_sync_text_selection(_ jsonUtf8: UnsafePointer<CChar>?) {
     guard let jsonUtf8 else { return }
-    StudbenchIosBridge.shared.syncTextSelection(json: String(cString: jsonUtf8))
+    BloxStudioIosBridge.shared.syncTextSelection(json: String(cString: jsonUtf8))
 }
 
-@_cdecl("studbench_ios_clear_text_selection")
-public func studbench_ios_clear_text_selection() {
-    StudbenchIosBridge.shared.clearTextSelection()
+@_cdecl("bloxstudio_ios_clear_text_selection")
+public func bloxstudio_ios_clear_text_selection() {
+    BloxStudioIosBridge.shared.clearTextSelection()
 }
 
-@_cdecl("studbench_ios_set_orientation")
-public func studbench_ios_set_orientation(_ mode: UInt8) {
-    StudbenchIosBridge.shared.setOrientation(mode: mode)
+@_cdecl("bloxstudio_ios_set_orientation")
+public func bloxstudio_ios_set_orientation(_ mode: UInt8) {
+    BloxStudioIosBridge.shared.setOrientation(mode: mode)
 }
 
-@_cdecl("studbench_ios_haptic")
-public func studbench_ios_haptic(_ kind: UInt8) {
-    StudbenchIosBridge.shared.haptic(kind: kind)
+@_cdecl("bloxstudio_ios_haptic")
+public func bloxstudio_ios_haptic(_ kind: UInt8) {
+    BloxStudioIosBridge.shared.haptic(kind: kind)
 }
 
-@_cdecl("studbench_ios_use_microphone")
-public func studbench_ios_use_microphone(_ on: Bool) -> Int32 {
-    StudbenchIosBridge.shared.useMicrophone(on)
+@_cdecl("bloxstudio_ios_use_microphone")
+public func bloxstudio_ios_use_microphone(_ on: Bool) -> Int32 {
+    BloxStudioIosBridge.shared.useMicrophone(on)
 }
 
-@_cdecl("studbench_ios_clipboard_set")
-public func studbench_ios_clipboard_set(_ text: UnsafePointer<CChar>?) {
+@_cdecl("bloxstudio_ios_clipboard_set")
+public func bloxstudio_ios_clipboard_set(_ text: UnsafePointer<CChar>?) {
     guard let text else { return }
     let s = String(cString: text)
     if Thread.isMainThread {
@@ -3701,39 +3701,39 @@ public func studbench_ios_clipboard_set(_ text: UnsafePointer<CChar>?) {
     }
 }
 
-@_cdecl("studbench_ios_clipboard_get")
-public func studbench_ios_clipboard_get() -> UnsafeMutablePointer<CChar>? {
-    dupCString(StudbenchIosBridge.shared.readPasteboardText())
+@_cdecl("bloxstudio_ios_clipboard_get")
+public func bloxstudio_ios_clipboard_get() -> UnsafeMutablePointer<CChar>? {
+    dupCString(BloxStudioIosBridge.shared.readPasteboardText())
 }
 
-@_cdecl("studbench_ios_share_text")
-public func studbench_ios_share_text(
+@_cdecl("bloxstudio_ios_share_text")
+public func bloxstudio_ios_share_text(
     _ title: UnsafePointer<CChar>?,
     _ text: UnsafePointer<CChar>?
 ) -> Bool {
     let t = title.map { String(cString: $0) } ?? ""
     let b = text.map { String(cString: $0) } ?? ""
-    return StudbenchIosBridge.shared.shareText(title: t, text: b)
+    return BloxStudioIosBridge.shared.shareText(title: t, text: b)
 }
 
-@_cdecl("studbench_ios_open_url")
-public func studbench_ios_open_url(_ url: UnsafePointer<CChar>?) {
+@_cdecl("bloxstudio_ios_open_url")
+public func bloxstudio_ios_open_url(_ url: UnsafePointer<CChar>?) {
     guard let url else { return }
-    StudbenchIosBridge.shared.openURL(String(cString: url))
+    BloxStudioIosBridge.shared.openURL(String(cString: url))
 }
 
-@_cdecl("studbench_ios_low_memory")
-public func studbench_ios_low_memory() -> Bool {
-    StudbenchIosBridge.shared.lowMemory()
+@_cdecl("bloxstudio_ios_low_memory")
+public func bloxstudio_ios_low_memory() -> Bool {
+    BloxStudioIosBridge.shared.lowMemory()
 }
 
-@_cdecl("studbench_ios_take_memory_warning")
-public func studbench_ios_take_memory_warning() -> Bool {
-    StudbenchIosBridge.shared.takeMemoryWarning()
+@_cdecl("bloxstudio_ios_take_memory_warning")
+public func bloxstudio_ios_take_memory_warning() -> Bool {
+    BloxStudioIosBridge.shared.takeMemoryWarning()
 }
 
-@_cdecl("studbench_ios_memory_stats")
-public func studbench_ios_memory_stats(
+@_cdecl("bloxstudio_ios_memory_stats")
+public func bloxstudio_ios_memory_stats(
     _ outFootprintMb: UnsafeMutablePointer<UInt64>?,
     _ outAvailMb: UnsafeMutablePointer<UInt64>?
 ) {
@@ -3754,8 +3754,8 @@ public func studbench_ios_memory_stats(
 
 private let cachedMetalDevice: MTLDevice? = MTLCreateSystemDefaultDevice()
 
-@_cdecl("studbench_ios_memory_breakdown")
-public func studbench_ios_memory_breakdown(
+@_cdecl("bloxstudio_ios_memory_breakdown")
+public func bloxstudio_ios_memory_breakdown(
     _ outHeapUsedMb: UnsafeMutablePointer<UInt64>?,
     _ outHeapAllocMb: UnsafeMutablePointer<UInt64>?,
     _ outMetalMb: UnsafeMutablePointer<UInt64>?
@@ -3768,13 +3768,13 @@ public func studbench_ios_memory_breakdown(
     outMetalMb?.pointee = metalBytes >> 20
 }
 
-@_cdecl("studbench_ios_take_pending_open_url")
-public func studbench_ios_take_pending_open_url() -> UnsafeMutablePointer<CChar>? {
-    dupCString(StudbenchIosBridge.shared.takePendingOpenPath())
+@_cdecl("bloxstudio_ios_take_pending_open_url")
+public func bloxstudio_ios_take_pending_open_url() -> UnsafeMutablePointer<CChar>? {
+    dupCString(BloxStudioIosBridge.shared.takePendingOpenPath())
 }
 
-@_cdecl("studbench_ios_file_dialog")
-public func studbench_ios_file_dialog(
+@_cdecl("bloxstudio_ios_file_dialog")
+public func bloxstudio_ios_file_dialog(
     _ mode: UInt8,
     _ title: UnsafePointer<CChar>?,
     _ defaultName: UnsafePointer<CChar>?,
@@ -3783,7 +3783,7 @@ public func studbench_ios_file_dialog(
     let t = title.map { String(cString: $0) } ?? ""
     let n = defaultName.map { String(cString: $0) } ?? ""
     let e = extensionsCsv.map { String(cString: $0) } ?? ""
-    return dupCString(StudbenchIosBridge.shared.runFileDialog(
+    return dupCString(BloxStudioIosBridge.shared.runFileDialog(
         mode: mode,
         title: t,
         defaultName: n,
@@ -3791,18 +3791,18 @@ public func studbench_ios_file_dialog(
     ))
 }
 
-@_cdecl("studbench_ios_alert")
-public func studbench_ios_alert(
+@_cdecl("bloxstudio_ios_alert")
+public func bloxstudio_ios_alert(
     _ title: UnsafePointer<CChar>?,
     _ body: UnsafePointer<CChar>?
 ) {
-    let t = title.map { String(cString: $0) } ?? "Studbench"
+    let t = title.map { String(cString: $0) } ?? "BloxStudio"
     let b = body.map { String(cString: $0) } ?? ""
-    StudbenchIosBridge.shared.presentAlert(title: t, body: b)
+    BloxStudioIosBridge.shared.presentAlert(title: t, body: b)
 }
 
-@_cdecl("studbench_ios_fallback_fonts")
-public func studbench_ios_fallback_fonts() -> UnsafeMutablePointer<CChar>? {
+@_cdecl("bloxstudio_ios_fallback_fonts")
+public func bloxstudio_ios_fallback_fonts() -> UnsafeMutablePointer<CChar>? {
     // Keep only lightweight single-face symbol/script fallbacks on iOS.
     // Loading multi-face CJK `.ttc` collections (PingFang/Hiragino/AppleSDGothicNeo)
     // and SFUI into Rust's leaked font Vec adds ~145 MiB of permanent heap at boot
@@ -3850,63 +3850,63 @@ public func studbench_ios_fallback_fonts() -> UnsafeMutablePointer<CChar>? {
     return found.isEmpty ? nil : dupCString(found.joined(separator: "\n"))
 }
 
-@_cdecl("studbench_ios_is_ipad")
-public func studbench_ios_is_ipad() -> Bool {
-    StudbenchIosBridge.shared.isIpad()
+@_cdecl("bloxstudio_ios_is_ipad")
+public func bloxstudio_ios_is_ipad() -> Bool {
+    BloxStudioIosBridge.shared.isIpad()
 }
 
-@_cdecl("studbench_ios_has_hardware_keyboard")
-public func studbench_ios_has_hardware_keyboard() -> Bool {
-    StudbenchIosBridge.shared.hasHardwareKeyboard()
+@_cdecl("bloxstudio_ios_has_hardware_keyboard")
+public func bloxstudio_ios_has_hardware_keyboard() -> Bool {
+    BloxStudioIosBridge.shared.hasHardwareKeyboard()
 }
 
-@_cdecl("studbench_ios_modifier_flags")
-public func studbench_ios_modifier_flags() -> UInt32 {
-    StudbenchIosBridge.shared.currentModifierFlags()
+@_cdecl("bloxstudio_ios_modifier_flags")
+public func bloxstudio_ios_modifier_flags() -> UInt32 {
+    BloxStudioIosBridge.shared.currentModifierFlags()
 }
 
-@_cdecl("studbench_ios_pop_input_event")
-public func studbench_ios_pop_input_event() -> UnsafeMutablePointer<CChar>? {
-    dupCString(StudbenchIosBridge.shared.popInputEvent())
+@_cdecl("bloxstudio_ios_pop_input_event")
+public func bloxstudio_ios_pop_input_event() -> UnsafeMutablePointer<CChar>? {
+    dupCString(BloxStudioIosBridge.shared.popInputEvent())
 }
 
-@_cdecl("studbench_ios_set_pointer_capture")
-public func studbench_ios_set_pointer_capture(_ capture: Bool) {
-    StudbenchIosBridge.shared.setPointerCapture(capture)
+@_cdecl("bloxstudio_ios_set_pointer_capture")
+public func bloxstudio_ios_set_pointer_capture(_ capture: Bool) {
+    BloxStudioIosBridge.shared.setPointerCapture(capture)
 }
 
-@_cdecl("studbench_ios_set_input_wake_cb")
-public func studbench_ios_set_input_wake_cb(_ cb: (@convention(c) () -> Void)?) {
-    StudbenchIosBridge.shared.setInputWakeCallback(cb)
+@_cdecl("bloxstudio_ios_set_input_wake_cb")
+public func bloxstudio_ios_set_input_wake_cb(_ cb: (@convention(c) () -> Void)?) {
+    BloxStudioIosBridge.shared.setInputWakeCallback(cb)
 }
 
-@_cdecl("studbench_ios_set_objc_exception_cb")
-public func studbench_ios_set_objc_exception_cb(
+@_cdecl("bloxstudio_ios_set_objc_exception_cb")
+public func bloxstudio_ios_set_objc_exception_cb(
     _ cb: (@convention(c) (UnsafePointer<CChar>, UnsafePointer<CChar>, UnsafePointer<CChar>) -> Void)?
 ) {
-    StudbenchIosBridge.shared.setObjcExceptionCallback(cb)
+    BloxStudioIosBridge.shared.setObjcExceptionCallback(cb)
 }
 
-@_cdecl("studbench_ios_set_export_cb")
-public func studbench_ios_set_export_cb(
+@_cdecl("bloxstudio_ios_set_export_cb")
+public func bloxstudio_ios_set_export_cb(
     _ cb: (@convention(c) (UnsafePointer<CChar>, Int32, UnsafePointer<CChar>?) -> Void)?
 ) {
-    StudbenchIosBridge.shared.setExportCallback(cb)
+    BloxStudioIosBridge.shared.setExportCallback(cb)
 }
 
-@_cdecl("studbench_ios_set_thermal_cb")
-public func studbench_ios_set_thermal_cb(_ cb: (@convention(c) (Int32, Bool) -> Void)?) {
-    StudbenchIosBridge.shared.setThermalCallback(cb)
+@_cdecl("bloxstudio_ios_set_thermal_cb")
+public func bloxstudio_ios_set_thermal_cb(_ cb: (@convention(c) (Int32, Bool) -> Void)?) {
+    BloxStudioIosBridge.shared.setThermalCallback(cb)
 }
 
-@_cdecl("studbench_ios_thermal_state")
-public func studbench_ios_thermal_state() -> Int32 {
-    StudbenchIosBridge.shared.currentThermalState()
+@_cdecl("bloxstudio_ios_thermal_state")
+public func bloxstudio_ios_thermal_state() -> Int32 {
+    BloxStudioIosBridge.shared.currentThermalState()
 }
 
-@_cdecl("studbench_ios_low_power_mode")
-public func studbench_ios_low_power_mode() -> Bool {
-    StudbenchIosBridge.shared.isLowPowerModeEnabled()
+@_cdecl("bloxstudio_ios_low_power_mode")
+public func bloxstudio_ios_low_power_mode() -> Bool {
+    BloxStudioIosBridge.shared.isLowPowerModeEnabled()
 }
 
 // NetService callbacks are scheduled on the main run loop. Rust only reads
@@ -3923,8 +3923,8 @@ private final class DeviceBrowser: NSObject, NetServiceBrowserDelegate, NetServi
         requestFailed = false
         publish()
         guard port != 0 else { return }
-        let service = NetService(domain: "local.", type: "_studbench-join._udp.",
-                                 name: "Studbench-\(UUID().uuidString)", port: Int32(port))
+        let service = NetService(domain: "local.", type: "_bloxstudio-join._udp.",
+                                 name: "BloxStudio-\(UUID().uuidString)", port: Int32(port))
         request = service
         service.delegate = self
         service.setTXTRecord(NetService.data(fromTXTRecord: [
@@ -3966,7 +3966,7 @@ private final class DeviceBrowser: NSObject, NetServiceBrowserDelegate, NetServi
         let b = NetServiceBrowser()
         browser = b
         b.delegate = self
-        b.searchForServices(ofType: "_studbench._udp.", inDomain: "local.")
+        b.searchForServices(ofType: "_bloxstudio._udp.", inDomain: "local.")
     }
 
     func netServiceBrowser(_ sender: NetServiceBrowser, didNotSearch errorDict: [String: NSNumber]) {
@@ -4049,18 +4049,18 @@ private final class DeviceBrowser: NSObject, NetServiceBrowserDelegate, NetServi
     }
 }
 
-@_cdecl("studbench_ios_browse_devices")
-public func studbenchIosBrowseDevices(_ on: Bool) {
+@_cdecl("bloxstudio_ios_browse_devices")
+public func bloxstudioIosBrowseDevices(_ on: Bool) {
     DispatchQueue.main.async { DeviceBrowser.shared.browse(on) }
 }
 
-@_cdecl("studbench_ios_nearby_devices")
-public func studbenchIosNearbyDevices() -> UnsafeMutablePointer<CChar>? {
+@_cdecl("bloxstudio_ios_nearby_devices")
+public func bloxstudioIosNearbyDevices() -> UnsafeMutablePointer<CChar>? {
     strdup(DeviceBrowser.shared.read())
 }
 
-@_cdecl("studbench_ios_device_request")
-public func studbenchIosDeviceRequest(
+@_cdecl("bloxstudio_ios_device_request")
+public func bloxstudioIosDeviceRequest(
     _ port: UInt16,
     _ target: UnsafePointer<CChar>?,
     _ invite: UnsafePointer<CChar>?
@@ -4072,15 +4072,15 @@ public func studbenchIosDeviceRequest(
     }
 }
 
-@_cdecl("studbench_ios_update_browser")
-public func studbench_ios_update_browser(_ json: UnsafePointer<CChar>?) {
+@_cdecl("bloxstudio_ios_update_browser")
+public func bloxstudio_ios_update_browser(_ json: UnsafePointer<CChar>?) {
     let frame = json.map { String(cString: $0) } ?? ""
     func apply(_ attempt: Int) {
         if frame.isEmpty {
             BrowserPanel.shared.hide()
             return
         }
-        guard let root = StudbenchIosBridge.shared.activeWindow()?.rootViewController?.view else {
+        guard let root = BloxStudioIosBridge.shared.activeWindow()?.rootViewController?.view else {
             if attempt < 40 {
                 BrowserPanel.shared.deferUpdate(frame) { apply(attempt + 1) }
             }
@@ -4091,7 +4091,7 @@ public func studbench_ios_update_browser(_ json: UnsafePointer<CChar>?) {
     DispatchQueue.main.async { apply(0) }
 }
 
-@_cdecl("studbench_ios_browser_status")
-public func studbench_ios_browser_status() -> UnsafeMutablePointer<CChar>? {
+@_cdecl("bloxstudio_ios_browser_status")
+public func bloxstudio_ios_browser_status() -> UnsafeMutablePointer<CChar>? {
     strdup(BrowserPanel.shared.status)
 }

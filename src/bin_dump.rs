@@ -1,18 +1,18 @@
 //! Development aid: prints a model file's instance tree with the
 //! properties that matter for characters (`cargo test dump_model_file --
-//! --ignored --nocapture` with STUDBENCH_DUMP=path).
+//! --ignored --nocapture` with BLOXSTUDIO_DUMP=path).
 
 #[cfg(test)]
 mod tests {
     #[test]
     #[ignore]
     fn dump_model_file() {
-        let Ok(path) = std::env::var("STUDBENCH_DUMP") else {
+        let Ok(path) = std::env::var("BLOXSTUDIO_DUMP") else {
             return;
         };
         let bytes = std::fs::read(&path).expect("read");
-        let doc = studbench_core::doc::Document::decode(&bytes).expect("decode");
-        let keys: Vec<String> = std::env::var("STUDBENCH_DUMP_PROPS")
+        let doc = bloxstudio_core::doc::Document::decode(&bytes).expect("decode");
+        let keys: Vec<String> = std::env::var("BLOXSTUDIO_DUMP_PROPS")
             .unwrap_or_else(|_| {
                 "MeshId,MeshContent,TextureID,Size,C0,C1,CFrame,Part0,Part1,Value,AnimationId,Scale,\
                  CageMeshId,ReferenceMeshId,Puffiness,Order,MeshType,BindOffset,AnimationContent"
@@ -36,7 +36,7 @@ mod tests {
                 .filter(|(k, _)| keys.iter().any(|w| w == k.as_str()))
                 .map(|(k, v)| {
                     let s = format!("{k}={v:?}");
-                    let limit = std::env::var("STUDBENCH_DUMP_CHARS")
+                    let limit = std::env::var("BLOXSTUDIO_DUMP_CHARS")
                         .ok()
                         .and_then(|v| v.parse().ok())
                         .unwrap_or(220);
@@ -61,16 +61,16 @@ mod tests {
 
 #[cfg(test)]
 mod mesh_dump {
-    /// Prints a mesh file's bounds (STUDBENCH_MESH=path; development aid).
+    /// Prints a mesh file's bounds (BLOXSTUDIO_MESH=path; development aid).
     #[test]
     #[ignore]
     fn dump_mesh_bounds() {
-        for p in std::env::var("STUDBENCH_MESH")
+        for p in std::env::var("BLOXSTUDIO_MESH")
             .unwrap_or_default()
             .split(',')
         {
             if let Ok(b) = std::fs::read(p) {
-                match studbench_core::mesh::parse(&b) {
+                match bloxstudio_core::mesh::parse(&b) {
                     Ok(m) => println!(
                         "{p}: min {:?} max {:?} verts {}",
                         m.min,
@@ -86,19 +86,19 @@ mod mesh_dump {
 
 #[cfg(test)]
 mod client_copy {
-    /// Builds a place's first client copy (STUDBENCH_PLACE=path) and reports
+    /// Builds a place's first client copy (BLOXSTUDIO_PLACE=path) and reports
     /// what the client sees at its root (development aid).
     #[test]
     #[ignore]
     fn client_copy_root() {
-        let Ok(path) = std::env::var("STUDBENCH_PLACE") else { return };
-        let doc = studbench_core::doc::Document::open(std::path::Path::new(&path)).expect("open");
+        let Ok(path) = std::env::var("BLOXSTUDIO_PLACE") else { return };
+        let doc = bloxstudio_core::doc::Document::open(std::path::Path::new(&path)).expect("open");
         let root = doc.dom.root_ref();
         let kids: Vec<String> = doc.dom.get_by_ref(root).unwrap().children().iter()
             .filter_map(|c| doc.dom.get_by_ref(*c)).map(|i| format!("{}:{}", i.class, i.name)).collect();
         println!("server root children ({}): {:?}", kids.len(), &kids[..kids.len().min(40)]);
         println!("server workspace {:?}", doc.workspace());
-        let (c, _) = studbench_engine::replicate::initial_client(&doc, "c".into());
+        let (c, _) = bloxstudio_engine::replicate::initial_client(&doc, "c".into());
         let ckids: Vec<String> = c.dom.get_by_ref(c.dom.root_ref()).unwrap().children().iter()
             .filter_map(|x| c.dom.get_by_ref(*x)).map(|i| format!("{}:{}", i.class, i.name)).collect();
         println!("client root children ({}): {:?}", ckids.len(), &ckids[..ckids.len().min(40)]);
@@ -111,13 +111,13 @@ mod light_dump {
     use rbx_dom_weak::types::Variant;
     use rbx_dom_weak::ustr;
 
-    /// Lists a place's lights and its Lighting style (STUDBENCH_PLACE=path;
+    /// Lists a place's lights and its Lighting style (BLOXSTUDIO_PLACE=path;
     /// development aid for the fidelity render diff).
     #[test]
     #[ignore]
     fn dump_lights() {
-        let Ok(path) = std::env::var("STUDBENCH_PLACE") else { return };
-        let doc = studbench_core::doc::Document::open(std::path::Path::new(&path)).expect("open");
+        let Ok(path) = std::env::var("BLOXSTUDIO_PLACE") else { return };
+        let doc = bloxstudio_core::doc::Document::open(std::path::Path::new(&path)).expect("open");
         let l = doc.find_child(doc.dom.root_ref(), "Lighting").unwrap();
         let li = doc.dom.get_by_ref(l).unwrap();
         for k in ["Technology", "LightingStyle", "PrioritizeLightingQuality"] {
@@ -152,20 +152,20 @@ mod light_dump {
 
 #[cfg(test)]
 mod project_diff {
-    /// Diffs a project folder's DataModel (STUDBENCH_PROJECT) against a place
-    /// file (STUDBENCH_PLACE): paths only in one, and class / Source
+    /// Diffs a project folder's DataModel (BLOXSTUDIO_PROJECT) against a place
+    /// file (BLOXSTUDIO_PLACE): paths only in one, and class / Source
     /// differences (development aid for the project reader).
     #[test]
     #[ignore]
     fn diff_project_place() {
-        let (Ok(proj), Ok(place)) = (std::env::var("STUDBENCH_PROJECT"), std::env::var("STUDBENCH_PLACE")) else {
+        let (Ok(proj), Ok(place)) = (std::env::var("BLOXSTUDIO_PROJECT"), std::env::var("BLOXSTUDIO_PLACE")) else {
             return;
         };
         let files = crate::project::project_files(std::path::Path::new(&proj));
         let (a, _) = crate::project_sync::open(&files[0]).expect("project");
-        let b = studbench_core::doc::Document::open(std::path::Path::new(&place)).expect("place");
+        let b = bloxstudio_core::doc::Document::open(std::path::Path::new(&place)).expect("place");
         use std::collections::BTreeMap;
-        let paths = |d: &studbench_core::doc::Document| {
+        let paths = |d: &bloxstudio_core::doc::Document| {
             let mut m: BTreeMap<String, (String, Option<String>)> = BTreeMap::new();
             for i in d.dom.descendants() {
                 let mut p = i.name.clone();
@@ -204,7 +204,7 @@ mod project_diff {
             println!("source {k} differs at {at} (lengths {} / {}):\n  project: {:?}\n  place:   {:?}", x.len(), y.len(), ctx(&x), ctx(&y));
         }
         // Every property, by path (first instance of a path wins).
-        let props = |d: &studbench_core::doc::Document| {
+        let props = |d: &bloxstudio_core::doc::Document| {
             let mut m: BTreeMap<String, BTreeMap<String, String>> = BTreeMap::new();
             for i in d.dom.descendants() {
                 let mut p = i.name.clone();
@@ -245,15 +245,15 @@ mod project_diff {
 
 #[cfg(test)]
 mod attr_dump {
-    /// Prints the raw attribute variants of instances named STUDBENCH_NAME in
-    /// STUDBENCH_PLACE (development aid: which attribute types survive loading).
+    /// Prints the raw attribute variants of instances named BLOXSTUDIO_NAME in
+    /// BLOXSTUDIO_PLACE (development aid: which attribute types survive loading).
     #[test]
     #[ignore]
     fn dump_attributes() {
-        let (Ok(path), Ok(name)) = (std::env::var("STUDBENCH_PLACE"), std::env::var("STUDBENCH_NAME")) else {
+        let (Ok(path), Ok(name)) = (std::env::var("BLOXSTUDIO_PLACE"), std::env::var("BLOXSTUDIO_NAME")) else {
             return;
         };
-        let doc = studbench_core::doc::Document::open(std::path::Path::new(&path)).expect("open");
+        let doc = bloxstudio_core::doc::Document::open(std::path::Path::new(&path)).expect("open");
         for i in doc.dom.descendants() {
             if i.name != name {
                 continue;

@@ -64,7 +64,7 @@ pub fn paint_text_selection(
         };
 
         let rect = Rect::from_min_max(pos2(left, 0.0), pos2(right, row.size.y));
-        // studbench: chars -> glyph indices (extra glyphs are not chars)
+        // bloxstudio: chars -> glyph indices (extra glyphs are not chars)
         let first_glyph_index = if ri == min.row { row.glyph_index(min.column.0) } else { 0 };
         let last_glyph_index = if ri == max.row {
             row.glyph_index(max.column.0)

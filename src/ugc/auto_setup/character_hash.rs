@@ -1,8 +1,8 @@
 //! Run the installed Studio character serializer on an isolated snapshot.
 //! Only the utility module is required. No plug-in entry scripts are started.
 use super::{named, Document, Ref, WeakDom};
-use studbench_core::core_scripts;
-use studbench_engine::runtime::{inst_value, security, RunMode, Runtime, World};
+use bloxstudio_core::core_scripts;
+use bloxstudio_engine::runtime::{inst_value, security, RunMode, Runtime, World};
 
 pub(super) fn compute(dom: &WeakDom, root: Ref) -> Result<String, String> {
     let path = core_scripts::builtin_plugins_dir()

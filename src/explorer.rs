@@ -9,15 +9,15 @@ mod query;
 mod search;
 
 use std::collections::HashSet;
-use studbench_core::time::Instant;
+use bloxstudio_core::time::Instant;
 
 use egui::{Color32, Pos2, Rect, RichText, Sense, Stroke, Vec2};
 use rbx_dom_weak::types::Ref;
 
 use crate::app::Editor;
-use studbench_core::doc::{DocKind, Document};
+use bloxstudio_core::doc::{DocKind, Document};
 use crate::icons;
-use studbench_engine::theme;
+use bloxstudio_engine::theme;
 
 /// Studio's ExplorerNodeRow.ClassIconTint preserves hue but supplies the
 /// theme's saturation and value. Remapping the byte range directly gives
@@ -27,8 +27,8 @@ fn folder_icon_tint(inst: &rbx_dom_weak::Instance, dark: bool) -> Option<Color32
     if inst.class.as_str() != "Folder" {
         return None;
     }
-    let rgb = match inst.properties.get(&studbench_core::doc::key("IconTint"))? {
-        rbx_types::Variant::Color3(c) => studbench_core::doc::folder_icon_rgb(*c),
+    let rgb = match inst.properties.get(&bloxstudio_core::doc::key("IconTint"))? {
+        rbx_types::Variant::Color3(c) => bloxstudio_core::doc::folder_icon_rgb(*c),
         rbx_types::Variant::Color3uint8(c) => [c.r, c.g, c.b],
         _ => return None,
     };
@@ -47,7 +47,7 @@ fn folder_icon_tint(inst: &rbx_dom_weak::Instance, dark: bool) -> Option<Color32
 /// Extracts an instance's custom `ExplorerIconContent` URI when set (used by
 /// Studio's Next-Gen Explorer for custom Folder/Model icons like `rbxassetid://…`).
 fn explorer_icon_content(inst: &rbx_dom_weak::Instance) -> Option<String> {
-    let val = inst.properties.get(&studbench_core::doc::key("ExplorerIconContent"))?;
+    let val = inst.properties.get(&bloxstudio_core::doc::key("ExplorerIconContent"))?;
     let uri = match val {
         rbx_types::Variant::Content(c) => match c.value() {
             rbx_types::ContentType::Uri(u) => u.as_str(),
@@ -68,9 +68,9 @@ const INDENT: f32 = 14.0;
 
 #[inline]
 fn explorer_row_h() -> f32 {
-    if studbench_core::studbench_settings::mobile_ui() {
+    if bloxstudio_core::bloxstudio_settings::mobile_ui() {
         MOBILE_ROW_H
-    } else if studbench_core::studbench_settings::touch_device() {
+    } else if bloxstudio_core::bloxstudio_settings::touch_device() {
         TOUCH_DESKTOP_ROW_H
     } else {
         ROW_H
@@ -296,7 +296,7 @@ impl ExplorerState {
         let Some(name) = doc
             .dom
             .get_by_ref(r)
-            .filter(|i| !studbench_core::doc::is_singleton(&i.class))
+            .filter(|i| !bloxstudio_core::doc::is_singleton(&i.class))
             .map(|i| i.name.clone())
         else {
             return false;
@@ -304,7 +304,7 @@ impl ExplorerState {
         self.expand_ancestors(doc, r);
         self.renaming = Some((r, name));
         self.rename_select_all = true;
-        self.rename_grace = if studbench_core::studbench_settings::mobile_ui() { 8 } else { 2 };
+        self.rename_grace = if bloxstudio_core::bloxstudio_settings::mobile_ui() { 8 } else { 2 };
         self.scroll_to = Some(r);
         true
     }
@@ -475,7 +475,7 @@ impl Editor {
     }
 
     fn explorer_ui_inner(&mut self, ui: &mut egui::Ui) {
-        let _p = studbench_core::bench::scope("explorer_build");
+        let _p = bloxstudio_core::bench::scope("explorer_build");
         // The keyboard belongs to the Explorer after a click in it.
         let panel = ui.max_rect();
         if let Some(p) = ui.input(|i| if i.pointer.any_pressed() { i.pointer.press_origin() } else { None }) {
@@ -486,7 +486,7 @@ impl Editor {
             .game
             .play
             .as_ref()
-            .filter(|p| p.mode == studbench_engine::runtime::RunMode::Play)
+            .filter(|p| p.mode == bloxstudio_engine::runtime::RunMode::Play)
             .map(|p| {
                 (
                     p.showing,
@@ -499,7 +499,7 @@ impl Editor {
                 )
             })
         {
-            use studbench_engine::runtime::Side;
+            use bloxstudio_engine::runtime::Side;
             if multi_window || multi_client || client_count > 1 {
                 let selected_label = if multi_window {
                     match inspected_client.filter(|&i| i < client_count) {
@@ -597,10 +597,10 @@ impl Editor {
                 }
             }
         }
-        let mobile = studbench_core::studbench_settings::mobile_ui();
+        let mobile = bloxstudio_core::bloxstudio_settings::mobile_ui();
         let touch_multi = !mobile
             && (cfg!(any(target_os = "ios", target_os = "android"))
-                || studbench_core::studbench_settings::touch_device());
+                || bloxstudio_core::bloxstudio_settings::touch_device());
         if mobile && self.explorer.renaming.is_some() {
             // Pin the rename box at the top of Explorer on mobile so shrinking
             // the drawer above Android's soft keyboard never scrolls or unmounts
@@ -640,10 +640,10 @@ impl Editor {
                 );
                 let (ok_r, ok_resp) = ui.allocate_exact_size(Vec2::splat(24.0), Sense::click());
                 ui.painter().rect_filled(ok_r, 5.0, theme::accent());
-                studbench_engine::ti::paint(ui.painter(), ok_r.shrink(4.0), "check", theme::text_on(theme::accent()));
+                bloxstudio_engine::ti::paint(ui.painter(), ok_r.shrink(4.0), "check", theme::text_on(theme::accent()));
                 let (no_r, no_resp) = ui.allocate_exact_size(Vec2::splat(24.0), Sense::click());
                 ui.painter().rect_filled(no_r, 5.0, theme::panel_alt());
-                studbench_engine::ti::paint(ui.painter(), no_r.shrink(4.0), "x", theme::text());
+                bloxstudio_engine::ti::paint(ui.painter(), no_r.shrink(4.0), "x", theme::text());
 
                 bar_rect = edit.rect.union(ok_r).union(no_r);
                 let grace = self.explorer.rename_grace > 0;
@@ -722,7 +722,7 @@ impl Editor {
                     let x = ui.interact(x_rect, egui::Id::new("explorer_search_clear"), Sense::click());
                     let x = x.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text("Clear search");
                     let col = if x.hovered() { theme::text() } else { theme::text_dim() };
-                    studbench_engine::ti::paint(ui.painter(), x_rect, "x", col);
+                    bloxstudio_engine::ti::paint(ui.painter(), x_rect, "x", col);
                     self.ui_rects.insert("explorer.search_clear", x_rect);
                     if x.clicked() {
                         self.explorer.filter.clear();
@@ -742,7 +742,7 @@ impl Editor {
                         ui.painter().rect_filled(mr, 4.0, bg);
                     }
                     let ic = if active { theme::text_on(theme::accent()) } else { theme::text() };
-                    studbench_engine::ti::paint(ui.painter(), mr.shrink(3.0), "list-check", ic);
+                    bloxstudio_engine::ti::paint(ui.painter(), mr.shrink(3.0), "list-check", ic);
                     let tip = if active {
                         "Multi-Select (On — tap rows or viewport parts to toggle)"
                     } else {
@@ -759,7 +759,7 @@ impl Editor {
             });
         }
         // Clearing the search keeps what was picked in it in view.
-        if studbench_core::studbench_settings::explorer_expand_selection()
+        if bloxstudio_core::bloxstudio_settings::explorer_expand_selection()
             && self.explorer.filter.trim().is_empty() && !self.explorer.last_filter.trim().is_empty() {
             let sel = self.game.doc.selection.clone();
             for &s in &sel {
@@ -792,7 +792,7 @@ impl Editor {
         let rows = match &self.explorer.rows_cache {
             Some((k, rows)) if *k == key => rows.clone(),
             _ => {
-                let _p = studbench_core::bench::scope("explorer_rebuild");
+                let _p = bloxstudio_core::bench::scope("explorer_rebuild");
                 let (rows, forced, matches) = flatten(&self.game.doc, &self.explorer);
                 self.explorer.matches = matches;
                 let rows = std::rc::Rc::new(rows);
@@ -853,7 +853,7 @@ impl Editor {
                     && o.x <= left_third_x
                     && ui.ctx().layer_id_at(o) == Some(ui.layer_id())
             });
-        let touch_dev = mobile || studbench_core::studbench_settings::touch_device();
+        let touch_dev = mobile || bloxstudio_core::bloxstudio_settings::touch_device();
         let pointer_on_grip = touch_dev
             && ptr_down
             && ptr_origin.is_some_and(|o| {
@@ -923,8 +923,8 @@ impl Editor {
         });
         if dragging {
             ui.ctx().request_repaint();
-            if studbench_core::studbench_settings::mobile_ui()
-                || studbench_core::studbench_settings::touch_device()
+            if bloxstudio_core::bloxstudio_settings::mobile_ui()
+                || bloxstudio_core::bloxstudio_settings::touch_device()
             {
                 if let (Some(payload), Some(pos)) = (
                     egui::DragAndDrop::payload::<DragRefs>(ui.ctx()),
@@ -1170,16 +1170,16 @@ impl Editor {
         let selected = self.selection_contains(r);
         let expanded = self.explorer.expanded.contains(&r) || self.explorer.forced_open.contains(&r);
 
-        let mobile = studbench_core::studbench_settings::mobile_ui();
+        let mobile = bloxstudio_core::bloxstudio_settings::mobile_ui();
         let touch_multi = !mobile
             && (cfg!(any(target_os = "ios", target_os = "android"))
-                || studbench_core::studbench_settings::touch_device());
+                || bloxstudio_core::bloxstudio_settings::touch_device());
         // On touch devices (without a physical mouse), never trigger immediate
         // swipe-to-drag on Explorer rows so finger swipes scroll cleanly; users
         // hold a row to drag (or use the drag grip).
-        let touch_no_swipe_drag = (mobile || studbench_core::studbench_settings::touch_device())
+        let touch_no_swipe_drag = (mobile || bloxstudio_core::bloxstudio_settings::touch_device())
             && !crate::virtual_mouse::is_physical_mouse_active();
-        let movable_row = depth > 0 && !studbench_core::doc::is_singleton(&class);
+        let movable_row = depth > 0 && !bloxstudio_core::doc::is_singleton(&class);
         let row_sense = if touch_no_swipe_drag || !movable_row {
             Sense::click()
         } else {
@@ -1232,7 +1232,7 @@ impl Editor {
                 let _ = resp.clone().on_hover_text(format!("Selected by {peer_name}"));
             }
         }
-        let touch_row = mobile || studbench_core::studbench_settings::touch_device();
+        let touch_row = mobile || bloxstudio_core::bloxstudio_settings::touch_device();
         let renaming = self.explorer.renaming.as_ref().is_some_and(|(rr, _)| *rr == r);
         // Script uncommitted draft indicator dot in Explorer.
         if matches!(class.as_str(), "Script" | "LocalScript" | "ModuleScript")
@@ -1282,7 +1282,7 @@ impl Editor {
         if has_children {
             let glyph = if expanded { "caret-down-filled" } else { "caret-right-filled" };
             let tri_col = if selected { sel_dim_fg } else { theme::text_dim() };
-            studbench_engine::ti::paint(&painter, tri_rect, glyph, tri_col);
+            bloxstudio_engine::ti::paint(&painter, tri_rect, glyph, tri_col);
         }
         let is_starter_gui = class == "StarterGui";
         let sg_ref = self.game.doc.find_child(self.game.doc.dom.root_ref(), "StarterGui");
@@ -1319,7 +1319,7 @@ impl Editor {
             } else {
                 theme::text_dim()
             };
-            studbench_engine::ti::paint(&painter, er, glyph, col);
+            bloxstudio_engine::ti::paint(&painter, er, glyph, col);
             e.on_hover_text("Toggle UI Visibility (ShowDevelopmentGui)")
         });
         // The "+" just right of the name while the row is hovered (Studio's quick insert),
@@ -1345,7 +1345,7 @@ impl Editor {
             let label_min_end = text_pos.x + min_label_w + 6.0;
             let avail_w = (right_edge - label_min_end).max(0.0);
             let mut plan = plan_touch_row_actions(avail_w, depth, btn_sz, btn_step, grip_sz.x, grip_gap);
-            if studbench_core::doc::is_singleton(&class) {
+            if bloxstudio_core::doc::is_singleton(&class) {
                 plan.rename = false;
                 plan.drag = false;
                 plan.delete = false;
@@ -1372,7 +1372,7 @@ impl Editor {
                 actions_left_x = mr.min.x - 6.0;
                 let more = ui.interact(mr, egui::Id::new(("explorer_mob_more", r)), Sense::click());
                 painter.rect_filled(mr, 5.0, action_chip_bg);
-                studbench_engine::ti::paint(&painter, mr.shrink(icon_inset), "dots-vertical", sel_fg);
+                bloxstudio_engine::ti::paint(&painter, mr.shrink(icon_inset), "dots-vertical", sel_fg);
                 mob_more = Some(more);
             }
             if plan.delete {
@@ -1389,7 +1389,7 @@ impl Editor {
                     (Color32::from_rgba_unmultiplied(239, 68, 68, 42), Color32::from_rgb(248, 130, 130))
                 };
                 painter.rect_filled(dr, 5.0, del_bg);
-                studbench_engine::ti::paint(&painter, dr.shrink(icon_inset), "trash", del_fg);
+                bloxstudio_engine::ti::paint(&painter, dr.shrink(icon_inset), "trash", del_fg);
                 mob_delete = Some(d);
             }
             if plan.rename {
@@ -1401,7 +1401,7 @@ impl Editor {
                 actions_left_x = rr.min.x - 6.0;
                 let ren = ui.interact(rr, egui::Id::new(("explorer_mob_rename", r)), Sense::click());
                 painter.rect_filled(rr, 5.0, action_chip_bg);
-                studbench_engine::ti::paint(&painter, rr.shrink(icon_inset), "pencil", sel_fg);
+                bloxstudio_engine::ti::paint(&painter, rr.shrink(icon_inset), "pencil", sel_fg);
                 mob_rename = Some(ren);
             }
             let plus_resp = if plan.plus {
@@ -1413,7 +1413,7 @@ impl Editor {
                 actions_left_x = pr.min.x - 6.0;
                 let p = ui.interact(pr, egui::Id::new(("explorer_plus", r)), Sense::click());
                 painter.rect_filled(pr, 5.0, action_chip_bg);
-                studbench_engine::ti::paint(&painter, pr.shrink(icon_inset), "plus", sel_fg);
+                bloxstudio_engine::ti::paint(&painter, pr.shrink(icon_inset), "plus", sel_fg);
                 self.explorer.plus_rect = Some((r, pr));
                 Some(p)
             } else {
@@ -1434,7 +1434,7 @@ impl Editor {
                     (selection_chip_bg(sel_bg, if sel_is_light { 32 } else { 42 }), sel_fg)
                 };
                 painter.rect_filled(gr, 6.0, fill);
-                studbench_engine::ti::paint(&painter, gr.shrink(if mobile { 5.0 } else { 3.5 }), "grip-vertical", grip_fg);
+                bloxstudio_engine::ti::paint(&painter, gr.shrink(if mobile { 5.0 } else { 3.5 }), "grip-vertical", grip_fg);
                 self.explorer.grip_rects.push((r, gr));
                 mob_drag = Some(g);
             }
@@ -1456,7 +1456,7 @@ impl Editor {
                 } else {
                     theme::text()
                 };
-                studbench_engine::ti::paint(&painter, plus_rect, "plus", plus_col);
+                bloxstudio_engine::ti::paint(&painter, plus_rect, "plus", plus_col);
                 self.explorer.plus_rect = Some((r, plus_rect));
                 actions_left_x = actions_left_x.min(plus_rect.min.x - 4.0);
             }
@@ -1580,7 +1580,7 @@ impl Editor {
         // - Hold ~0.42s on a movable row arms hold-to-drag (move finger to
         //   reparent, or release without moving to open its context menu).
         // - Hold ~0.42s on a Service opens its context menu immediately.
-        let touch = mobile || studbench_core::studbench_settings::touch_device();
+        let touch = mobile || bloxstudio_core::bloxstudio_settings::touch_device();
         let inline_btn_down = eye.as_ref().is_some_and(|b| b.is_pointer_button_down_on())
             || plus.as_ref().is_some_and(|b| b.is_pointer_button_down_on())
             || mob_more.as_ref().is_some_and(|b| b.is_pointer_button_down_on())
@@ -1731,7 +1731,7 @@ impl Editor {
         }
         // A Toolbox card dropped on this row: inserted into it.
         if resp.dnd_hover_payload::<crate::toolbox::ui::ToolboxDrag>().is_some() {
-            painter.rect_stroke(rect, 0.0, egui::Stroke::new(1.0, studbench_engine::theme::select()), egui::StrokeKind::Inside);
+            painter.rect_stroke(rect, 0.0, egui::Stroke::new(1.0, bloxstudio_engine::theme::select()), egui::StrokeKind::Inside);
         }
         // (egui's dnd_release_payload takes whatever payload there is, of
         // any type: ask only for the kind being carried, or an Explorer drag
@@ -1808,7 +1808,7 @@ impl Editor {
                 actions.push(RowAction::Action("delete"));
                 ui.close();
             }
-            if item(ui, "Rename", !studbench_core::doc::is_singleton(&class)) {
+            if item(ui, "Rename", !bloxstudio_core::doc::is_singleton(&class)) {
                 actions.push(RowAction::StartRename(r));
                 ui.close();
             }
@@ -1834,13 +1834,13 @@ impl Editor {
             let edit_ok = !self.game.is_playing();
             let can_union = edit_ok
                 && csg_sel.len() >= 2
-                && csg_sel.iter().all(|&x| studbench_engine::runtime::domains::geometry::ops::is_csg_part(&self.game.doc, x));
+                && csg_sel.iter().all(|&x| bloxstudio_engine::runtime::domains::geometry::ops::is_csg_part(&self.game.doc, x));
             let can_negate = edit_ok
                 && !csg_sel.is_empty()
-                && csg_sel.iter().all(|&x| studbench_engine::runtime::domains::geometry::ops::is_csg_part(&self.game.doc, x));
+                && csg_sel.iter().all(|&x| bloxstudio_engine::runtime::domains::geometry::ops::is_csg_part(&self.game.doc, x));
             let can_separate = edit_ok
                 && !csg_sel.is_empty()
-                && csg_sel.iter().all(|&x| studbench_engine::runtime::domains::geometry::ops::is_part_operation(&self.game.doc, x));
+                && csg_sel.iter().all(|&x| bloxstudio_engine::runtime::domains::geometry::ops::is_part_operation(&self.game.doc, x));
             let any_csg = can_union || can_negate || can_separate;
             ui.add_enabled_ui(any_csg, |ui| {
                 ui.menu_button("Solid Modeling", |ui| {
@@ -1926,7 +1926,7 @@ impl Editor {
                     actions.push(RowAction::ExportBundle);
                     ui.close();
                 }
-                for asset in studbench_core::asset_import::exportable_assets_of(&self.game.doc, r) {
+                for asset in bloxstudio_core::asset_import::exportable_assets_of(&self.game.doc, r) {
                     if item(ui, asset.menu_label, true) {
                         actions.push(RowAction::ExportAssetFile(asset));
                         ui.close();
@@ -2099,13 +2099,13 @@ impl Editor {
                 }
             }
             RowAction::Insert(class, parent) => {
-                if studbench_core::studbench_settings::explorer_expand_selection() {
+                if bloxstudio_core::bloxstudio_settings::explorer_expand_selection() {
                     self.explorer.expanded.insert(parent);
                 }
                 self.insert_class(class, parent);
             }
             RowAction::InsertDialog(parent, at) => {
-                if studbench_core::studbench_settings::explorer_expand_selection() {
+                if bloxstudio_core::bloxstudio_settings::explorer_expand_selection() {
                     self.explorer.expanded.insert(parent);
                 }
                 self.open_insert_popup(parent, at);
@@ -2238,7 +2238,7 @@ enum RowAction {
     ExportObj,
     ExportGltf,
     ExportBundle,
-    ExportAssetFile(studbench_core::asset_import::ExportableAsset),
+    ExportAssetFile(bloxstudio_core::asset_import::ExportableAsset),
     PublishAsPlugin,
     Action(&'static str),
     SelectChildren(Ref),
@@ -2262,7 +2262,7 @@ mod tests {
         let red = doc.insert(ws, InstanceBuilder::new("Folder"));
         let blue = doc.insert(ws, InstanceBuilder::new("Folder"));
         let tint = |d: &Document, r, dark| folder_icon_tint(d.dom.get_by_ref(r).unwrap(), dark);
-        let key = studbench_core::doc::key("IconTint");
+        let key = bloxstudio_core::doc::key("IconTint");
         assert_eq!(tint(&doc, red, true), None);
         let old_icons = doc.icon_revision;
         doc.set_props("Tint", vec![
@@ -2278,7 +2278,7 @@ mod tests {
         assert_eq!(tint(&doc, blue, false), Some(Color32::from_rgb(84, 84, 231)));
 
         let ctx = egui::Context::default();
-        ctx.set_fonts(studbench_fonts::bundled_fonts());
+        ctx.set_fonts(bloxstudio_fonts::bundled_fonts());
         let mut output = ctx.run_ui(Default::default(), |ui| {
             for (r, x) in [(red, 20.0), (blue, 50.0)] {
                 let rect = Rect::from_min_size(egui::pos2(x, 20.0), Vec2::splat(16.0));
@@ -2345,7 +2345,7 @@ mod tests {
         assert!(flatten(&doc, &st).0.iter().any(|row| row.0 == blur));
         st.filter = "UIBlur".into();
         assert!(flatten(&doc, &st).2.contains(&blur));
-        assert!(studbench_core::beta::check_publish(&doc).is_err());
+        assert!(bloxstudio_core::beta::check_publish(&doc).is_err());
     }
 
     #[test]
@@ -2506,12 +2506,12 @@ mod tests {
         use egui::{Event, PointerButton, TouchPhase};
         for mobile in [false, true] {
             let _ui_mode =
-                studbench_core::studbench_settings::override_ui_mode_for_thread(Some(mobile), Some(true));
+                bloxstudio_core::bloxstudio_settings::override_ui_mode_for_thread(Some(mobile), Some(true));
             let ctx = egui::Context::default();
             let mut harness = crate::app::Harness::test_empty();
             harness.no_plugins = true;
             harness.no_addons = true;
-            let mut app = crate::app::StudbenchApp::new_in(&ctx, None, None, None, harness, false);
+            let mut app = crate::app::BloxStudioApp::new_in(&ctx, None, None, None, harness, false);
             let ed = &mut app.ed;
             ed.game.doc = Document::new_place();
             ed.explorer.multi_select = true;
@@ -2566,14 +2566,14 @@ mod tests {
     #[test]
     fn touch_desktop_rows_match_show_rows_stride_without_bottom_gap() {
         let _ui_mode =
-            studbench_core::studbench_settings::override_ui_mode_for_thread(Some(false), Some(true));
+            bloxstudio_core::bloxstudio_settings::override_ui_mode_for_thread(Some(false), Some(true));
         assert_eq!(explorer_row_h(), TOUCH_DESKTOP_ROW_H);
 
         let ctx = egui::Context::default();
         let mut harness = crate::app::Harness::test_empty();
         harness.no_plugins = true;
         harness.no_addons = true;
-        let mut app = crate::app::StudbenchApp::new_in(&ctx, None, None, None, harness, false);
+        let mut app = crate::app::BloxStudioApp::new_in(&ctx, None, None, None, harness, false);
         let ed = &mut app.ed;
         ed.game.doc = Document::new_place();
         let sg = ed
@@ -2629,14 +2629,14 @@ mod tests {
     #[test]
     fn context_menu_items_show_hover_and_align_with_submenus() {
         let _ui_mode =
-            studbench_core::studbench_settings::override_ui_mode_for_thread(Some(false), Some(false));
+            bloxstudio_core::bloxstudio_settings::override_ui_mode_for_thread(Some(false), Some(false));
 
         let ctx = egui::Context::default();
         theme::apply(&ctx);
         let mut harness = crate::app::Harness::test_empty();
         harness.no_plugins = true;
         harness.no_addons = true;
-        let mut app = crate::app::StudbenchApp::new_in(&ctx, None, None, None, harness, false);
+        let mut app = crate::app::BloxStudioApp::new_in(&ctx, None, None, None, harness, false);
         let ed = &mut app.ed;
         ed.game.doc = Document::new_place();
 
@@ -2768,7 +2768,7 @@ mod tests {
     #[test]
     fn show_hidden_objects_refreshes_explorer_cache_and_lists_services() {
         let _ui_mode =
-            studbench_core::studbench_settings::override_ui_mode_for_thread(Some(false), Some(false));
+            bloxstudio_core::bloxstudio_settings::override_ui_mode_for_thread(Some(false), Some(false));
         let _prefs_off = crate::service_visibility::override_prefs_for_thread(Some(
             crate::service_visibility::Prefs::default(),
         ));
@@ -2778,7 +2778,7 @@ mod tests {
         let mut harness = crate::app::Harness::test_empty();
         harness.no_plugins = true;
         harness.no_addons = true;
-        let mut app = crate::app::StudbenchApp::new_in(&ctx, None, None, None, harness, false);
+        let mut app = crate::app::BloxStudioApp::new_in(&ctx, None, None, None, harness, false);
         let ed = &mut app.ed;
         ed.game.doc = Document::new_place();
 
@@ -2845,7 +2845,7 @@ mod tests {
         let ctx = egui::Context::default();
         let mut harness = crate::app::Harness::test_empty();
         harness.no_addons = true;
-        let mut app = crate::app::StudbenchApp::new_in(&ctx, None, None, None, harness, false);
+        let mut app = crate::app::BloxStudioApp::new_in(&ctx, None, None, None, harness, false);
         let ed = &mut app.ed;
         ed.game.doc = Document::new_place();
         let root = ed.game.doc.dom.root_ref();
@@ -2859,7 +2859,7 @@ mod tests {
             rbx_dom_weak::InstanceBuilder::new("Folder").with_name("DropHere"),
         );
         ed.explorer.expanded.insert(ws);
-        let _pc_on_touch = studbench_core::studbench_settings::override_ui_mode_for_thread(Some(false), Some(true));
+        let _pc_on_touch = bloxstudio_core::bloxstudio_settings::override_ui_mode_for_thread(Some(false), Some(true));
 
         let screen = Rect::from_min_size(Pos2::ZERO, Vec2::new(260.0, 500.0));
         let run = |ed: &mut Editor, time: f64, events: Vec<egui::Event>| {

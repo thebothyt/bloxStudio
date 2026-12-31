@@ -1,7 +1,7 @@
 //! Group icons (thumbnails `v1/groups/icons`, 150x150 PNG) for the Start
 //! Page, the publish destination menu and Open from Roblox, as Studio's
 //! Start Page shows them: one process-wide set. Kept on disk
-//! (`<cache>/studbench/group-icons/<id>.png`, asked again after a week, the
+//! (`<cache>/bloxstudio/group-icons/<id>.png`, asked again after a week, the
 //! old one shown meanwhile) so later launches draw them at once. Disk reads,
 //! the batched thumbnail asks and decoding run on a worker thread; `get`
 //! only uploads what has arrived.
@@ -9,10 +9,10 @@
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex};
-use studbench_core::time::{Duration, SystemTime};
+use bloxstudio_core::time::{Duration, SystemTime};
 
 use egui::{CornerRadius, Rect};
-use studbench_engine::theme;
+use bloxstudio_engine::theme;
 
 /// Pixels kept per icon: rows are ~28 px, twice that on HiDPI.
 const DECODE: u32 = 64;
@@ -31,7 +31,7 @@ struct State {
 static STATE: LazyLock<Mutex<State>> = LazyLock::new(Default::default);
 
 fn dir() -> PathBuf {
-    studbench_core::paths::cache().join("studbench").join("group-icons")
+    bloxstudio_core::paths::cache().join("bloxstudio").join("group-icons")
 }
 
 /// Starts loading these groups' icons (each once per run); `thumbnails`
@@ -52,7 +52,7 @@ pub fn request(ctx: &egui::Context, thumbnails: &str, ids: impl IntoIterator<Ite
         for chunk in ids.chunks(BATCH) {
             let list: Vec<String> = chunk.iter().map(|i| i.to_string()).collect();
             let url = format!("{host}/v1/groups/icons?groupIds={}&size=150x150&format=Png&isCircular=false", list.join(","));
-            if let Ok(r) = studbench_account::web::web_http::rbx_fetch("GET", &url, None, None, None, None).await {
+            if let Ok(r) = bloxstudio_account::web::web_http::rbx_fetch("GET", &url, None, None, None, None).await {
                 if r.status == 200 {
                     if let Ok(v) = serde_json::from_slice::<serde_json::Value>(&r.bytes) {
                         todo.extend(completed(&v));
@@ -61,7 +61,7 @@ pub fn request(ctx: &egui::Context, thumbnails: &str, ids: impl IntoIterator<Ite
             }
         }
         for (id, url) in todo {
-            if let Ok(r) = studbench_account::web::web_http::rbx_fetch("GET", &url, None, None, None, None).await {
+            if let Ok(r) = bloxstudio_account::web::web_http::rbx_fetch("GET", &url, None, None, None, None).await {
                 if r.status == 200 {
                     if let Ok(img) = image::load_from_memory(&r.bytes) {
                         let img = img.thumbnail(DECODE, DECODE).to_rgba8();

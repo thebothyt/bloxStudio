@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Copy studbench's downloaded assets into an offline Studio's store.
+"""Copy bloxstudio's downloaded assets into an offline Studio's store.
 
   python3 -I tools/fill_asset_store.py [--dry-run]
 
 The reference Studio (tools/fidelity) runs offline: it can only show assets
-in ~/.local/share/studbench/assets (<id>.<ext>, the type sniffed from the bytes
-by offline-studio/assets.py). studbench's signed-in downloads sit in
-~/.cache/studbench/assets/<id>_vlatest.bin. Copying them over lets Studio draw
+in ~/.local/share/bloxstudio/assets (<id>.<ext>, the type sniffed from the bytes
+by offline-studio/assets.py). bloxstudio's signed-in downloads sit in
+~/.cache/bloxstudio/assets/<id>_vlatest.bin. Copying them over lets Studio draw
 the same meshes and textures, so place comparisons (Place B's) compare like
 with like. Ids already in the store are left alone; nothing is uploaded.
 """
@@ -14,8 +14,8 @@ import os
 import shutil
 import sys
 
-CACHE = os.path.expanduser(os.environ.get("STUDBENCH_CACHE_DIR", "~/.cache/studbench")) + "/assets"
-STORE = os.path.join(os.path.expanduser(os.environ.get("STUDBENCH_DATA", "~/.local/share/studbench")), "assets")
+CACHE = os.path.expanduser(os.environ.get("BLOXSTUDIO_CACHE_DIR", "~/.cache/bloxstudio")) + "/assets"
+STORE = os.path.join(os.path.expanduser(os.environ.get("BLOXSTUDIO_DATA", "~/.local/share/bloxstudio")), "assets")
 
 
 def ext_of(head):

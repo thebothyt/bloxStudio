@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Static guard against common wasm32 runtime panics in shared Studbench crates.
+"""Static guard against common wasm32 runtime panics in shared BloxStudio crates.
 
 `std::time::Instant::now()` and `std::thread::spawn` compile cleanly for
 `wasm32-unknown-unknown` in Rust's standard library, then panic unconditionally
-at runtime in the browser. Shared crates should use `studbench_core::time::Instant`
-and `studbench_core::task::spawn_named` (or guard native-only code with
+at runtime in the browser. Shared crates should use `bloxstudio_core::time::Instant`
+and `bloxstudio_core::task::spawn_named` (or guard native-only code with
 `#[cfg(not(target_arch = "wasm32"))]`).
 
-This script checks crates compiled into `studbench-web` for obvious unguarded
+This script checks crates compiled into `bloxstudio-web` for obvious unguarded
 `std::time::Instant` imports/calls and reports any findings.
 """
 
@@ -24,26 +24,26 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 # declaration or top of file) are skipped.
 WASM_DIRS = [
     "src",
-    "crates/studbench-web/src",
-    "crates/studbench-core/src",
-    "crates/studbench-fonts/src",
-    "crates/studbench-render/src",
-    "crates/studbench-engine/src",
-    "crates/studbench-physics/src",
-    "crates/studbench-player/src",
-    "crates/studbench-profiler-ui/src",
+    "crates/bloxstudio-web/src",
+    "crates/bloxstudio-core/src",
+    "crates/bloxstudio-fonts/src",
+    "crates/bloxstudio-render/src",
+    "crates/bloxstudio-engine/src",
+    "crates/bloxstudio-physics/src",
+    "crates/bloxstudio-player/src",
+    "crates/bloxstudio-profiler-ui/src",
 ]
 
 # Files or directory prefixes known to be native-only (only included under
 # `#[cfg(not(target_arch = "wasm32"))]`) or intentional wasm32 wrapper definitions.
 ALLOWED_FILES = {
-    "crates/studbench-core/src/time.rs",
-    "crates/studbench-core/src/task.rs",
-    "crates/studbench-core/src/bench.rs",
-    "crates/studbench-core/src/studio_content.rs",
-    "crates/studbench-core/src/file_sync.rs",
-    "crates/studbench-render/src/render_thread.rs",
-    "crates/studbench-player/src/app.rs",
+    "crates/bloxstudio-core/src/time.rs",
+    "crates/bloxstudio-core/src/task.rs",
+    "crates/bloxstudio-core/src/bench.rs",
+    "crates/bloxstudio-core/src/studio_content.rs",
+    "crates/bloxstudio-core/src/file_sync.rs",
+    "crates/bloxstudio-render/src/render_thread.rs",
+    "crates/bloxstudio-player/src/app.rs",
     "src/update.rs",
     "src/macos.rs",
     "src/cloud_ui.rs",
@@ -69,11 +69,11 @@ ALLOWED_FILES = {
     "src/toolbox/insert.rs",
     "src/plugin_store/watcher.rs",
     "src/plugin_host/tests_webstream.rs",
-    "crates/studbench-core/src/android_adpf.rs",
-    "crates/studbench-core/src/android_telemetry.rs",
-    "crates/studbench-core/src/core_scripts.rs",
-    "crates/studbench-engine/src/domains/services_stream.rs",
-    "crates/studbench-player/src/offscreen.rs",
+    "crates/bloxstudio-core/src/android_adpf.rs",
+    "crates/bloxstudio-core/src/android_telemetry.rs",
+    "crates/bloxstudio-core/src/core_scripts.rs",
+    "crates/bloxstudio-engine/src/domains/services_stream.rs",
+    "crates/bloxstudio-player/src/offscreen.rs",
 }
 
 ALLOWED_PREFIXES = (
@@ -136,7 +136,7 @@ def main() -> int:
 
     if hits:
         print(
-            "Found unguarded std::time::Instant/SystemTime in wasm32-compiled crates (use studbench_core::time):",
+            "Found unguarded std::time::Instant/SystemTime in wasm32-compiled crates (use bloxstudio_core::time):",
             file=sys.stderr,
         )
         for h in hits:

@@ -15,7 +15,7 @@ use rbx_dom_weak::types::{Enum, Ref, Variant};
 
 use crate::app::Editor;
 use crate::studio_ui::InsertPopup;
-use studbench_engine::theme;
+use bloxstudio_engine::theme;
 
 #[derive(Default, Clone)]
 pub struct ClassMeta {
@@ -37,7 +37,7 @@ pub fn class_meta() -> &'static HashMap<String, ClassMeta> {
     if let Some(m) = M.get() {
         return m;
     }
-    let Some(text) = studbench_core::assets::read_studio_text("ReflectionMetadata.xml") else {
+    let Some(text) = bloxstudio_core::assets::read_studio_text("ReflectionMetadata.xml") else {
         return &EMPTY;
     };
     let mut out = HashMap::new();
@@ -220,12 +220,12 @@ pub fn recommended_children(parent_class: &str) -> Vec<&'static str> {
     let mut out: Vec<&'static str> = fallback_preferred_children(parent_class)
         .iter()
         .copied()
-        .filter(|c| studbench_core::doc::is_creatable(c))
+        .filter(|c| bloxstudio_core::doc::is_creatable(c))
         .collect();
     let mut exact = Vec::new();
     let mut inherited = Vec::new();
     for (class, meta) in class_meta() {
-        if meta.preferred_parents.is_empty() || !studbench_core::doc::is_creatable(class) {
+        if meta.preferred_parents.is_empty() || !bloxstudio_core::doc::is_creatable(class) {
             continue;
         }
         let mut rung = None;
@@ -234,7 +234,7 @@ pub fn recommended_children(parent_class: &str) -> Vec<&'static str> {
                 rung = Some(0);
                 break;
             }
-            if rung.is_none() && studbench_core::doc::is_a(parent_class, parent) {
+            if rung.is_none() && bloxstudio_core::doc::is_a(parent_class, parent) {
                 rung = Some(1);
             }
         }
@@ -244,8 +244,8 @@ pub fn recommended_children(parent_class: &str) -> Vec<&'static str> {
             None => {}
         }
     }
-    if studbench_core::doc::is_a(parent_class, "GuiObject")
-        && studbench_core::doc::is_creatable("UIBlur")
+    if bloxstudio_core::doc::is_a(parent_class, "GuiObject")
+        && bloxstudio_core::doc::is_creatable("UIBlur")
         && !exact.contains(&"UIBlur") && !inherited.contains(&"UIBlur") {
         inherited.push("UIBlur");
     }
@@ -277,7 +277,7 @@ fn fallback_preferred_children(parent_class: &str) -> &'static [&'static str] {
             "UIGradient", "UIStroke",
         ];
     }
-    if studbench_core::doc::is_a(parent_class, "GuiButton") {
+    if bloxstudio_core::doc::is_a(parent_class, "GuiButton") {
         return &["LocalScript", "Sound", "UICorner", "UIPadding", "UIGradient", "UIStroke"];
     }
     match parent_class {
@@ -338,9 +338,9 @@ fn fallback_preferred_children(parent_class: &str) -> &'static [&'static str] {
             "Beam", "Trail",
         ],
         _ => {
-            if studbench_core::doc::is_a(parent_class, "GuiObject") {
+            if bloxstudio_core::doc::is_a(parent_class, "GuiObject") {
                 &["LocalScript", "UICorner", "UIPadding", "UIGradient", "UIStroke", "UIListLayout"]
-            } else if studbench_core::doc::is_a(parent_class, "BasePart") {
+            } else if bloxstudio_core::doc::is_a(parent_class, "BasePart") {
                 &[
                     "Decal", "Sound", "ParticleEmitter", "PointLight", "Attachment",
                     "WeldConstraint", "ClickDetector", "ProximityPrompt", "Texture",
@@ -380,7 +380,7 @@ pub fn member_meta() -> &'static HashMap<(String, String), (Option<i32>, bool)> 
     if let Some(m) = M.get() {
         return m;
     }
-    let Some(text) = studbench_core::assets::read_studio_text("ReflectionMetadata.xml") else {
+    let Some(text) = bloxstudio_core::assets::read_studio_text("ReflectionMetadata.xml") else {
         return &EMPTY;
     };
     let mut out = HashMap::new();
@@ -417,7 +417,7 @@ pub fn member_meta() -> &'static HashMap<(String, String), (Option<i32>, bool)> 
 const AVATAR_TYPES: [(&str, u32, &str); 3] = [
     ("R15", 1, "Characters use the R15 body (15 parts)."),
     ("R6", 0, "Characters use the classic R6 body (6 parts)."),
-    ("Player Choice", 2, "Each player's own avatar decides (studbench: your avatar when signed in, else R15)."),
+    ("Player Choice", 2, "Each player's own avatar decides (bloxstudio: your avatar when signed in, else R15)."),
 ];
 
 impl Editor {
@@ -574,7 +574,7 @@ impl Editor {
         let mut chosen: Option<String> = None;
         let mut close = false;
         let screen = ctx.content_rect();
-        let mobile = studbench_core::studbench_settings::mobile_ui();
+        let mobile = bloxstudio_core::bloxstudio_settings::mobile_ui();
         let ime_h = crate::android_bridge::ime_height_for(ctx);
         let insets = crate::android_bridge::safe_insets_for(ctx);
         let top_min = screen.min.y + insets[1].max(6.0);
@@ -627,11 +627,11 @@ impl Editor {
                     // first, then the rest of the list.
                     let recommended = if q.is_empty() { recommended_children(&parent_class) } else { Vec::new() };
                     let recommended_set: HashSet<&str> = recommended.iter().copied().collect();
-                    let mut classes: Vec<&str> = studbench_core::doc::db()
+                    let mut classes: Vec<&str> = bloxstudio_core::doc::db()
                         .classes
                         .keys()
                         .copied()
-                        .filter(|c| studbench_core::doc::is_creatable(c) && c.to_lowercase().contains(&q))
+                        .filter(|c| bloxstudio_core::doc::is_creatable(c) && c.to_lowercase().contains(&q))
                         .collect();
                     if q.is_empty() {
                         classes.sort_by_key(|c| (category_of(c), c.to_string()));
@@ -711,7 +711,7 @@ impl Editor {
             match crate::app::save_png(&image, &path) {
                 Ok(()) => {
                     #[cfg(target_os = "android")]
-                    if let Some(gallery_path) = studbench_core::android_ffi::save_screenshot_to_gallery(&path) {
+                    if let Some(gallery_path) = bloxstudio_core::android_ffi::save_screenshot_to_gallery(&path) {
                         self.info(format!("Screenshot saved to {gallery_path}"));
                         return;
                     }
@@ -806,7 +806,7 @@ mod tests {
             unique.dedup();
             assert_eq!(unique.len(), list.len(), "{parent} has a duplicate recommendation");
             for class in list {
-                assert!(studbench_core::doc::is_creatable(class), "{class} is recommended but not creatable");
+                assert!(bloxstudio_core::doc::is_creatable(class), "{class} is recommended but not creatable");
             }
         }
     }
@@ -840,7 +840,7 @@ mod tests {
             unique.dedup();
             assert_eq!(unique.len(), list.len(), "{parent} has a duplicate recommendation");
             for class in list {
-                assert!(studbench_core::doc::is_creatable(class), "{class} is recommended but not creatable");
+                assert!(bloxstudio_core::doc::is_creatable(class), "{class} is recommended but not creatable");
             }
         }
     }
@@ -884,14 +884,14 @@ mod tests {
             unique.dedup();
             assert_eq!(unique.len(), list.len(), "{parent} has a duplicate recommendation");
             for class in list {
-                assert!(studbench_core::doc::is_creatable(class), "{class} is recommended but not creatable");
+                assert!(bloxstudio_core::doc::is_creatable(class), "{class} is recommended but not creatable");
             }
         }
     }
 
     #[test]
     fn set_avatar_type_updates_starter_player_and_avatar_body_rules() {
-        let mut doc = studbench_core::doc::Document::new_place();
+        let mut doc = bloxstudio_core::doc::Document::new_place();
         let root = doc.dom.root_ref();
         let sp = doc.find_child(root, "StarterPlayer").unwrap();
         let avs = doc.insert(root, rbx_dom_weak::InstanceBuilder::new("AvatarSettings").with_name("AvatarSettings"));
@@ -902,7 +902,7 @@ mod tests {
         assert_eq!(doc.avatar_type(), 1);
 
         let ctx = egui::Context::default();
-        let mut app = crate::app::StudbenchApp::new_in(
+        let mut app = crate::app::BloxStudioApp::new_in(
             &ctx,
             None,
             None,
@@ -937,7 +937,7 @@ mod tests {
     #[test]
     fn avatar_settings_action_toggles_floating_window_instead_of_docking() {
         let ctx = egui::Context::default();
-        let mut app = crate::app::StudbenchApp::new_in(
+        let mut app = crate::app::BloxStudioApp::new_in(
             &ctx,
             None,
             None,

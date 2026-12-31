@@ -1,4 +1,4 @@
-# Developing studbench
+# Developing bloxstudio
 
 ## Viewport Fullscreen (desktop)
 
@@ -17,10 +17,10 @@ window manager). Exclusive fullscreen and monitor selection are not included.
 Validation on a real desktop (not the offscreen runner):
 
 ```sh
-cargo check -p studbench -j 4
-cargo test --profile quick -p studbench --lib viewport_fullscreen -j 4
+cargo check -p bloxstudio -j 4
+cargo test --profile quick -p bloxstudio --lib viewport_fullscreen -j 4
 # Replace the path with a local test place. Capture before, during and after.
-studbench /path/to/place.rbxl --play --key F11@2 --key F11@6 \
+bloxstudio /path/to/place.rbxl --play --key F11@2 --key F11@6 \
   --shots 1,4,8 --screenshot fullscreen.png
 ```
 
@@ -45,35 +45,35 @@ for a local example, test commands and limits.
 Mostly for automated testing and benchmarking.
 
 ```sh
-studbench --screenshot out.png # draw ~120 frames, save the window, exit
+bloxstudio --screenshot out.png # draw ~120 frames, save the window, exit
 # The same without a window or editor, and without waiting between the frames
 # while nothing is loading (about 1.2 s instead of 2.9 s):
-studbench place.rbxl --headless --no-ui --screenshot out.png
-studbench --self-test out.json # drive the editor with scripted input, exit
-studbench place.rbxl --bench out.json [--play] [--seconds 10] # frame times (avg, 1% low, slowest frames)
-studbench --stats place.rbxl # what's in a place (counts by class)
-studbench --camera X,Y,Z,YAW,PITCH ... # start the camera somewhere (degrees)
+bloxstudio place.rbxl --headless --no-ui --screenshot out.png
+bloxstudio --self-test out.json # drive the editor with scripted input, exit
+bloxstudio place.rbxl --bench out.json [--play] [--seconds 10] # frame times (avg, 1% low, slowest frames)
+bloxstudio --stats place.rbxl # what's in a place (counts by class)
+bloxstudio --camera X,Y,Z,YAW,PITCH ... # start the camera somewhere (degrees)
 # Play a place and look at it like Studio's 863×675 view: click at 40 s, run
 # Luau on the client at 45 s, screenshot (plus FILE.view.png) and Output at 50 s
-studbench place.rbxl --play --window 1148x1072 --click 110,143@40 \
+bloxstudio place.rbxl --play --window 1148x1072 --click 110,143@40 \
   --luau client probe.luau@45 --screenshot shot.png --shot-after 50 --log out.txt
 # Several shots timed from the start of Play: shot-2s.png, shot-10s.png, ...
 # (each with .view.png, the viewport alone) and shot.frames.json (frame times)
-studbench place.rbxl --play --from-play --shots 2,5,10,20,40 --screenshot shot.png
+bloxstudio place.rbxl --play --from-play --shots 2,5,10,20,40 --screenshot shot.png
 # The same shots on simulated time, as fast as the machine allows (a 10 s shot
 # of the demo place: 7 s instead of 11 s; most of the rest is Play starting).
 # See "Play on simulated time" below for what differs:
-studbench place.rbxl --headless --play-only --from-play --shots 2,5,10 --screenshot shot.png \
+bloxstudio place.rbxl --headless --play-only --from-play --shots 2,5,10 --screenshot shot.png \
   --fixed-dt 1/60
 # A fractional time keeps its decimals (--shots 2.5 -> shot-2.5s.png, 6 or 6.0
 # -> shot-6s.png); every file written is printed as "[shot] /abs/path.png" on
 # stdout and at the end of the --log file.
 # Click a TextBox, type into it, press Enter; turn the wheel at a view position
 # (over a ScrollingFrame) instead of the centre:
-studbench place.rbxl --play --from-play --shots 5 --screenshot t.png \
+bloxstudio place.rbxl --play --from-play --shots 5 --screenshot t.png \
   --click 120,95@2 --type "hello"@2.5 --key Enter@3 --wheel -3@4:400,250
 # The Device Simulator on one of Studio's devices (ids in
-# crates/studbench-core/src/devices.rs), upright; with a device, --click and
+# crates/bloxstudio-core/src/devices.rs), upright; with a device, --click and
 # --ldrag positions are the device screen's points; --action switches it
 # mid-run (device:ID, device:none, device_rotate, device_simulator,
 # device_form:mobile|desktop|console|headset, device_scaling:fit|actual|physical,
@@ -81,13 +81,13 @@ studbench place.rbxl --play --from-play --shots 5 --screenshot t.png \
 # device_back, device_controller: the virtual controller, keys as a gamepad,
 # device_pad_layout:generic|xbox); on a phone or tablet the left button is a finger, and
 # --ldrag alt+X1,Y1>X2,Y2@S / alt+shift+… pinches / pans with two fingers:
-studbench place.rbxl --play-only --window 1914x718 --device iphone_14 --portrait \
+bloxstudio place.rbxl --play-only --window 1914x718 --device iphone_14 --portrait \
   --action device:xbox@8 --screenshot d.png --shot-after 10
 # A Roblox client at a device pixel scale (a HiDPI display, headless only):
 # the GUI lays out in the 1200x900 logical view (--click positions too) and
 # draws 1.5 device px per px, so the shots are 1800x1350. Text sizes, line
 # heights and TextBounds follow the device px as Roblox's do.
-studbench place.rbxl --headless --play-only --window 1200x900 --device-scale 1.5 \
+bloxstudio place.rbxl --headless --play-only --window 1200x900 --device-scale 1.5 \
   --screenshot hidpi.png --shot-after 2
 # One window straight into Play Solo, with only the game (no editor UI, plugins or
 # addons) and your own settings, account and sound. Studio's shortcuts go to the
@@ -98,19 +98,19 @@ studbench place.rbxl --headless --play-only --window 1200x900 --device-scale 1.5
 # Capture and input options work here. Use separate files for the input place
 # and all outputs, including --log and --result. Combining this with another
 # mode, --device, --action or --plugin is an error.
-studbench --playtest-only place.rbxl
-studbench --write-corpus tools/fidelity/corpus # regenerate the demo / control places
+bloxstudio --playtest-only place.rbxl
+bloxstudio --write-corpus tools/fidelity/corpus # regenerate the demo / control places
 cargo test --workspace # unit tests (undo/redo, files, Luau runtime, physics, meshes, FBX, GUI, PKCE)
 ```
 The tests don't look at your files: each test binary starts with an empty home
 folder of its own (`isolate_tests!` at the crate root,
-crates/studbench-core/src/test_files.rs), so your settings, asset cache and
+crates/bloxstudio-core/src/test_files.rs), so your settings, asset cache and
 Roblox Studio install change neither their result nor their speed. Tests that
-need Studio's files say `SKIPPED ...` and pass. `STUDBENCH_TEST_REAL_FILES=1`
+need Studio's files say `SKIPPED ...` and pass. `BLOXSTUDIO_TEST_REAL_FILES=1`
 runs them with your files:
-`STUDBENCH_TEST_REAL_FILES=1 cargo test -p studbench-player`. Do that after a
+`BLOXSTUDIO_TEST_REAL_FILES=1 cargo test -p bloxstudio-player`. Do that after a
 change to the default scripts, the PlayerModule's input or Studio's fonts. A new
-crate whose tests use studbench-core needs the `isolate_tests!` line too.
+crate whose tests use bloxstudio-core needs the `isolate_tests!` line too.
 
 ### Play on simulated time
 
@@ -126,34 +126,34 @@ demo place gave the same pictures to the pixel. What differs from real time:
 - The server and the client run in turn on one thread, with no lag between them
   (`--rtt` adds some). Bugs of the threaded Play don't show.
 - The automatic graphics quality still follows real frame times, so a glow or a
-  shadow can differ from a real-time shot. `STUDBENCH_PERF_QUALITY=manual` keeps
+  shadow can differ from a real-time shot. `BLOXSTUDIO_PERF_QUALITY=manual` keeps
   both at full quality.
 - Heavy frames don't slow the game down. Use real time or `--bench` for
   performance and stutter.
-`STUDBENCH_DETERMINISTIC=1` makes a run reproducible, for comparing with REE:
+`BLOXSTUDIO_DETERMINISTIC=1` makes a run reproducible, for comparing with REE:
 the Play VM's random seed is fixed, objects get ids in creation order, and
 neither the settings file nor the game-settings file is read or written.
 Off by default; only the value `1` enables it. Any other value no longer
 skips loading the settings file, as it did before.
-`STUDBENCH_GUI_DEBUG=1` logs GUI clicks and remote calls to Output;
-`STUDBENCH_NO_GUI=1` hides every GUI (to tell GUI from 3D in a picture).
-`STUDBENCH_TEXT_SUBPIXEL` sets how GUI text advances from glyph to glyph.
+`BLOXSTUDIO_GUI_DEBUG=1` logs GUI clicks and remote calls to Output;
+`BLOXSTUDIO_NO_GUI=1` hides every GUI (to tell GUI from 3D in a picture).
+`BLOXSTUDIO_TEXT_SUBPIXEL` sets how GUI text advances from glyph to glyph.
 Unset or `off`, the default, gives whole-pixel text: each glyph's exact
 advance is rounded to a whole device pixel on its own. `on` (or `true`,
 `1`) gives quarter-pixel text: one pen runs through the whole text and only
 its position is rounded, so "11111" in Montserrat Bold at 18 px is 31 px
 where whole pixels give 30. Whole pixels are the default because the Roblox
-client captures studbench is checked against were taken that way: RUR's
+client captures bloxstudio is checked against were taken that way: RUR's
 text and layout datasets and REE's text probes (text_fit is 232 of 238 lines
 with whole pixels, 120 with the pen). The value is read once at startup.
-`STUDBENCH_HEADLESS_HZ=144` paces a headless run (and a `--bench` with it,
+`BLOXSTUDIO_HEADLESS_HZ=144` paces a headless run (and a `--bench` with it,
 which is otherwise unpaced) at that display rate instead of 60 Hz, to see
 how Play behaves on a faster monitor.
-`STUDBENCH_MOTION_TRACE=FILE` writes how the player's character moves from
+`BLOXSTUDIO_MOTION_TRACE=FILE` writes how the player's character moves from
 one displayed frame to the next, for finding stutter: a line for each
 displayed frame, gameplay step and worker step
-(crates/studbench-core/src/motion_trace.rs).
-`STUDBENCH_PRESENT_TRACE=FILE` writes the window's frame timeline, for
+(crates/bloxstudio-core/src/motion_trace.rs).
+`BLOXSTUDIO_PRESENT_TRACE=FILE` writes the window's frame timeline, for
 finding missed refreshes: per frame, when its redraw came, the UI pass,
 the swapchain acquire, submit and present, when the GPU finished it and,
 on Wayland, when and on which vblank the compositor showed it
@@ -162,15 +162,15 @@ On Wayland the window paces its frames to that presentation clock: one
 frame starts each refresh, timed to be ready mid-refresh, while the frame
 before it may still be on its way to the screen (src/present_pacing.rs;
 without the protocol, winit's frame-callback pacing).
-`WGPU_ADAPTER_NAME=NAME` (wgpu's own variable) runs studbench, windowed or
+`WGPU_ADAPTER_NAME=NAME` (wgpu's own variable) runs bloxstudio, windowed or
 `--headless`, on the GPU whose name contains NAME in any case, e.g. `7700S`
 or `780M` on a hybrid laptop; `vulkaninfo --summary` lists the names.
-Without it studbench takes a discrete GPU before an integrated one, as
+Without it bloxstudio takes a discrete GPU before an integrated one, as
 Studio runs on the high-performance GPU of a hybrid laptop (observed: it
 uses the discrete GPU by default). A software rasterizer (llvmpipe, WARP)
 is taken only when no real GPU can draw, even if named;
 `WGPU_FORCE_FALLBACK_ADAPTER=1` picks it
-(crates/studbench-render/src/gpu_caps.rs). The diagnostic log's
+(crates/bloxstudio-render/src/gpu_caps.rs). The diagnostic log's
 `GPU:` line names the GPU in use.
 
 The `--bench` report (round 20) has, besides avg / 1%-low fps and the
@@ -180,47 +180,47 @@ section timers per frame (`play_tick`, `p6b_lua`, `gui_walk`, `gui_mesh`,
 thread ("(resume) Chunk:line" where it waits) and by script start, and
 `api`: the slowest engine members called from Lua ("call
 FindPartOnRayWithIgnoreList", "index Position") with their call counts.
-`STUDBENCH_HITCH=1` prints every Lua resume over 10 ms (with the engine
+`BLOXSTUDIO_HITCH=1` prints every Lua resume over 10 ms (with the engine
 calls inside one over 300 ms) and every engine call over 5 ms, to find
 hitches.
-`STUDBENCH_BENCH_SLOW=MS` prints `BENCH_SLOW <end> <ms> <work ms>` for each
+`BLOXSTUDIO_BENCH_SLOW=MS` prints `BENCH_SLOW <end> <ms> <work ms>` for each
 measured frame of MS or more, `<end>` in CLOCK_MONOTONIC seconds, so samples
 from `perf record -k CLOCK_MONOTONIC` can be matched to the slow frames.
 The cost of script execution per operation (pure Luau, property reads and
 writes, methods, datatypes, event handlers, task.spawn / defer / wait) is
 measured offline by an ignored engine test, in ns and user-space
-instructions per op (crates/studbench-engine/src/luau_bench.rs; `_FILTER`,
+instructions per op (crates/bloxstudio-engine/src/luau_bench.rs; `_FILTER`,
 `_OUT=file.json` and `_MS` settings there):
-`cargo test --profile agent -p studbench-engine --lib luau_bench -- --ignored --nocapture`.
-`STUDBENCH_SAVE_PLACE=FILE.rbxl` writes the Workspace and Lighting as
+`cargo test --profile agent -p bloxstudio-engine --lib luau_bench -- --ignored --nocapture`.
+`BLOXSTUDIO_SAVE_PLACE=FILE.rbxl` writes the Workspace and Lighting as
 drawn at the first `--shots` / `--screenshot` shot (a played map, for
-offline repros; PackageLinks left out). `STUDBENCH_CULL_OFF=LIST` switches
+offline repros; PackageLinks left out). `BLOXSTUDIO_CULL_OFF=LIST` switches
 culling stages off (`occlusion`, `frustum`, `lod`, `distance` or `all`),
-and `STUDBENCH_CULL_OFF_FILE=PATH` reads the same list from PATH every
+and `BLOXSTUDIO_CULL_OFF_FILE=PATH` reads the same list from PATH every
 frame while it exists, to compare one view with and without a stage.
-`STUDBENCH_RESHADE_PATH=FOLDERS` and `STUDBENCH_RESHADE_PRESET=FILE.ini` run
+`BLOXSTUDIO_RESHADE_PATH=FOLDERS` and `BLOXSTUDIO_RESHADE_PRESET=FILE.ini` run
 ReShade effects on the 3D view for one run, instead of the ones chosen in
 Window > 3D > ReShade Effects, and save nothing: the folders hold `.fx` and
 `.fxh` files and textures (several are separated as in `PATH`), and the
 preset is ReShade's own format, e.g. `Techniques=Invert@Invert.fx`. Both are
 needed, and a place never turns effects on. What an effect does wrong is in
 the panel and in the diagnostic log. Vulkan, DirectX 12 and Metal only
-(crates/studbench-render/src/reshade, crates/studbench-player/src/reshade.rs).
+(crates/bloxstudio-render/src/reshade, crates/bloxstudio-player/src/reshade.rs).
 
 On macOS there is no gamescope: `--screenshot`, `--self-test` and `--bench`
 open a normal window (keep it in front; macOS slows down hidden windows).
 On Linux, `--screenshot`, `--self-test` and `--bench` run inside a headless gamescope,
-so they never open a window on your screen (`STUDBENCH_VISIBLE_TESTS=1` shows
+so they never open a window on your screen (`BLOXSTUDIO_VISIBLE_TESTS=1` shows
 them). gamescope's own lines (and its Xwayland's and Vulkan WSI layer's) stay
-out of the console: studbench's stdout / stderr come through, gamescope's are
+out of the console: bloxstudio's stdout / stderr come through, gamescope's are
 shown only when the run fails. The self-test's last step opens your place
-(set `STUDBENCH_PERF_PLACE` to a local place file) read-only,
+(set `BLOXSTUDIO_PERF_PLACE` to a local place file) read-only,
 plays it for 5 s and records the average and 1%-low frame times.
 
 ## Voice chat and the microphone
 
 [VOICE-CHAT.md](VOICE-CHAT.md) says what works and when the microphone is on.
-`crates/studbench-engine/src/microphone.rs` is the only code that opens it, and
+`crates/bloxstudio-engine/src/microphone.rs` is the only code that opens it, and
 only after `Microphone::arm`, which the windowed apps call for runs a person
 drives. Tests give a client their own `Microphone` with a made-up device
 (`media::voice::use_microphone`) and never touch the real one.
@@ -229,19 +229,19 @@ drives. Tests give a client their own `Microphone` with a made-up device
 
 | Package | Edit here for |
 |---|---|
-| `studbench` (root) | Studio UI, editing tools, plugins, and project workflows |
-| `studbench-core` | Documents, undo, file I/O, math, assets, meshes, and terrain data |
-| `studbench-fonts` | The built-in fonts and icons, and the test that they cover every character in the UI |
-| `studbench-physics` | Rigid bodies, collisions, queries, and humanoid physics |
-| `studbench-render` | Rendering, shaders, lighting, skinning, and world-space GUIs |
-| `studbench-reshade-fx` | The ReShade FX compiler: `.fx` effect files to WGSL (no GPU code) |
-| `studbench-engine` | Luau APIs, simulation, replication, GUIs, avatar, and audio |
-| `studbench-luau-analysis` | Native Luau type checker, Roblox class bindings and editor queries |
-| `studbench-player` | Play and Run, game input, the game menu, and the standalone window |
-| `studbench-net` | Team Create connections and live synchronization |
-| `studbench-account` | Sign-in, avatars, asset access, and publishing |
+| `bloxstudio` (root) | Studio UI, editing tools, plugins, and project workflows |
+| `bloxstudio-core` | Documents, undo, file I/O, math, assets, meshes, and terrain data |
+| `bloxstudio-fonts` | The built-in fonts and icons, and the test that they cover every character in the UI |
+| `bloxstudio-physics` | Rigid bodies, collisions, queries, and humanoid physics |
+| `bloxstudio-render` | Rendering, shaders, lighting, skinning, and world-space GUIs |
+| `bloxstudio-reshade-fx` | The ReShade FX compiler: `.fx` effect files to WGSL (no GPU code) |
+| `bloxstudio-engine` | Luau APIs, simulation, replication, GUIs, avatar, and audio |
+| `bloxstudio-luau-analysis` | Native Luau type checker, Roblox class bindings and editor queries |
+| `bloxstudio-player` | Play and Run, game input, the game menu, and the standalone window |
+| `bloxstudio-net` | Team Create connections and live synchronization |
+| `bloxstudio-account` | Sign-in, avatars, asset access, and publishing |
 
-Build the standalone player with `cargo build -p studbench-player`.
+Build the standalone player with `cargo build -p bloxstudio-player`.
 Use `cargo check --workspace --all-targets` and `cargo test --workspace` to check the full workspace.
 
 ## Script type checking
@@ -251,13 +251,13 @@ The worker caches the last checked script and discards results for obsolete
 edits. It uses the API dump for class inheritance, primitive properties and
 class results. Literal class names in `Instance.new`, `GetService` and `IsA`
 participate in Luau inference. Method parameters and unmodeled datatypes
-remain permissive. Luau checks one document at a time. Studbench still handles
+remain permissive. Luau checks one document at a time. BloxStudio still handles
 ModuleScript exports, Explorer paths, plugins and API documentation.
 WebAssembly uses the local editor analysis only.
 
-On native builds, **Studio Settings → studbench → Script Editor → Advanced
+On native builds, **Studio Settings → bloxstudio → Script Editor → Advanced
 Luau analysis** controls the worker. It defaults to on. Set
-`STUDBENCH_LUAU_ANALYSIS=off` to force local analysis for a run. Closing a
+`BLOXSTUDIO_LUAU_ANALYSIS=off` to force local analysis for a run. Closing a
 script tab drops its buffer and retires the worker after its current query.
 The next request starts a new worker. Turning the option off also clears
 pending results and refreshes local diagnostics in open tabs.
@@ -265,11 +265,11 @@ pending results and refreshes local diagnostics in open tabs.
 While typing a member name, the editor filters the existing list or reuses
 the pending request. Changes outside the prefix or to the place invalidate
 that list. Diagnostics still check the full source after typing pauses.
-Run `cargo test --release --locked -p studbench --lib benchmark_luau_member_edits -- --ignored --nocapture`
+Run `cargo test --release --locked -p bloxstudio --lib benchmark_luau_member_edits -- --ignored --nocapture`
 to measure the first request and subsequent prefix edits on a large script.
 
 Update `vendor/luau-analysis` with `vendor/luau0-src` so Luau's headers and
-linked libraries agree. Run `cargo test --locked -p studbench-luau-analysis`
+linked libraries agree. Run `cargo test --locked -p bloxstudio-luau-analysis`
 and `cargo test --locked --lib -- script_editor::` to check both layers.
 
 ## Build profiles
@@ -277,14 +277,14 @@ and `cargo test --locked --lib -- script_editor::` to check both layers.
 | For | Command |
 |---|---|
 | Focused tests while you work | `cargo test --profile quick -p CRATE --lib NAME` |
-| A binary to try out | `cargo build --profile agent` (`target/agent/studbench`) |
+| A binary to try out | `cargo build --profile agent` (`target/agent/bloxstudio`) |
 | Benchmarks and installs | `cargo build --release` |
 
 `quick` compiles the workspace's crates without optimisation or debug info.
 Tests run slower than in the default profile, and a backtrace names functions
 but not lines. The panic message itself still has the file and line. A few
 Play tests depend on real time and can fail in `quick`, mostly when the whole
-`studbench-player` suite runs at once: run whole suites, and any test that only
+`bloxstudio-player` suite runs at once: run whole suites, and any test that only
 fails in `quick`, without `--profile quick`.
 
 Both `quick` and `agent` reuse what the last build compiled. That only works
@@ -301,37 +301,37 @@ rsync -rlp --checksum --delete --exclude=/target --exclude=/.git ./ HOST:BUILD_F
 
 | Path | What it does |
 |---|---|
-| `crates/studbench-core/src/doc.rs` | the document: DOM, undo/redo, copy/paste, group, file I/O |
-| `crates/studbench-render/src/render.rs`, `crates/studbench-render/src/shader.wgsl` | wgpu renderer (offscreen MSAA texture shown in egui) |
-| `crates/studbench-render/src/scene.rs` | turns parts and Lighting into draw data |
+| `crates/bloxstudio-core/src/doc.rs` | the document: DOM, undo/redo, copy/paste, group, file I/O |
+| `crates/bloxstudio-render/src/render.rs`, `crates/bloxstudio-render/src/shader.wgsl` | wgpu renderer (offscreen MSAA texture shown in egui) |
+| `crates/bloxstudio-render/src/scene.rs` | turns parts and Lighting into draw data |
 | `src/viewport.rs` | camera input, picking, selection boxes, gizmos |
 | `src/play_tools.rs` | the editing tools during Play: put away at Play, back at Stop, one set of drags and selection per client view |
 | `src/explorer.rs`, `src/properties.rs` | the Explorer and Properties panels |
 | `src/app.rs` | menus, toolbar, shortcuts, docking, screenshot harness |
 | `src/account_ui.rs` | the account window (background threads) |
 | `src/selftest.rs` | `--self-test` scripted input driver |
-| `crates/studbench-engine/src/runtime.rs`, `crates/studbench-engine/src/ltypes.rs` | Luau runtime: Instance API, signals, scheduler; Roblox datatypes |
-| `crates/studbench-player/src/play.rs`, `crates/studbench-physics/src/physics.rs` | Play / Run / Stop, character, physics; `physics::move_humanoid` is the Humanoid controller (floor rays, hip spring, body box) |
-| `crates/studbench-player/src/editor_edits.rs` | the editor's changes to a Play view's copy of a DataModel, applied to the live one |
+| `crates/bloxstudio-engine/src/runtime.rs`, `crates/bloxstudio-engine/src/ltypes.rs` | Luau runtime: Instance API, signals, scheduler; Roblox datatypes |
+| `crates/bloxstudio-player/src/play.rs`, `crates/bloxstudio-physics/src/physics.rs` | Play / Run / Stop, character, physics; `physics::move_humanoid` is the Humanoid controller (floor rays, hip spring, body box) |
+| `crates/bloxstudio-player/src/editor_edits.rs` | the editor's changes to a Play view's copy of a DataModel, applied to the live one |
 | `src/script_editor.rs` | script tabs: highlighting, line numbers, syntax check |
-| `crates/studbench-engine/src/replicate.rs` | server → client copy and per-frame replication |
-| `crates/studbench-engine/src/rig.rs`, `crates/studbench-engine/src/avatar.rs` | R15 / R6 rigs, posing from Motor6D.Transform, states; avatar loading and dressing |
-| `crates/studbench-core/src/authority.rs` | Workspace.AuthorityMode: the five settings Server needs, set together in Properties and forced on in Play |
-| `crates/studbench-core/src/fixed_sim.rs`, `crates/studbench-player/src/play_fixed_sim.rs` | the fixed simulation: the 60 Hz clock, and Play's frame of simulation frames (BindToAnimation / BindToSimulation, the Humanoids, four world ticks each) |
-| `crates/studbench-engine/src/sim_access.rs` | what a simulation callback may touch: the API dump's SimulationAccess / ThreadSafety and Studio's two messages |
-| `crates/studbench-engine/src/input_stream.rs`, `crates/studbench-engine/src/prediction.rs` | Server Authority: the client's inputs, ControlStates and camera reaching the server each simulation frame; GetPredictionStatus / SetPredictionMode |
-| `crates/studbench-engine/src/stitch.rs` | Server Authority: keys for instances made in simulation callbacks; replicate.rs `stitch_arrive` makes the client's one the server's copy |
-| `crates/studbench-core/src/default_scripts.rs` | Roblox's default player / character scripts, read from the Studio install at Play |
-| `crates/studbench-core/src/mesh.rs`, `crates/studbench-core/src/texture.rs`, `crates/studbench-core/src/assets.rs` | mesh parsing (Roblox mesh 1–7, OBJ), PNG/JPEG/DDS, asset download and cache, clothing |
-| `crates/studbench-engine/src/runtime_ext.rs`, `crates/studbench-engine/src/library.luau` | engine members beyond the core API (ClickDetector, Sound, Mouse, tags, raycasts…) and services written in Luau (TweenService, Debris, DataStores…) |
-| `crates/studbench-player/src/play_game.rs` | in-game interaction in Play: clicks, chat, tools and hotbar, explosions, sounds, NPC MoveTo |
-| `crates/studbench-core/src/terrain.rs`, `crates/studbench-engine/src/audio.rs` | voxel terrain (SmoothGrid) decoding and meshing; sound playback (rodio) |
-| `crates/studbench-engine/src/microphone.rs`, `crates/studbench-engine/src/voice_stream.rs`, `crates/studbench-engine/src/opus.rs` | the microphone and when it may be open; voice packets, jitter and clock differences; the Opus codec and .opus files |
-| `crates/studbench-engine/src/domains/media_voice.rs`, `crates/studbench-player/src/play_voice.rs`, `crates/studbench-player/src/microphone_ui.rs` | AudioDeviceInput, VoiceChatService's default voice and who hears whom; the server passing voices on; the question and the button over the game |
-| `crates/studbench-engine/src/audio_web.rs`, `crates/studbench-engine/src/audio_stream.rs`, `crates/studbench-engine/src/domains/media_web.rs` | sound in the browser: which sounds the browser plays itself and the streams for the rest; when a stream's blocks play; decoding in slices |
-| `crates/studbench-core/src/bench.rs` | frame-time measurement and the section timers |
-| `crates/studbench-engine/src/gui.rs`, `crates/studbench-engine/src/gui_walk.rs`, `crates/studbench-engine/src/gui_input.rs` | GUIs: fonts, images, rich text; layout and drawing of one GUI; placing GUIs on screen / surfaces / billboards and the mouse and keyboard |
-| `crates/studbench-core/src/fbx.rs` | binary FBX reader and the Roblox-style import for `LoadAsset` |
-| `crates/studbench-core/src/devices.rs`, `crates/studbench-player/src/device_view.rs`, `crates/studbench-player/src/touch.rs`, `crates/studbench-player/src/virtual_pad.rs`, `src/device_sim/` | the Device Simulator: Studio's devices and their input, where the device screen sits in the view, the mouse as a finger, the virtual controller's key map, the editor's simulator state and panels |
-| `crates/studbench-account` | the Roblox session (cookie, keyring, CSRF), profile and avatar, experiences, downloads, publishing |
+| `crates/bloxstudio-engine/src/replicate.rs` | server → client copy and per-frame replication |
+| `crates/bloxstudio-engine/src/rig.rs`, `crates/bloxstudio-engine/src/avatar.rs` | R15 / R6 rigs, posing from Motor6D.Transform, states; avatar loading and dressing |
+| `crates/bloxstudio-core/src/authority.rs` | Workspace.AuthorityMode: the five settings Server needs, set together in Properties and forced on in Play |
+| `crates/bloxstudio-core/src/fixed_sim.rs`, `crates/bloxstudio-player/src/play_fixed_sim.rs` | the fixed simulation: the 60 Hz clock, and Play's frame of simulation frames (BindToAnimation / BindToSimulation, the Humanoids, four world ticks each) |
+| `crates/bloxstudio-engine/src/sim_access.rs` | what a simulation callback may touch: the API dump's SimulationAccess / ThreadSafety and Studio's two messages |
+| `crates/bloxstudio-engine/src/input_stream.rs`, `crates/bloxstudio-engine/src/prediction.rs` | Server Authority: the client's inputs, ControlStates and camera reaching the server each simulation frame; GetPredictionStatus / SetPredictionMode |
+| `crates/bloxstudio-engine/src/stitch.rs` | Server Authority: keys for instances made in simulation callbacks; replicate.rs `stitch_arrive` makes the client's one the server's copy |
+| `crates/bloxstudio-core/src/default_scripts.rs` | Roblox's default player / character scripts, read from the Studio install at Play |
+| `crates/bloxstudio-core/src/mesh.rs`, `crates/bloxstudio-core/src/texture.rs`, `crates/bloxstudio-core/src/assets.rs` | mesh parsing (Roblox mesh 1–7, OBJ), PNG/JPEG/DDS, asset download and cache, clothing |
+| `crates/bloxstudio-engine/src/runtime_ext.rs`, `crates/bloxstudio-engine/src/library.luau` | engine members beyond the core API (ClickDetector, Sound, Mouse, tags, raycasts…) and services written in Luau (TweenService, Debris, DataStores…) |
+| `crates/bloxstudio-player/src/play_game.rs` | in-game interaction in Play: clicks, chat, tools and hotbar, explosions, sounds, NPC MoveTo |
+| `crates/bloxstudio-core/src/terrain.rs`, `crates/bloxstudio-engine/src/audio.rs` | voxel terrain (SmoothGrid) decoding and meshing; sound playback (rodio) |
+| `crates/bloxstudio-engine/src/microphone.rs`, `crates/bloxstudio-engine/src/voice_stream.rs`, `crates/bloxstudio-engine/src/opus.rs` | the microphone and when it may be open; voice packets, jitter and clock differences; the Opus codec and .opus files |
+| `crates/bloxstudio-engine/src/domains/media_voice.rs`, `crates/bloxstudio-player/src/play_voice.rs`, `crates/bloxstudio-player/src/microphone_ui.rs` | AudioDeviceInput, VoiceChatService's default voice and who hears whom; the server passing voices on; the question and the button over the game |
+| `crates/bloxstudio-engine/src/audio_web.rs`, `crates/bloxstudio-engine/src/audio_stream.rs`, `crates/bloxstudio-engine/src/domains/media_web.rs` | sound in the browser: which sounds the browser plays itself and the streams for the rest; when a stream's blocks play; decoding in slices |
+| `crates/bloxstudio-core/src/bench.rs` | frame-time measurement and the section timers |
+| `crates/bloxstudio-engine/src/gui.rs`, `crates/bloxstudio-engine/src/gui_walk.rs`, `crates/bloxstudio-engine/src/gui_input.rs` | GUIs: fonts, images, rich text; layout and drawing of one GUI; placing GUIs on screen / surfaces / billboards and the mouse and keyboard |
+| `crates/bloxstudio-core/src/fbx.rs` | binary FBX reader and the Roblox-style import for `LoadAsset` |
+| `crates/bloxstudio-core/src/devices.rs`, `crates/bloxstudio-player/src/device_view.rs`, `crates/bloxstudio-player/src/touch.rs`, `crates/bloxstudio-player/src/virtual_pad.rs`, `src/device_sim/` | the Device Simulator: Studio's devices and their input, where the device screen sits in the view, the mouse as a finger, the virtual controller's key map, the editor's simulator state and panels |
+| `crates/bloxstudio-account` | the Roblox session (cookie, keyring, CSRF), profile and avatar, experiences, downloads, publishing |
 

@@ -1,6 +1,6 @@
 //! Discovery: each window with MCP on keeps `<pid>.json` (pid, port, url,
-//! title, place, mode) in `~/.cache/studbench/mcp/sessions/`, so an agent
-//! (session_info) or the stdio bridge (`studbench mcp`) can tell the open
+//! title, place, mode) in `~/.cache/bloxstudio/mcp/sessions/`, so an agent
+//! (session_info) or the stdio bridge (`bloxstudio mcp`) can tell the open
 //! windows apart. Entries of processes that are gone are skipped (and
 //! removed).
 
@@ -9,10 +9,10 @@ use std::path::PathBuf;
 use serde_json::Value as J;
 
 pub fn dir() -> Option<PathBuf> {
-    if let Some(d) = std::env::var_os("STUDBENCH_MCP_SESSIONS") {
+    if let Some(d) = std::env::var_os("BLOXSTUDIO_MCP_SESSIONS") {
         return Some(PathBuf::from(d));
     }
-    Some(dirs::cache_dir()?.join("studbench").join("mcp").join("sessions"))
+    Some(dirs::cache_dir()?.join("bloxstudio").join("mcp").join("sessions"))
 }
 
 fn alive(pid: u64) -> bool {

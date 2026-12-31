@@ -29,7 +29,7 @@ pub struct CustomRibbonControl {
     pub label: String,
 }
 
-/// An imported Studio custom tool tab rendered alongside Studbench's built-in ribbon tabs.
+/// An imported Studio custom tool tab rendered alongside BloxStudio's built-in ribbon tabs.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CustomRibbonTab {
     pub id: String,
@@ -38,7 +38,7 @@ pub struct CustomRibbonTab {
     pub controls: Vec<CustomRibbonControl>,
 }
 
-/// How an imported Studio ribbon control maps onto Studbench's ribbon actions.
+/// How an imported Studio ribbon control maps onto BloxStudio's ribbon actions.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MappedControl {
     Separator,
@@ -50,7 +50,7 @@ pub enum MappedControl {
     Unmapped,
 }
 
-/// Maps a Roblox Studio ribbon control to a Studbench action (or separator).
+/// Maps a Roblox Studio ribbon control to a BloxStudio action (or separator).
 pub fn map_studio_control(ctrl: &CustomRibbonControl) -> MappedControl {
     if ctrl.kind.eq_ignore_ascii_case("Separator")
         || ctrl.id.to_ascii_lowercase().contains("separator")
@@ -721,7 +721,7 @@ fn xml_attr<'a>(tag_header: &'a str, attr: &str) -> Option<&'a str> {
     None
 }
 
-/// Maps Studio XML class/property name aliases onto Studbench's `studio_settings::DEFS`.
+/// Maps Studio XML class/property name aliases onto BloxStudio's `studio_settings::DEFS`.
 fn resolve_studio_def(class: &str, prop: &str) -> Option<&'static studio_settings::Def> {
     let norm_class = match class {
         "UserGameSettings" => "Studio",
@@ -1314,7 +1314,7 @@ fn push_json_control(
 
 // ------------------------------------------------------------------ apply + UI
 
-/// Applies the chosen subsets of `preview` to Studbench's settings, theme, snap
+/// Applies the chosen subsets of `preview` to BloxStudio's settings, theme, snap
 /// state, and custom ribbon tabs.
 pub fn apply_import(
     ed: &mut crate::app::Editor,
@@ -1345,9 +1345,9 @@ pub fn apply_import(
         if let Some(theme_name) = &preview.theme {
             let is_light = theme_name.eq_ignore_ascii_case("Light");
             let target_id = if is_light {
-                studbench_addons::STUDIO_LIGHT_THEME_ID
+                bloxstudio_addons::STUDIO_LIGHT_THEME_ID
             } else {
-                studbench_addons::DEFAULT_UI_THEME_ID
+                bloxstudio_addons::DEFAULT_UI_THEME_ID
             };
             let theme_enum = if is_light { 1 } else { 2 };
             if studio_settings::set("Studio", "Theme", Val::Enum(theme_enum)) {
@@ -1422,7 +1422,7 @@ impl crate::app::Editor {
         let mut clear_custom = false;
 
         let screen = ctx.content_rect();
-        let touch = studbench_core::studbench_settings::touch_device();
+        let touch = bloxstudio_core::bloxstudio_settings::touch_device();
         let mut win = egui::Window::new("Import Roblox Studio Settings")
             .id(egui::Id::new("import_studio_settings_dialog"))
             .collapsible(false)
@@ -1442,7 +1442,7 @@ impl crate::app::Editor {
                         "Import editor preferences, theme, snapping, and custom Studio tool tabs. Cookies and login tokens are never read.",
                     )
                     .small()
-                    .color(studbench_engine::theme::text_dim()),
+                    .color(bloxstudio_engine::theme::text_dim()),
                 );
                 ui.add_space(8.0);
 
@@ -1560,7 +1560,7 @@ impl crate::app::Editor {
                             ui.label(
                                 egui::RichText::new(format!("  • {} ({mapped}/{total} mapped tools)", tab.name))
                                     .small()
-                                    .color(studbench_engine::theme::text_dim()),
+                                    .color(bloxstudio_engine::theme::text_dim()),
                             );
                         }
                     });
@@ -1775,7 +1775,7 @@ mod tests {
         let mut harness = crate::app::Harness::test_empty();
         harness.no_plugins = true;
         harness.no_addons = true;
-        let mut app = crate::app::StudbenchApp::new_in(&ctx, None, None, None, harness, false);
+        let mut app = crate::app::BloxStudioApp::new_in(&ctx, None, None, None, harness, false);
         let ed = &mut app.ed;
         let preview = ImportPreview {
             move_snap: Some(0.5),

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Place A played for real in studbench: the lobby, START GAME, then 60 s of a match
+"""Place A played for real in bloxstudio: the lobby, START GAME, then 60 s of a match
 (walking with W, firing with clicks), with the probes in this folder. Prints
 the match and player reports and the Output's error lines, and exits non-zero
 unless the match started, a enemy spawned, the player walked and fired,
@@ -17,19 +17,19 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 APP = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
-STUDBENCH = os.environ.get("STUDBENCH_BIN") or os.path.join(APP, "target", "release", "studbench")
+BLOXSTUDIO = os.environ.get("BLOXSTUDIO_BIN") or os.path.join(APP, "target", "release", "bloxstudio")
 CORPUS = json.load(open(os.path.join(HERE, "..", "corpus.json")))
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default="/tmp/studbench-place-a-match")
-    ap.add_argument("--gaps", help="also write the API-gap telemetry here (STUDBENCH_GAPS)")
+    ap.add_argument("--out", default="/tmp/bloxstudio-place-a-match")
+    ap.add_argument("--gaps", help="also write the API-gap telemetry here (BLOXSTUDIO_GAPS)")
     ap.add_argument("--place", help="play this instead of the corpus place (a place file or a project folder)")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     place = os.path.expanduser(a.place or CORPUS["place_a"]["path"])
-    cmd = [STUDBENCH, place, "--play", "--from-play", "--window", "1148x1072",
+    cmd = [BLOXSTUDIO, place, "--play", "--from-play", "--window", "1148x1072",
            "--shots", "10,125", "--click", "110,143@12",
            "--luau", "server", os.path.join(HERE, "place-a-server.luau") + "@14",
            "--luau", "client", os.path.join(HERE, "place-a-client.luau") + "@14",
@@ -39,9 +39,9 @@ def main():
         cmd += ["--click", f"431,337@{t}"]
     log = os.path.join(a.out, "output.log")
     cmd += ["--screenshot", os.path.join(a.out, "shot.png"), "--log", log]
-    env = dict(os.environ, STUDBENCH_NO_AUDIO="1")  # test runs are silent, like the hidden Studios
+    env = dict(os.environ, BLOXSTUDIO_NO_AUDIO="1")  # test runs are silent, like the hidden Studios
     if a.gaps:
-        env["STUDBENCH_GAPS"] = a.gaps
+        env["BLOXSTUDIO_GAPS"] = a.gaps
     subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=300, env=env)
     text = open(log, errors="replace").read() if os.path.exists(log) else ""
     errors = [l for l in text.splitlines() if l.startswith("Error:")]

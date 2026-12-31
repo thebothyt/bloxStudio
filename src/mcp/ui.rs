@@ -11,7 +11,7 @@
 //!   results, and inline Allow / Deny actions.
 
 use egui::{Color32, CornerRadius, FontId, Pos2, Rect, RichText, Sense, Stroke, Vec2};
-use studbench_engine::theme;
+use bloxstudio_engine::theme;
 
 use super::clip_text;
 #[cfg(not(target_arch = "wasm32"))]
@@ -35,8 +35,8 @@ pub const MCP_NO_SCROLL_RECTS_KEY: &str = "mcp_no_scroll_rects";
 #[inline]
 fn mcp_touch_sized(narrow: bool) -> bool {
     narrow
-        || studbench_core::studbench_settings::touch_device()
-        || studbench_core::studbench_settings::mobile_ui()
+        || bloxstudio_core::bloxstudio_settings::touch_device()
+        || bloxstudio_core::bloxstudio_settings::mobile_ui()
 }
 
 /// Sidebar pages matching Experience Settings' category list.
@@ -102,15 +102,15 @@ fn is_recently_copied(ctx: &egui::Context, key: &str) -> bool {
         .is_some_and(|t| now >= t && (now - t) < 1.5)
 }
 
-/// Where this studbench binary is (for the desktop stdio command).
+/// Where this bloxstudio binary is (for the desktop stdio command).
 fn exe() -> String {
     #[cfg(not(target_arch = "wasm32"))]
     {
-        std::env::current_exe().map(|p| p.display().to_string()).unwrap_or_else(|_| "studbench".into())
+        std::env::current_exe().map(|p| p.display().to_string()).unwrap_or_else(|_| "bloxstudio".into())
     }
     #[cfg(target_arch = "wasm32")]
     {
-        "studbench".into()
+        "bloxstudio".into()
     }
 }
 
@@ -139,10 +139,10 @@ pub fn snippets(url: &str, token: Option<&str>) -> Snippets {
         http["headers"] = h;
     }
     Snippets {
-        claude_http: format!("claude mcp add --scope user --transport http studbench {url}{header}"),
-        claude_stdio: format!("claude mcp add --scope user studbench -- {} mcp", shell_quote(&exe)),
-        json_http: serde_json::to_string_pretty(&serde_json::json!({ "mcpServers": { "studbench": http } })).unwrap_or_default(),
-        json_stdio: serde_json::to_string_pretty(&serde_json::json!({ "mcpServers": { "studbench": { "command": exe, "args": ["mcp"] } } })).unwrap_or_default(),
+        claude_http: format!("claude mcp add --scope user --transport http bloxstudio {url}{header}"),
+        claude_stdio: format!("claude mcp add --scope user bloxstudio -- {} mcp", shell_quote(&exe)),
+        json_http: serde_json::to_string_pretty(&serde_json::json!({ "mcpServers": { "bloxstudio": http } })).unwrap_or_default(),
+        json_stdio: serde_json::to_string_pretty(&serde_json::json!({ "mcpServers": { "bloxstudio": { "command": exe, "args": ["mcp"] } } })).unwrap_or_default(),
     }
 }
 
@@ -322,7 +322,7 @@ impl Editor {
             ui.painter().rect_stroke(r, 4.0, Stroke::new(1.0, theme::divider()), egui::StrokeKind::Inside);
             let icon_cx = if count_galley.is_some() { r.min.x + 12.0 } else { r.center().x };
             let icon_r = egui::Rect::from_center_size(Pos2::new(icon_cx, r.center().y), Vec2::splat(14.0));
-            studbench_engine::ti::paint(ui.painter(), icon_r, "plug-connected", theme::text());
+            bloxstudio_engine::ti::paint(ui.painter(), icon_r, "plug-connected", theme::text());
             ui.painter().circle_filled(Pos2::new(icon_r.max.x + 1.0, r.min.y + 5.0), 3.0, col);
             if let Some(g) = count_galley {
                 ui.painter().galley(
@@ -379,7 +379,7 @@ impl Editor {
                     (screen.max.y - ins_b).max(screen.min.y + ins_t + 240.0),
                 ),
             );
-            let narrow = safe.width() < 640.0 || safe.height() < 500.0 || studbench_core::studbench_settings::mobile_ui();
+            let narrow = safe.width() < 640.0 || safe.height() < 500.0 || bloxstudio_core::bloxstudio_settings::mobile_ui();
             let pad = if narrow { Vec2::new(12.0, 12.0) } else { Vec2::splat(40.0) };
             let max_size = (safe.size() - pad).max(Vec2::new(260.0, 220.0));
             let def_size = if narrow {
@@ -577,9 +577,9 @@ impl Editor {
             .inner_margin(egui::Margin { left: 14, right: 12, top: 4, bottom: 10 })
             .show(ui, |ui| {
                 #[cfg(target_arch = "wasm32")]
-                let title = "Studbench Web";
+                let title = "BloxStudio Web";
                 #[cfg(not(target_arch = "wasm32"))]
-                let title = "Studbench MCP";
+                let title = "BloxStudio MCP";
                 ui.add(egui::Label::new(RichText::new(title).strong().size(13.0).color(theme::text())).truncate());
                 ui.add_space(4.0);
                 let pill_bg = Color32::from_rgba_unmultiplied(col.r(), col.g(), col.b(), 32);
@@ -622,7 +622,7 @@ impl Editor {
                 theme::text_dim()
             };
             let icon_r = Rect::from_center_size(Pos2::new(r.min.x + 22.0, r.center().y), Vec2::splat(16.0));
-            studbench_engine::ti::paint(p, icon_r, tab.icon(), icon_col);
+            bloxstudio_engine::ti::paint(p, icon_r, tab.icon(), icon_col);
 
             let text_col = if selected { Color32::WHITE } else { theme::text() };
             p.text(
@@ -747,7 +747,7 @@ impl Editor {
         let touch_sized = mcp_touch_sized(narrow);
 
         #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
-        let forced = std::env::var_os("STUDBENCH_MCP").is_some_and(|v| !v.is_empty() && v != "0");
+        let forced = std::env::var_os("BLOXSTUDIO_MCP").is_some_and(|v| !v.is_empty() && v != "0");
         #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
         let forced = false;
 
@@ -757,7 +757,7 @@ impl Editor {
             changed |= toggle_row(ui, &mut self.mcp.settings.enabled, None, touch_sized);
             if forced {
                 ui.add_space(3.0);
-                ui.label(RichText::new("Forced on via STUDBENCH_MCP").size(11.5).color(theme::text_dim()));
+                ui.label(RichText::new("Forced on via BLOXSTUDIO_MCP").size(11.5).color(theme::text_dim()));
             }
         });
 
@@ -795,7 +795,7 @@ impl Editor {
                     }
                     if let Some(p) = self.mcp.port() {
                         if self.mcp.env_port.is_some() {
-                            ui.label(RichText::new(format!("using {p} (STUDBENCH_MCP)")).size(11.5).color(theme::text_dim()));
+                            ui.label(RichText::new(format!("using {p} (BLOXSTUDIO_MCP)")).size(11.5).color(theme::text_dim()));
                         } else if p != self.mcp.settings.port {
                             ui.label(RichText::new(format!("using {p} (port taken)")).size(11.5).color(theme::text_dim()));
                         }
@@ -881,7 +881,7 @@ impl Editor {
             } else if cfg!(any(target_os = "ios", target_os = "android")) {
                 "Token auth is off — anyone with the URL can control this session."
             } else {
-                "Token auth is off — any local app can control Studbench."
+                "Token auth is off — any local app can control BloxStudio."
             };
             warning_banner(ui, msg);
         }
@@ -918,12 +918,12 @@ impl Editor {
                     }
                 }
             }
-            if cfg!(any(target_os = "ios", target_os = "android")) || studbench_core::studbench_settings::mobile_ui() {
+            if cfg!(any(target_os = "ios", target_os = "android")) || bloxstudio_core::bloxstudio_settings::mobile_ui() {
                 ui.add_space(10.0);
                 let hint = if cfg!(target_arch = "wasm32") {
-                    "Keep Studbench Web in the foreground while an agent calls tools (iOS pauses background tabs)."
+                    "Keep BloxStudio Web in the foreground while an agent calls tools (iOS pauses background tabs)."
                 } else {
-                    "Keep Studbench in the foreground while an agent calls tools (mobile OSes pause background apps)."
+                    "Keep BloxStudio in the foreground while an agent calls tools (mobile OSes pause background apps)."
                 };
                 info_banner(ui, hint);
             }
@@ -1188,7 +1188,7 @@ impl Editor {
         let mut answer = None;
         let screen = ctx.content_rect();
         let safe = screen.shrink(12.0);
-        let touch = studbench_core::studbench_settings::touch_device();
+        let touch = bloxstudio_core::bloxstudio_settings::touch_device();
         let max_w = (screen.width() - 24.0).clamp(260.0, 480.0);
         let def_pos = egui::pos2(
             (screen.center().x - max_w * 0.5).max(safe.min.x),
@@ -1386,7 +1386,7 @@ fn snippet_card(ui: &mut egui::Ui, title: &str, text: &str, rows: usize, touch_s
             });
         });
         ui.add_space(6.0);
-        if studbench_core::studbench_settings::touch_device() {
+        if bloxstudio_core::bloxstudio_settings::touch_device() {
             egui::Frame::NONE
                 .fill(theme::bg())
                 .stroke(Stroke::new(1.0, theme::divider()))
@@ -1477,10 +1477,10 @@ mod tests {
     #[test]
     fn snippets_carry_the_url_and_token() {
         let s = super::snippets("http://127.0.0.1:44755/mcp", Some("abc"));
-        assert!(s.claude_http.contains("--transport http studbench http://127.0.0.1:44755/mcp --header \"Authorization: Bearer abc\""), "{}", s.claude_http);
+        assert!(s.claude_http.contains("--transport http bloxstudio http://127.0.0.1:44755/mcp --header \"Authorization: Bearer abc\""), "{}", s.claude_http);
         assert!(s.claude_stdio.ends_with(" mcp") && s.claude_stdio.contains("-- "));
         let j: serde_json::Value = serde_json::from_str(&s.json_http).unwrap();
-        assert_eq!(j["mcpServers"]["studbench"]["headers"]["Authorization"], "Bearer abc");
+        assert_eq!(j["mcpServers"]["bloxstudio"]["headers"]["Authorization"], "Bearer abc");
         let n = super::snippets("http://x/mcp", None);
         assert!(!n.claude_http.contains("--header"));
         assert_eq!(super::shell_quote("/a b/c"), "'/a b/c'");
@@ -1490,7 +1490,7 @@ mod tests {
     fn mcp_panel_fits_and_clicks_copy_url_on_iphone_portrait_and_landscape() {
         for (w, h) in [(390.0_f32, 844.0_f32), (852.0_f32, 393.0_f32)] {
             let ctx = egui::Context::default();
-            let mut app = crate::app::StudbenchApp::new_in(&ctx, None, None, None, crate::app::Harness::test_empty(), false);
+            let mut app = crate::app::BloxStudioApp::new_in(&ctx, None, None, None, crate::app::Harness::test_empty(), false);
             let ed = &mut app.ed;
             ed.mcp.panel_open = true;
             ed.mcp.error = Some("A very long connection error message that must never push footer buttons off-screen".into());

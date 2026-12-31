@@ -17,7 +17,7 @@
 //! popped window holds its own `DockState`, so several tabs can share one
 //! (tab menu > Move to window) and be split / rearranged inside it; a tab
 //! dragged out of a dock (egui_dock's floating window) becomes a popped
-//! window too. Each window has a stable app id, `studbench-panel-<key>`
+//! window too. Each window has a stable app id, `bloxstudio-panel-<key>`
 //! (Wayland app_id / X11 WM_CLASS), so a window manager rule can pin it to
 //! a monitor where the window can't place itself (Wayland).
 
@@ -62,7 +62,7 @@ pub enum Near {
 /// One panel's row: where it opens.
 #[derive(Debug, Clone, Copy)]
 pub struct Placement {
-    /// `Tab::key` (also the popped window's app id: `studbench-panel-<key>`).
+    /// `Tab::key` (also the popped window's app id: `bloxstudio-panel-<key>`).
     pub key: &'static str,
     pub title: &'static str,
     pub spot: Spot,
@@ -70,7 +70,7 @@ pub struct Placement {
     pub near: &'static [Near],
     /// Share of the window a new side group takes (Left / Right / Bottom).
     pub size: f32,
-    /// Studio opens it floating rather than docked: studbench opens it as a
+    /// Studio opens it floating rather than docked: bloxstudio opens it as a
     /// popped-out window.
     pub floats: bool,
 }
@@ -89,7 +89,7 @@ use Spot::{Bottom, BottomFull, Center, Left, Right};
 /// Studio's default dock spots, from app/STUDIO-PANELS.md. A panel with no
 /// `near` match joins a group already on its side (bottom tools tab
 /// together with Output, left tools with the Toolbox, …), else splits a
-/// new one off. Rows for panels studbench doesn't have yet are here so they
+/// new one off. Rows for panels bloxstudio doesn't have yet are here so they
 /// open in the right place when they're added.
 pub const PLACEMENTS: &[Placement] = &[
     // Documents: the centre group.
@@ -558,7 +558,7 @@ fn subtree_keys(tree: &egui_dock::Tree<Tab>, at: NodeIndex) -> Vec<String> {
 
 /// A panel window: one or more tabs out of the main window.
 pub struct Popped {
-    /// `output`, `output-2`, …: the app id is `studbench-panel-<key>`.
+    /// `output`, `output-2`, …: the app id is `bloxstudio-panel-<key>`.
     pub key: String,
     pub dock: DockState<Tab>,
     /// Inner size and outer position in logical pixels, as last seen
@@ -607,10 +607,10 @@ impl Popped {
         self.open_pos
     }
     pub fn viewport_id(&self) -> egui::ViewportId {
-        egui::ViewportId::from_hash_of(("studbench-panel", &self.key))
+        egui::ViewportId::from_hash_of(("bloxstudio-panel", &self.key))
     }
     pub fn app_id(&self) -> String {
-        format!("studbench-panel-{}", self.key)
+        format!("bloxstudio-panel-{}", self.key)
     }
     /// The window title: the panel it was opened for.
     pub fn title(&self) -> String {
@@ -618,13 +618,13 @@ impl Popped {
             return t.clone();
         }
         if let Some(t) = crate::addons::panel_title_for_tab_key(&self.key) {
-            return format!("{t} — studbench");
+            return format!("{t} — bloxstudio");
         }
         if let Some(t) = crate::plugin_host::widgets_ui::window_title(&self.key) {
             return t;
         }
         let base = self.key.split('-').next().unwrap_or(&self.key);
-        format!("{} — studbench", placement(base).title)
+        format!("{} — bloxstudio", placement(base).title)
     }
     pub fn builder(&self) -> egui::ViewportBuilder {
         let mut b = egui::ViewportBuilder::default()
@@ -687,7 +687,7 @@ fn sane_size(s: [f32; 2]) -> [f32; 2] {
 }
 
 /// A move between the main window and the panel windows (the tab
-/// buttons and menus ask; StudbenchApp does it at the end of the frame).
+/// buttons and menus ask; BloxStudioApp does it at the end of the frame).
 #[derive(Debug, Clone, PartialEq)]
 pub enum DockMove {
     /// Into a new window of its own.
@@ -699,7 +699,7 @@ pub enum DockMove {
     /// Every panel window's tabs back into the main window.
     DockAll,
     /// Into a floating window inside the main window (the tab's pop-out
-    /// button, a studbench choice: Studio floats it as its own OS window).
+    /// button, a bloxstudio choice: Studio floats it as its own OS window).
     Float(Tab),
     /// A floating window's tab back into the main dock.
     Unfloat(Tab),
@@ -1205,7 +1205,7 @@ impl Panels {
                     }
                 }
             }
-            // (StudbenchApp floats and unfloats with the tab's on-screen rect.)
+            // (BloxStudioApp floats and unfloats with the tab's on-screen rect.)
             DockMove::Float(_) | DockMove::Unfloat(_) => {}
             DockMove::MoveTo(tab, key) => {
                 let Some(dest) = self.popped.iter().position(|w| w.key == key) else { return };
@@ -1449,7 +1449,7 @@ mod tests {
         assert!(dock.find_tab(&Tab::Output).is_none());
         assert_eq!(p.popped.len(), 1);
         assert_eq!(p.popped[0].key, "output");
-        assert_eq!(p.popped[0].app_id(), "studbench-panel-output");
+        assert_eq!(p.popped[0].app_id(), "bloxstudio-panel-output");
         assert_eq!(p.popped[0].pos, Some([1920.0, 40.0]));
         // The 3D view stays.
         p.apply(&mut dock, DockMove::PopOut(Tab::Viewport), [500.0, 300.0], None);
@@ -1497,7 +1497,7 @@ mod tests {
         p.pop_out(Tab::Script(rbx_dom_weak::types::Ref::new()), [400.0, 300.0], None);
         assert_eq!(p.popped[0].key, "script");
         assert_eq!(p.popped[1].key, "script-2");
-        assert_eq!(p.popped[1].title(), "Script — studbench");
+        assert_eq!(p.popped[1].title(), "Script — bloxstudio");
     }
 }
 
@@ -2032,7 +2032,7 @@ fn desktop_separator_hits_only_the_line_and_touch_drag_does_not_jump() {
             egui::CentralPanel::default()
                 .frame(egui::Frame::NONE)
                 .show(ui, |ui| {
-                    let mut style = studbench_engine::theme::dock_style(ui.style());
+                    let mut style = bloxstudio_engine::theme::dock_style(ui.style());
                     style.separator.extra = 175.0;
                     DockArea::new(dock)
                         .style(style)
@@ -2053,7 +2053,7 @@ fn desktop_separator_hits_only_the_line_and_touch_drag_does_not_jump() {
         }
     };
 
-    let desktop = studbench_core::studbench_settings::override_ui_mode_for_thread(None, Some(false));
+    let desktop = bloxstudio_core::bloxstudio_settings::override_ui_mode_for_thread(None, Some(false));
     run(&mut dock, vec![]);
     for x in [638.0, 662.0, 650.0] {
         let pos = Pos2::new(x, 250.0);
@@ -2063,7 +2063,7 @@ fn desktop_separator_hits_only_the_line_and_touch_drag_does_not_jump() {
     }
     drop(desktop);
 
-    let _touch = studbench_core::studbench_settings::override_ui_mode_for_thread(None, Some(true));
+    let _touch = bloxstudio_core::bloxstudio_settings::override_ui_mode_for_thread(None, Some(true));
     run(&mut dock, vec![]);
     assert!((sep_mid(&dock) - 650.0).abs() <= 1.0);
 

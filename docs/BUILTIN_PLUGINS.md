@@ -1,6 +1,6 @@
-# Studbench Built-in Plugins Roadmap & Inventory
+# BloxStudio Built-in Plugins Roadmap & Inventory
 
-Status of Studbench's modular built-in plugin suite (**Luau / Vide** in [`plugins/`](../plugins/) and **Native Rust** in [`src/plugin_host/builtin_suite.rs`](../src/plugin_host/builtin_suite.rs)) compared against Roblox Studio's built-in plugins cataloged in [`src/plugin_host/builtin_lazy.rs`](../src/plugin_host/builtin_lazy.rs).
+Status of BloxStudio's modular built-in plugin suite (**Luau / Vide** in [`plugins/`](../plugins/) and **Native Rust** in [`src/plugin_host/builtin_suite.rs`](../src/plugin_host/builtin_suite.rs)) compared against Roblox Studio's built-in plugins cataloged in [`src/plugin_host/builtin_lazy.rs`](../src/plugin_host/builtin_lazy.rs).
 
 ---
 
@@ -26,16 +26,16 @@ Status of Studbench's modular built-in plugin suite (**Luau / Vide** in [`plugin
 - [x] **Wind Control** (`plugins/WindControl`) — Translucent viewport HUD with live 3D `windhose.rbxm` windsock, compass drag, speed/yaw/pitch controls, and `Workspace.GlobalWind` sync.
 
 ### Native Rust (`src/plugin_host/builtin_suite.rs` & `src/device_sim/`) — 10
-- [x] **Animation Editor** (`studbench_AnimationEditor`)
-- [x] **Command Bar** (`studbench_CommandBar`)
+- [x] **Animation Editor** (`bloxstudio_AnimationEditor`)
+- [x] **Command Bar** (`bloxstudio_CommandBar`)
 - [x] **Device Simulator & Controller Emulator** (`src/device_sim/`, contributed by Str8Anonymous in PR #52) — Studio 0.748 43-device presets, safe-area insets, frames, touch/pinch/rotate/swipe emulation, and virtual Gamepad1 controller.
-- [x] **Toolbox** (`studbench_Toolbox`)
-- [x] **Terrain Editor** (`studbench_TerrainEditor`)
-- [x] **Asset Manager** (`studbench_AssetManager`)
-- [x] **Character / Rig Builder** (`studbench_RigBuilder`)
-- [x] **View Selector** (`studbench_ViewSelector`)
-- [x] **Material Picker** (`studbench_MaterialPicker`)
-- [x] **Viewport Draggers** (`studbench_Draggers`)
+- [x] **Toolbox** (`bloxstudio_Toolbox`)
+- [x] **Terrain Editor** (`bloxstudio_TerrainEditor`)
+- [x] **Asset Manager** (`bloxstudio_AssetManager`)
+- [x] **Character / Rig Builder** (`bloxstudio_RigBuilder`)
+- [x] **View Selector** (`bloxstudio_ViewSelector`)
+- [x] **Material Picker** (`bloxstudio_MaterialPicker`)
+- [x] **Viewport Draggers** (`bloxstudio_Draggers`)
 
 *(Also implemented natively inside the editor shell: Experience/Game Settings, Publish to Roblox, Collaborate, Constraint insertion, and 3D Asset Import.)*
 

@@ -3,11 +3,11 @@
 //! the controls the selected effect describes, its errors, and presets.
 //!
 //! What runs and what is saved is `game.reshade`
-//! (crates/studbench-player/src/reshade.rs); closing the panel leaves the
+//! (crates/bloxstudio-player/src/reshade.rs); closing the panel leaves the
 //! effects on.
 
 use egui::{RichText, Sense, Vec2};
-use studbench_engine::{theme, ti};
+use bloxstudio_engine::{theme, ti};
 
 use crate::app::Editor;
 
@@ -43,9 +43,9 @@ impl Editor {
 
     pub fn reshade_panel_ui(&mut self, ui: &mut egui::Ui) {
         let why = if cfg!(target_arch = "wasm32") {
-            "Effects don't run in the browser yet. studbench for Linux, Windows and macOS has them."
+            "Effects don't run in the browser yet. bloxstudio for Linux, Windows and macOS has them."
         } else {
-            "Effects don't run on phones and tablets yet. studbench for Linux, Windows and macOS has them."
+            "Effects don't run on phones and tablets yet. bloxstudio for Linux, Windows and macOS has them."
         };
         notice(ui, "color-filter", "Not available here", why, |_| {});
     }
@@ -61,9 +61,9 @@ mod desktop {
     use std::sync::Arc;
 
     use egui::{Align, Align2, Color32, CornerRadius, FontId, Layout, Rect, Stroke};
-    use studbench_player::reshade::{EffectInfo, Effects, Row};
-    use studbench_render::reshade::fx::{self, Annotations, Preset, Severity, Uniform};
-    use studbench_render::reshade::{is_fixed_definition, Status};
+    use bloxstudio_player::reshade::{EffectInfo, Effects, Row};
+    use bloxstudio_render::reshade::fx::{self, Annotations, Preset, Severity, Uniform};
+    use bloxstudio_render::reshade::{is_fixed_definition, Status};
 
     use super::*;
     use crate::file_dialog::{Kind, Purpose};
@@ -252,7 +252,7 @@ mod desktop {
             let names: Vec<&str> = effects.blamed.iter().map(|n| n.split('@').next().unwrap_or(n)).collect();
             let names = names.join(", ");
             let text = format!(
-                "Effects are off: studbench ended while these were starting: {names}. If the screen froze, \
+                "Effects are off: bloxstudio ended while these were starting: {names}. If the screen froze, \
                  one of them is too much for this GPU."
             );
             strip(ui, theme::warn(), &text, |ui| {
@@ -495,7 +495,7 @@ mod desktop {
     }
 
     fn open(path: &std::path::Path, state: &mut State) {
-        if let Err(e) = studbench_core::platform::open_path(path) {
+        if let Err(e) = bloxstudio_core::platform::open_path(path) {
             state.message = Some(format!("couldn't open {}: {e}", path.display()));
         }
     }
@@ -794,11 +794,11 @@ mod desktop {
             return;
         }
         egui::Window::new("About ReShade Effects").open(open).collapsible(false).default_width(430.0).show(ctx, |ui| {
-            ui.label("studbench runs effects written in the ReShade FX language. It has its own compiler and renderer for them.");
+            ui.label("bloxstudio runs effects written in the ReShade FX language. It has its own compiler and renderer for them.");
             ui.add_space(4.0);
-            ui.label("studbench is not affiliated with ReShade or endorsed by it.");
+            ui.label("bloxstudio is not affiliated with ReShade or endorsed by it.");
             ui.add_space(4.0);
-            ui.label("Effects come from their authors, each with a licence of its own. studbench brings none.");
+            ui.label("Effects come from their authors, each with a licence of its own. bloxstudio brings none.");
             ui.add_space(6.0);
             ui.hyperlink_to("ReShade", "https://reshade.me");
             ui.hyperlink_to("reshade-shaders on GitHub", EFFECTS_URL);

@@ -1,9 +1,9 @@
-# Studbench
+# BloxStudio
 
-Studbench is a free, open-source editor for Roblox places. You can open a place,
+BloxStudio is a free, open-source editor for Roblox places. You can open a place,
 change it, test it and save it. It is written in Rust and runs without Wine.
 
-Studbench is not made or endorsed by Roblox.
+BloxStudio is not made or endorsed by Roblox.
 
 ## What you can do with it
 
@@ -33,7 +33,7 @@ Build it yourself:
    `sudo apt install pkg-config libasound2-dev libudev-dev`.
 3. In the project folder, run `cargo build --release`.
    The first build can take a long time.
-4. Start the sample scene with `./target/release/studbench --demo`.
+4. Start the sample scene with `./target/release/bloxstudio --demo`.
 
 You need a graphics card that supports Vulkan or OpenGL (Metal on a Mac).
 On first launch it downloads about 60 MB of Studio's built-in content from

@@ -1,7 +1,7 @@
-# luau0-src, studbench patches
+# luau0-src, bloxstudio patches
 
-`luau/` is Luau (MIT, `LICENSE`). studbench's changes are marked
-`studbench:` in the source.
+`luau/` is Luau (MIT, `LICENSE`). bloxstudio's changes are marked
+`bloxstudio:` in the source.
 
 ## lua_hostcall (2026-11-09)
 
@@ -9,7 +9,7 @@
 `lua_hostcall(L, delta)` adds `delta` (+1 to enter, −1 to leave) to the
 thread's C-call depth.
 
-Why: studbench's fast paths for engine methods (`src/cmeta.rs`) run their
+Why: bloxstudio's fast paths for engine methods (`src/cmeta.rs`) run their
 own code directly inside a C function that has a continuation. Luau
 would count a Lua call made from there as yieldable, so a script `pcall`
 inside it could yield and schedule a re-entry the host isn't ready for.
@@ -65,7 +65,7 @@ wine). `/EHs` without `c` also lets an `extern "C"` function (the whole
 
 `luau/Compiler/include/luacode.h`, `luau/Compiler/src/lcode.cpp`: `luau_compile_dump` /
 `luau_free_dump` expose `Luau::BytecodeBuilder`'s built-in disassembler (`dumpEverything`,
-`dumpSourceRemarks`), raw bytecode, and function/instruction counts for studbench's
+`dumpSourceRemarks`), raw bytecode, and function/instruction counts for bloxstudio's
 Bytecode dock panel.
 
 `luau/CodeGen/include/luacodegen.h`, `luau/CodeGen/src/lcodegen.cpp`:
@@ -78,21 +78,21 @@ to inspect native IR and x86_64/ARM64 assembly in the Bytecode dock panel.
 the running thread's entry in registry `rs_thread_envs`, the table
 `threadenv` reads for `getfenv(0)` and the engine copies to the threads a
 thread makes (task.spawn / defer / delay, coroutine.create / wrap:
-`crates/studbench-engine/src/globals_parity.rs` `inherit_thread_env`). It
+`crates/bloxstudio-engine/src/globals_parity.rs` `inherit_thread_env`). It
 no longer replaces the thread's globals.
 
 Why: in Roblox, `setfenv(0, T)` makes `getfenv(0)` answer `T` in that
 thread and in the threads it makes (REE thread_globals "A after
 setfenv(0, T): getfenv(0) T", "A's child of a setfenv(0) thread: T").
-studbench's threads keep the host globals as their `LUA_GLOBALSINDEX`
+bloxstudio's threads keep the host globals as their `LUA_GLOBALSINDEX`
 (engine code reads them through it), so the script-visible environment
 lives in `rs_thread_envs` instead.
 
 ## Earlier patches
 
-Also marked `studbench:`: `lua_setcfunctionname` (a C closure's debug
+Also marked `bloxstudio:`: `lua_setcfunctionname` (a C closure's debug
 name), `lua_getinfoscript` (lua_getinfo as scripts see it: engine
-`=studbench.*` closures read as C functions), `lua_rsthreadenv` (reading the
+`=bloxstudio.*` closures read as C functions), `lua_rsthreadenv` (reading the
 running thread's Roblox-visible `getfenv(0)` without clearing `safeenv`,
 honoring registry `rs_thread_envs` for signal connector inheritance), and
 `getfenv` never handing a script the host's own globals table (`lbaselib.cpp`).

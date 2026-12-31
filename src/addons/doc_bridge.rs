@@ -1,5 +1,5 @@
 //! Safe read snapshot and undoable write command queue bridging programmable
-//! Studbench addons (`studbench.doc`) with `studbench_core::doc::Document`.
+//! BloxStudio addons (`bloxstudio.doc`) with `bloxstudio_core::doc::Document`.
 //!
 //! Reads execute against a lazily-refreshed [`DocSnapshot`] rebuilt only when
 //! `(journal_end, selection, title, root_ref)` changes, and writes queue
@@ -13,8 +13,8 @@ use rbx_dom_weak::types::{
     Attributes, Color3, Content, ContentId, Enum, Ref, Tags, Variant, Vector3,
 };
 use rbx_dom_weak::{InstanceBuilder, ustr};
-use studbench_account::cloud::CreatorKind;
-use studbench_core::doc::Document;
+use bloxstudio_account::cloud::CreatorKind;
+use bloxstudio_core::doc::Document;
 
 /// Stable opaque string key for an instance [`Ref`] inside Luau addons.
 pub fn ref_id(r: Ref) -> String {
@@ -215,7 +215,7 @@ impl DocSnapshot {
     /// Captures a fresh snapshot of `doc` (only called on demand when an addon reads the DOM tree).
     pub fn from_document(doc: &Document) -> Self {
         let _prof =
-            studbench_core::profiler::scope("addon_doc_snapshot", studbench_core::profiler::Cat::Ui);
+            bloxstudio_core::profiler::scope("addon_doc_snapshot", bloxstudio_core::profiler::Cat::Ui);
         let root_ref = doc.dom.root_ref();
         let mut id_to_ref = HashMap::new();
         let mut ref_to_id = HashMap::new();

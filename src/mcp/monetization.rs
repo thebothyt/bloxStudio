@@ -5,9 +5,9 @@
 
 use std::path::PathBuf;
 
-use studbench_account::cloud::{CloudApi, Endpoints};
-use studbench_account::game_settings::{ConfigSaveError, ConfigurationPatch, DeveloperProduct};
-use studbench_account::monetization::{
+use bloxstudio_account::cloud::{CloudApi, Endpoints};
+use bloxstudio_account::game_settings::{ConfigSaveError, ConfigurationPatch, DeveloperProduct};
+use bloxstudio_account::monetization::{
     CreateDevProductRequest, CreateGamePassRequest, ExperienceSubscription, GamePass,
     MonetizationApi, MonetizationImageUpload, UpdateDevProductRequest, UpdateGamePassRequest,
 };

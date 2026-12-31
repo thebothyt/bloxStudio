@@ -3,7 +3,7 @@
 #[cfg(not(target_arch = "wasm32"))]
 use super::*;
 #[cfg(not(target_arch = "wasm32"))]
-use studbench_core::{asset_import, fbx, mech, mesh};
+use bloxstudio_core::{asset_import, fbx, mech, mesh};
 
 pub(super) const CONTROLS: [&str; 17] = [
     "l_EC", "r_EC", "c_ELD", "c_JD", "c_PK", "l_LCP", "r_LCP", "c_CR", "c_CRUL", "l_CHR", "r_CHR",

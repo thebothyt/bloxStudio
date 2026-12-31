@@ -31,7 +31,7 @@ table inet simulation {
 }
 RULES
 test_args=(--ignored --exact device_play::tests::editor_dials_device_behind_firewall --nocapture)
-STUDBENCH_TEST_LAN_ROLE=host "$1" "${test_args[@]}" &
+BLOXSTUDIO_TEST_LAN_ROLE=host "$1" "${test_args[@]}" &
 host=$!
-STUDBENCH_TEST_LAN_ROLE=phone nsenter -t "$phone" -n "$1" "${test_args[@]}"
+BLOXSTUDIO_TEST_LAN_ROLE=phone nsenter -t "$phone" -n "$1" "${test_args[@]}"
 wait "$host"

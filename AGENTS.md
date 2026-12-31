@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Notes for coding agents (and people) working on studbench. The README covers
+Notes for coding agents (and people) working on bloxstudio. The README covers
 what the project is; this is how to find your way around and check your work.
 
 ## Build and test
@@ -10,14 +10,14 @@ For local agent iteration, prefer the fast incremental `agent` profile, scoped c
 ```sh
 # focused tests while you work
 ./tools/agent-cargo.sh test --profile quick -p <crate> --lib <filter>
-# a binary to try out: target/agent/studbench
-./tools/agent-cargo.sh build --profile agent --locked --bin studbench
+# a binary to try out: target/agent/bloxstudio
+./tools/agent-cargo.sh build --profile agent --locked --bin bloxstudio
 # every test; slow, and CI runs it on every pull request
 ./tools/agent-cargo.sh test --workspace
 ```
 
 Run focused tests while you work, and the full suite when a change reaches
-across crates. Reserve `--release` (`./tools/agent-cargo.sh build --release --locked --bin studbench`)
+across crates. Reserve `--release` (`./tools/agent-cargo.sh build --release --locked --bin bloxstudio`)
 for performance benchmarking (`--bench`), release verification, and installs.
 To keep rebuilds short:
 
@@ -28,8 +28,8 @@ To keep rebuilds short:
   times rebuild every crate in the workspace and `vendor/`
   ([docs/DEVELOPING.md](docs/DEVELOPING.md#build-profiles) has the command).
 
-The workspace is the app (`src/`) plus `crates/studbench-account` (Roblox
-session, downloads, publishing) and `crates/studbench-net` (Team Create /
+The workspace is the app (`src/`) plus `crates/bloxstudio-account` (Roblox
+session, downloads, publishing) and `crates/bloxstudio-net` (Team Create /
 network protocol). Crates in `vendor/` are third-party; change them only
 when there is no way around it.
 
@@ -43,7 +43,7 @@ signing. The separate `tools/ios/bundle.sh` uses macOS and Xcode.
 
 ## Seeing a change work
 
-Unit tests don't cover how things look or feel. studbench has its own harness
+Unit tests don't cover how things look or feel. bloxstudio has its own harness
 for that, described in [docs/DEVELOPING.md](docs/DEVELOPING.md):
 
 - `--screenshot out.png` draws a scene and saves the window.
@@ -68,14 +68,14 @@ The rest of `docs/`:
   matching Studio's editor UI and materials.
 - [docs/TEAMCREATE.md](docs/TEAMCREATE.md), [docs/AUTH.md](docs/AUTH.md):
   Team Create and sign-in.
-- `checks/parity/`: per-area notes and results comparing studbench with Studio.
+- `checks/parity/`: per-area notes and results comparing bloxstudio with Studio.
 
 ## How changes should look
 
 - The goal is to behave like Roblox Studio. When you change a behaviour or a
   number, document what it's based on (Studio's observed behaviour, the API
   dump, or a measurement) or mark it as an estimate.
-- New tuning values go in `crates/studbench-core/src/mech.rs`, not as constants
+- New tuning values go in `crates/bloxstudio-core/src/mech.rs`, not as constants
   scattered in the code.
 - Engine API is checked against Roblox's real API (`api-dump.json`). Only add
   members Roblox actually has, and update docs/ENGINE-GAPS.md when you close

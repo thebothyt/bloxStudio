@@ -14,7 +14,7 @@ use std::sync::{
 };
 
 use image::{imageops, Rgba, RgbaImage};
-use studbench_core::time::{Duration, Instant};
+use bloxstudio_core::time::{Duration, Instant};
 use serde_json::{json, Value as J};
 
 use super::exec::{base64, num, path_arg};
@@ -362,7 +362,7 @@ impl Worker {
         let in_flight = Arc::new(AtomicUsize::new(0));
         let left = in_flight.clone();
         std::thread::Builder::new()
-            .name("studbench-record".into())
+            .name("bloxstudio-record".into())
             .spawn(move || {
                 for job in rx {
                     match job {
@@ -512,7 +512,7 @@ impl Editor {
     /// Asks for a copy of the view in front, as last drawn.
     fn mcp_record_readback(&mut self) -> Option<Readback> {
         // (the frame's commands are submitted before the copy)
-        studbench_render::render_thread::wait();
+        bloxstudio_render::render_thread::wait();
         self.mcp_read_view(|r, rs| r.read_frame_async(rs))
     }
 
@@ -641,7 +641,7 @@ mod tests {
     #[test]
     fn hidden_ticks_do_not_count_as_pictures() {
         let ctx = egui::Context::default();
-        let mut app = crate::app::StudbenchApp::new_in(&ctx, None, None, None, crate::app::Harness::test_empty(), false);
+        let mut app = crate::app::BloxStudioApp::new_in(&ctx, None, None, None, crate::app::Harness::test_empty(), false);
         let ed = &mut app.ed;
         // As a drawn frame, then as `hidden_tick`, leave them.
         (ed.game.frame_no, ed.hud.viewport_drawn) = (5, true);
@@ -715,7 +715,7 @@ mod tests {
 
     #[test]
     fn an_album_makes_the_sheet_and_the_files() {
-        let dir = std::env::temp_dir().join(format!("studbench-record-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bloxstudio-record-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let save = Save::Folder(dir.clone());
         save.prepare(3).unwrap();

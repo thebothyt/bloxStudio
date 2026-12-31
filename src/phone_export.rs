@@ -5,20 +5,20 @@
 //! at once on Android, after the Files picker on iOS. That copy can be
 //! cancelled or fail, so the document counts as saved, and its Auto-Recovery
 //! copy goes, only when the native side reports the file written
-//! (`studbench_core::export_outcome`).
+//! (`bloxstudio_core::export_outcome`).
 //!
 //! Nothing here depends on the platform, so the tests run everywhere.
 
 use std::path::Path;
 
-use studbench_core::doc::{DocKind, Document};
-use studbench_core::export_outcome::ExportOutcome;
+use bloxstudio_core::doc::{DocKind, Document};
+use bloxstudio_core::export_outcome::ExportOutcome;
 
 use crate::app::Editor;
 
-/// Staging folders: `saf_<ms>` (StudbenchActivity.java) and
-/// `studbench_export_<ms>_<n>` (IosBridge.swift).
-const STAGING_PREFIXES: [&str; 2] = ["saf_", "studbench_export_"];
+/// Staging folders: `saf_<ms>` (BloxStudioActivity.java) and
+/// `bloxstudio_export_<ms>_<n>` (IosBridge.swift).
+const STAGING_PREFIXES: [&str; 2] = ["saf_", "bloxstudio_export_"];
 
 /// How many replaced exports to remember, so that their late answers are
 /// recognised. Only a few can still be copying.
@@ -156,7 +156,7 @@ impl Editor {
 
     /// Acts on what the system reported about staged files.
     pub(crate) fn poll_export_outcomes(&mut self) {
-        for (id, outcome) in studbench_core::export_outcome::take() {
+        for (id, outcome) in bloxstudio_core::export_outcome::take() {
             self.export_answered(&id, outcome);
         }
     }
@@ -254,8 +254,8 @@ mod tests {
         assert_eq!(id("/sdcard/Android/data/x/files/Exports/saf_1712/a.rbxl").as_deref(), Some("saf_1712"));
         // Without external storage the base folder is `exports`.
         assert_eq!(id("/data/x/files/exports/saf_1712/a.rbxl").as_deref(), Some("saf_1712"));
-        assert_eq!(id("/tmp/studbench_export_1712_3/a.rbxl").as_deref(), Some("studbench_export_1712_3"));
-        // Real destinations: Studbench's own folder, and lookalikes.
+        assert_eq!(id("/tmp/bloxstudio_export_1712_3/a.rbxl").as_deref(), Some("bloxstudio_export_1712_3"));
+        // Real destinations: BloxStudio's own folder, and lookalikes.
         for real in ["/x/Documents/a.rbxl", "/x/Exports/a.rbxl", "/x/saf_music/a.rbxl", "/x/saf_/a.rbxl", "/x/saf_1/sub/a.rbxl", "a.rbxl"] {
             assert_eq!(id(real), None, "{real}");
         }
@@ -278,7 +278,7 @@ mod tests {
     /// An editor with an unsaved part and its own staging and recovery folders.
     struct Phone {
         ctx: egui::Context,
-        app: crate::app::StudbenchApp,
+        app: crate::app::BloxStudioApp,
         root: std::path::PathBuf,
     }
 
@@ -290,12 +290,12 @@ mod tests {
 
     impl Phone {
         fn new(tag: &str) -> Self {
-            let root = std::env::temp_dir().join(format!("studbench_phone_{tag}_{}", std::process::id()));
+            let root = std::env::temp_dir().join(format!("bloxstudio_phone_{tag}_{}", std::process::id()));
             let _ = std::fs::remove_dir_all(&root);
             std::fs::create_dir_all(root.join("auto")).unwrap();
             let ctx = egui::Context::default();
             let harness = crate::app::Harness::test_empty();
-            let mut app = crate::app::StudbenchApp::new_in(&ctx, None, None, None, harness, false);
+            let mut app = crate::app::BloxStudioApp::new_in(&ctx, None, None, None, harness, false);
             app.ed.autosave = crate::autosave::AutoSaveState::with_dir(root.join("auto"), true);
             app.ed.start.visible = false;
             app.ed.game.doc = Document::new_place();
@@ -350,12 +350,12 @@ mod tests {
     fn a_cancelled_save_leaves_the_place_unsaved_and_says_so() {
         let mut phone = Phone::new("cancelled");
         let path = phone.app.ed.game.doc.path.clone();
-        let file = phone.save("studbench_export_1712_1");
+        let file = phone.save("bloxstudio_export_1712_1");
         assert!(file.is_file(), "staged for the system to copy");
         assert!(phone.closing_warns(), "no answer yet: not saved");
         assert!(!phone.toast().starts_with("Saved"), "{}", phone.toast());
 
-        phone.app.ed.export_answered("studbench_export_1712_1", ExportOutcome::Cancelled);
+        phone.app.ed.export_answered("bloxstudio_export_1712_1", ExportOutcome::Cancelled);
         assert!(phone.closing_warns());
         assert_eq!(phone.toast(), "Not saved: Castle.rbxl");
         assert_eq!(phone.app.ed.game.doc.path, path, "never the staging folder");

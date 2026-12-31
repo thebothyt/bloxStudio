@@ -82,10 +82,10 @@ struct Paragraph {
     /// In case of an empty paragraph ("\n"), use this as height.
     pub empty_paragraph_height: f32,
 
-    /// studbench: next bidi run id within this paragraph.
+    /// bloxstudio: next bidi run id within this paragraph.
     pub next_bidi_run: u32,
 
-    /// studbench: true when any glyph in this paragraph has `bidi_level > 0`.
+    /// bloxstudio: true when any glyph in this paragraph has `bidi_level > 0`.
     pub has_rtl: bool,
 }
 
@@ -110,7 +110,7 @@ pub fn layout(fonts: &mut FontsImpl, pixels_per_point: f32, job: Arc<LayoutJob>)
     layout_shaped(fonts, pixels_per_point, job, None)
 }
 
-/// studbench: the sections of a job as shaped into paragraphs (before any
+/// bloxstudio: the sections of a job as shaped into paragraphs (before any
 /// wrapping), kept between layouts of the same text in the same fonts.
 /// Shaping reads the text, its sections, `break_on_newline` and the pixels
 /// per point, never the wrap: a TextScaled size search, or a canvas whose
@@ -301,13 +301,13 @@ struct ShapingContext {
     prev_cluster: Option<u32>,
     bidi_level: u8,
     bidi_run: u32,
-    /// studbench: the section's [`TextFormat::outline`].
+    /// bloxstudio: the section's [`TextFormat::outline`].
     outline: Option<GlyphOutline>,
-    /// studbench: the section's [`TextFormat::blur`].
+    /// bloxstudio: the section's [`TextFormat::blur`].
     blur: f32,
-    /// studbench: the section's [`TextFormat::studio_advance`].
+    /// bloxstudio: the section's [`TextFormat::studio_advance`].
     studio_advance: Option<StudioAdvance>,
-    /// studbench: the [`StudioAdvance`] state of the job, carried from
+    /// bloxstudio: the [`StudioAdvance`] state of the job, carried from
     /// section to section (`shape_sections`).
     studio_pen: i64,
 }
@@ -339,7 +339,7 @@ impl ShapingContext {
         }
     }
 
-    /// studbench: a Studio glyph's advance in device px: the section's
+    /// bloxstudio: a Studio glyph's advance in device px: the section's
     /// [`TextFormat::studio_advance`], else FreeType's (`scale` is the
     /// face's `studio_y_scale`) rounded alone.
     fn studio_px(&mut self, nominal: i32, shaped: i32, scale: i64, units_per_em: i32) -> f32 {
@@ -367,7 +367,7 @@ struct TextRun {
     /// Byte range within the section text.
     byte_range: ByteRange,
 
-    /// studbench: UAX #9 bidi embedding level (0 = LTR, odd = RTL).
+    /// bloxstudio: UAX #9 bidi embedding level (0 = LTR, odd = RTL).
     bidi_level: u8,
 }
 
@@ -1371,7 +1371,7 @@ fn halign_and_justify_row(
         return;
     }
 
-    // studbench: a Studio text row is as wide as Roblox's line, which the line
+    // bloxstudio: a Studio text row is as wide as Roblox's line, which the line
     // breaker worked out (`line_break_studio`): whitespace a paragraph starts
     // with counts, trailing whitespace as Roblox's rules have it. It is placed
     // at that width as laid out. (A Roblox 0.747 client, RUR wrap-1x.json:
@@ -1708,7 +1708,7 @@ fn tessellate_glyphs(
                 mesh.add_triangle(idx, idx + 1, idx + 2);
                 mesh.add_triangle(idx + 2, idx + 1, idx + 3);
 
-                // studbench: Shear around the glyph baseline (`glyph.pos.y`) at
+                // bloxstudio: Shear around the glyph baseline (`glyph.pos.y`) at
                 // standard oblique slope (~12 deg, tan(12 deg) = 0.2126) so
                 // stroked outlines (taller quads) remain aligned with their fills
                 // and descenders slant cleanly below the baseline.
@@ -1911,7 +1911,7 @@ impl RowBreakCandidates {
 /// need script-aware splitting once RTL/bidi support is added.
 ///
 /// Results are appended to `out` (which is cleared first) to allow
-/// studbench: whether a grapheme cluster explicitly requests color emoji
+/// bloxstudio: whether a grapheme cluster explicitly requests color emoji
 /// presentation (Variation Selector-16, Keycap sequence, Regional Indicator
 /// flag, or ZWJ emoji sequence).
 #[inline]
@@ -2019,7 +2019,7 @@ fn shape_text(
     }
     buffer.guess_segment_properties();
 
-    // (the plan `shape` would build, kept on the face: studbench)
+    // (the plan `shape` would build, kept on the face: bloxstudio)
     let plan = font_face.shape_plan(&shaper, instance.as_ref(), &buffer);
     shaper.shape(buffer, harfrust::ShapeOptions::new().plan(plan.as_deref()))
 }

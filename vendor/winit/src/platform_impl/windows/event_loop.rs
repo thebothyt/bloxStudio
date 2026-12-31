@@ -1172,7 +1172,7 @@ unsafe fn public_window_callback_inner(
                 return;
             }
 
-            // studbench: handle both wParam == 0 (*mut RECT) and wParam != 0
+            // bloxstudio: handle both wParam == 0 (*mut RECT) and wParam != 0
             // (&mut NCCALCSIZE_PARAMS::rgrc[0]) identically, and keep rcClient == rcWindow
             // when restored (native DWM drop shadow comes from DwmExtendFrameIntoClientArea
             // in apply_diff instead of the old top += 1; bottom += 1; hack).
@@ -2219,7 +2219,7 @@ unsafe fn public_window_callback_inner(
             let window_state = userdata.window_state_lock();
             let window_flags = window_state.window_flags;
 
-            // studbench: when WS_CAPTION is stripped for undecorated windows,
+            // bloxstudio: when WS_CAPTION is stripped for undecorated windows,
             // DefWindowProcW maximizes the outer window rect to rcMonitor
             // (covering the taskbar and leaving an orphaned non-client band
             // below WM_NCCALCSIZE's rcWork client rect). Constrain the maximized

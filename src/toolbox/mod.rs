@@ -6,7 +6,7 @@
 //! * `api.rs`: the web calls over the signed-in session, `model.rs` the
 //!   defensive parsers, `categories.rs` the tabs and categories;
 //! * this file: the panel's state (kept while hidden, saved to
-//!   `<config>/studbench/toolbox.json` across restarts), a small worker
+//!   `<config>/bloxstudio/toolbox.json` across restarts), a small worker
 //!   pool so nothing waits on the network on the UI thread, the list cache
 //!   (one `List` per request key, paged), and the deep links
 //!   `toolbox:search:<category>:<query>` / `toolbox:insert:<assetId>`;
@@ -34,7 +34,7 @@ use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::{Arc, Condvar, Mutex};
 #[cfg(target_arch = "wasm32")]
 use std::sync::{Arc, Mutex};
-use studbench_core::time::Instant;
+use bloxstudio_core::time::Instant;
 
 use serde::{Deserialize, Serialize};
 
@@ -75,7 +75,7 @@ pub struct Persist {
     /// Scroll offset per view key.
     pub scroll: HashMap<String, f32>,
     pub banner_closed: bool,
-    /// Assets inserted in studbench, newest first (Recent; Roblox's own
+    /// Assets inserted in bloxstudio, newest first (Recent; Roblox's own
     /// recent list is account-side and merged in front of these).
     pub recent_local: Vec<(u64, u32)>,
     pub recent_searches: Vec<String>,
@@ -322,14 +322,14 @@ pub enum Ask {
     ToolHome { ready: insert::Ready },
     /// A plugin the account doesn't own yet: Get (free) / Cancel.
     GetPlugin { asset: Asset },
-    /// A paid asset: Studio's Buy dialog; studbench opens the store page.
+    /// A paid asset: Studio's Buy dialog; bloxstudio opens the store page.
     Paid { asset: Asset },
 }
 
 /// The audio card / detail player.
 #[derive(Default)]
 pub struct Player {
-    pub audio: Option<studbench_engine::audio::Audio>,
+    pub audio: Option<bloxstudio_engine::audio::Audio>,
     pub playing: Option<u64>,
     pub loading: Option<u64>,
     pub bytes: HashMap<u64, Arc<Vec<u8>>>,
@@ -390,7 +390,7 @@ pub struct Toolbox {
     /// Transient UI state (popups, the filter sheet, hover).
     pub ui: ui::UiState,
     /// Account-changing requests are logged instead of sent
-    /// (STUDBENCH_TOOLBOX_DRY_RUN=1, the default in checks).
+    /// (BLOXSTUDIO_TOOLBOX_DRY_RUN=1, the default in checks).
     pub dry_run: bool,
     pub sent: Vec<api::Mutation>,
     /// Results of `toolbox:*` deep links for `--result` (the check reads them).
@@ -430,7 +430,7 @@ impl Default for Toolbox {
             log: Vec::new(),
             ui: ui::UiState::default(),
             #[cfg(not(target_arch = "wasm32"))]
-            dry_run: std::env::var_os("STUDBENCH_TOOLBOX_DRY_RUN").is_some_and(|v| v != "0"),
+            dry_run: std::env::var_os("BLOXSTUDIO_TOOLBOX_DRY_RUN").is_some_and(|v| v != "0"),
             #[cfg(target_arch = "wasm32")]
             dry_run: false,
             sent: Vec::new(),
@@ -443,14 +443,14 @@ impl Default for Toolbox {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn persist_path() -> std::path::PathBuf {
-    if let Some(p) = std::env::var_os("STUDBENCH_TOOLBOX_STATE") {
+    if let Some(p) = std::env::var_os("BLOXSTUDIO_TOOLBOX_STATE") {
         return p.into();
     }
-    studbench_core::paths::config().join("studbench").join("toolbox.json")
+    bloxstudio_core::paths::config().join("bloxstudio").join("toolbox.json")
 }
 
 #[cfg(target_arch = "wasm32")]
-const WEB_PERSIST_KEY: &str = "studbench_toolbox_state";
+const WEB_PERSIST_KEY: &str = "bloxstudio_toolbox_state";
 
 fn load_persist() -> Persist {
     #[cfg(not(target_arch = "wasm32"))]
@@ -475,7 +475,7 @@ fn load_persist() -> Persist {
 
 impl Toolbox {
     /// The current Http (session or anonymous) for workers.
-    pub fn set_session(&mut self, s: Option<(studbench_account::session::Session, u64)>) {
+    pub fn set_session(&mut self, s: Option<(bloxstudio_account::session::Session, u64)>) {
         let now_in = s.is_some();
         let uid = s.as_ref().map(|x| x.1).unwrap_or(0);
         if now_in == self.signed_in && uid == self.user_id {
@@ -483,7 +483,7 @@ impl Toolbox {
         }
         #[cfg(not(target_arch = "wasm32"))]
         let h: Arc<dyn Http> = match s {
-            Some((_, uid)) if std::env::var_os("STUDBENCH_TOOLBOX_OFFLINE").is_some() => Arc::new(api::OfflineHttp(uid)),
+            Some((_, uid)) if std::env::var_os("BLOXSTUDIO_TOOLBOX_OFFLINE").is_some() => Arc::new(api::OfflineHttp(uid)),
             Some((s, _)) => Arc::new(api::SessionHttp(s)),
             None => Arc::new(api::AnonHttp),
         };
@@ -757,7 +757,7 @@ impl Toolbox {
         #[cfg(not(target_arch = "wasm32"))]
         self.pool.run(move |h| {
             let r = insert::download(h, id, &|| false)
-                .and_then(|b| studbench_core::doc::Document::decode(&b).map_err(api::Failure::Other));
+                .and_then(|b| bloxstudio_core::doc::Document::decode(&b).map_err(api::Failure::Other));
             Some(Msg::PreviewModel { id, result: r })
         });
         #[cfg(target_arch = "wasm32")]
@@ -765,7 +765,7 @@ impl Toolbox {
             let never = AtomicBool::new(false);
             let r = insert::download_async(&h, id, &never)
                 .await
-                .and_then(|b| studbench_core::doc::Document::decode(&b).map_err(api::Failure::Other));
+                .and_then(|b| bloxstudio_core::doc::Document::decode(&b).map_err(api::Failure::Other));
             Some(Msg::PreviewModel { id, result: r })
         });
     }
@@ -988,7 +988,7 @@ impl Toolbox {
         if self.player.audio.as_ref().is_some_and(|a| a.output_error().is_some()) {
             self.player.audio = None;
         }
-        let a = self.player.audio.get_or_insert_with(studbench_engine::audio::Audio::new);
+        let a = self.player.audio.get_or_insert_with(bloxstudio_engine::audio::Audio::new);
         match a.play(id, b, 0.5, 1.0, false, 0.0, Default::default()) {
             Ok(()) => {
                 #[cfg(not(target_arch = "wasm32"))]
@@ -1291,7 +1291,7 @@ mod tests {
 
     #[test]
     fn paging_and_cache() {
-        std::env::set_var("STUDBENCH_TOOLBOX_STATE", std::env::temp_dir().join("studbench-toolbox-test.json"));
+        std::env::set_var("BLOXSTUDIO_TOOLBOX_STATE", std::env::temp_dir().join("bloxstudio-toolbox-test.json"));
         let mut tb = Toolbox::default();
         let m = Arc::new(Mock::default().route("/inventory/", "v1_inventory_model.json").raw("items/details", 200, "{\"data\":[]}"));
         tb.set_http(m.clone());
@@ -1369,7 +1369,7 @@ mod tests {
 
     #[test]
     fn suggestion_races() {
-        std::env::set_var("STUDBENCH_TOOLBOX_STATE", std::env::temp_dir().join("studbench-toolbox-test-suggest.json"));
+        std::env::set_var("BLOXSTUDIO_TOOLBOX_STATE", std::env::temp_dir().join("bloxstudio-toolbox-test-suggest.json"));
         let mut tb = Toolbox::default();
         tb.st = Persist::default();
         tb.set_http(Arc::new(Mock::default()));
@@ -1403,7 +1403,7 @@ mod tests {
     /// signed in, so the rows aren't left at the typed text alone.
     #[test]
     fn suggestions_asked_again_when_signed_in() {
-        std::env::set_var("STUDBENCH_TOOLBOX_STATE", std::env::temp_dir().join("studbench-toolbox-test-suggest-session.json"));
+        std::env::set_var("BLOXSTUDIO_TOOLBOX_STATE", std::env::temp_dir().join("bloxstudio-toolbox-test-suggest-session.json"));
         let mut tb = Toolbox::default();
         tb.st = Persist::default();
         tb.set_http(Arc::new(api::AnonHttp));
@@ -1433,7 +1433,7 @@ mod tests {
 
     #[test]
     fn choosing_a_suggestion() {
-        std::env::set_var("STUDBENCH_TOOLBOX_STATE", std::env::temp_dir().join("studbench-toolbox-test-choose.json"));
+        std::env::set_var("BLOXSTUDIO_TOOLBOX_STATE", std::env::temp_dir().join("bloxstudio-toolbox-test-choose.json"));
         let mut tb = Toolbox::default();
         tb.st = Persist::default();
         let (model, plugin) = (autocomplete("autocomplete_tre.json"), autocomplete("autocomplete_tre_plugin.json"));

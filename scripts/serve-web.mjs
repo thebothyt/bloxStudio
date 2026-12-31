@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Fast static web server for Studbench Web (`dist/`).
+ * Fast static web server for BloxStudio Web (`dist/`).
  * Serves pre-compressed `.br` (Brotli) / `.gz` (Gzip) assets with proper
  * `Content-Encoding`, `Vary: Accept-Encoding`, MIME types, and immutable
  * caching on content-hashed WASM/JS/asset files.
@@ -47,11 +47,11 @@ function resolveDebugReportsDir() {
     .map((s) => s.trim())
     .find(Boolean);
   if (stateDir) {
-    return path.basename(stateDir) === "studbench-debug-reports"
+    return path.basename(stateDir) === "bloxstudio-debug-reports"
       ? path.resolve(stateDir)
       : path.join(path.resolve(stateDir), "debug-reports");
   }
-  const vpsStateDir = "/var/lib/studbench-web";
+  const vpsStateDir = "/var/lib/bloxstudio-web";
   try {
     fs.accessSync(vpsStateDir, fs.constants.W_OK);
     return path.join(vpsStateDir, "debug-reports");
@@ -95,10 +95,10 @@ function debugReportAllow(ip) {
 
 function isManualDebugReportRequest(req) {
   const ua = String(req.headers["user-agent"] || "").trim();
-  // Manual Help > Send Debug Report (Desktop, iOS, Android) uses `studbench/<ver>`,
-  // whereas mobile auto-telemetry uses `studbench-ios/<ver>` / `studbench-android/<ver>`
+  // Manual Help > Send Debug Report (Desktop, iOS, Android) uses `bloxstudio/<ver>`,
+  // whereas mobile auto-telemetry uses `bloxstudio-ios/<ver>` / `bloxstudio-android/<ver>`
   // and web auto-logging uses a browser User-Agent.
-  return /^studbench\/\d/i.test(ua);
+  return /^bloxstudio\/\d/i.test(ua);
 }
 
 function sanitizeReportId(raw) {
@@ -336,7 +336,7 @@ const MAX_PROXY_REDIRECTS = 5;
 const MAX_PROXY_RESPONSE_BYTES = 128 * 1024 * 1024;
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 const PROXY_ALLOWED_ORIGINS = new Set(
-  (process.env.ALLOWED_ORIGINS || "https://web.studbench.invalid,https://studbench.invalid")
+  (process.env.ALLOWED_ORIGINS || "https://web.bloxstudio.invalid,https://bloxstudio.invalid")
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean),
@@ -655,7 +655,7 @@ function escapeHtmlAttr(value) {
 function requestPublicOrigin(req) {
   const configured = process.env.PUBLIC_ORIGIN || process.env.MCP_PUBLIC_ORIGIN;
   if (configured) return String(configured).replace(/\/+$/, "");
-  const host = String(req.headers["x-forwarded-host"] || req.headers.host || "web.studbench.invalid")
+  const host = String(req.headers["x-forwarded-host"] || req.headers.host || "web.bloxstudio.invalid")
     .split(",")[0]
     .trim();
   const protoHeader = String(req.headers["x-forwarded-proto"] || "").split(",")[0].trim().toLowerCase();
@@ -716,15 +716,15 @@ function buildAndroidEmbedMeta(req, urlPath, manifest, fallbackApkStat) {
   const rawNotes = typeof manifest?.notes === "string" ? manifest.notes.replace(/\s+/g, " ").trim() : "";
   const notes = rawNotes.length > 180 ? `${rawNotes.slice(0, 179).trimEnd()}…` : rawNotes;
 
-  const title = "Studbench — Official APK Download";
+  const title = "BloxStudio — Official APK Download";
   const description = notes
-    ? `Direct download for the official signed Studbench Android APK.\n\nLatest: ${notes}`
-    : "Direct download for the official signed Studbench Android APK — native Roblox Studio built in Rust for Android.";
+    ? `Direct download for the official signed BloxStudio Android APK.\n\nLatest: ${notes}`
+    : "Direct download for the official signed BloxStudio Android APK — native Roblox Studio built in Rust for Android.";
 
   const canonicalUrl = `${origin}${urlPath === "/android" || urlPath === "/android/" ? "/android/latest.apk" : urlPath}`;
   const oembedUrl = `${origin}/android/oembed.json`;
 
-  let imageUrl = `${origin}/studbench-512.png`;
+  let imageUrl = `${origin}/bloxstudio-512.png`;
   let imageWidth = 512;
   let imageHeight = 512;
   let twitterCard = "summary";
@@ -767,7 +767,7 @@ function sendAndroidEmbedHtml(req, res, urlPath, manifest, fallbackApkStat = nul
   <meta name="theme-color" content="#26BDFD" />
   <meta name="description" content="${escapeHtmlAttr(m.description)}" />
   <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="Studbench" />
+  <meta property="og:site_name" content="BloxStudio" />
   <meta property="og:title" content="${escapeHtmlAttr(m.title)}" />
   <meta property="og:description" content="${escapeHtmlAttr(m.description)}" />
   <meta property="og:url" content="${escapeHtmlAttr(m.canonicalUrl)}" />
@@ -804,7 +804,7 @@ function sendAndroidOembedJson(req, res, manifest) {
     JSON.stringify({
       version: "1.0",
       type: "link",
-      provider_name: "Studbench",
+      provider_name: "BloxStudio",
       provider_url: m.origin,
       author_name: m.authorName,
       author_url: `${m.origin}/android/latest.apk`,
@@ -820,8 +820,8 @@ function sendAndroidOembedJson(req, res, manifest) {
 }
 
 const GH_RELEASES_URL =
-  process.env.STUDBENCH_RELEASES_API ||
-  "https://api.github.com/repos/studbench-org/studbench/releases?per_page=10";
+  process.env.BLOXSTUDIO_RELEASES_API ||
+  "https://api.github.com/repos/bloxstudio-org/bloxstudio/releases?per_page=10";
 const GH_CACHE_TTL_MS = 5 * 60 * 1000;
 let ghReleasesCache = { fetchedAt: 0, releases: [], inflight: null };
 
@@ -848,7 +848,7 @@ async function fetchSha256Sums(url) {
   if (!url) return map;
   try {
     const resp = await fetch(url, {
-      headers: { "User-Agent": "studbench-web/1.0" },
+      headers: { "User-Agent": "bloxstudio-web/1.0" },
       signal: AbortSignal.timeout(3500),
     });
     if (!resp.ok) return map;
@@ -868,7 +868,7 @@ async function refreshGithubReleases() {
       const resp = await fetch(GH_RELEASES_URL, {
         headers: {
           Accept: "application/vnd.github+json",
-          "User-Agent": "studbench-web/1.0",
+          "User-Agent": "bloxstudio-web/1.0",
         },
         signal: AbortSignal.timeout(4000),
       });
@@ -906,7 +906,7 @@ async function refreshGithubReleases() {
           label: tag || `v${version}`,
           prerelease: Boolean(rel.prerelease),
           published_at: rel.published_at || "",
-          html_url: rel.html_url || "https://github.invalid/studbench/releases",
+          html_url: rel.html_url || "https://github.invalid/bloxstudio/releases",
           notes: summarizeReleaseNotes(rel.body),
           android,
           ios,
@@ -962,7 +962,7 @@ async function buildMobileCatalog() {
       for (const [abi, entry] of Object.entries(manifest.apks)) {
         if (entry && typeof entry.url === "string" && entry.url.trim()) {
           localApks[abi] = {
-            name: entry.name || `studbench-${ver}-${abi}.apk`,
+            name: entry.name || `bloxstudio-${ver}-${abi}.apk`,
             url: entry.url.trim(),
             size: Number(entry.size) || 0,
             sha256: typeof entry.sha256 === "string" ? entry.sha256 : "",
@@ -983,7 +983,7 @@ async function buildMobileCatalog() {
         version_code: manifest.version_code || null,
         prerelease: false,
         published_at: manifest.published_at || "",
-        html_url: "https://github.invalid/studbench/releases",
+        html_url: "https://github.invalid/bloxstudio/releases",
         notes: typeof manifest.notes === "string" ? manifest.notes : "",
         android: localApks,
         ios: null,
@@ -1020,11 +1020,11 @@ async function sendMobilePage(req, res) {
   const catalog = await buildMobileCatalog();
   const latest = catalog.releases[0];
   const verLabel = latest?.label || "Latest";
-  const title = `Studbench Mobile — ${verLabel} Downloads (Android & iOS)`;
+  const title = `BloxStudio Mobile — ${verLabel} Downloads (Android & iOS)`;
   const description =
-    "Download official signed Studbench builds for Android (64-bit, 32-bit, x86_64) and iOS / iPadOS (.ipa).";
+    "Download official signed BloxStudio builds for Android (64-bit, 32-bit, x86_64) and iOS / iPadOS (.ipa).";
 
-  let ogImage = `${origin}/studbench-512.png`;
+  let ogImage = `${origin}/bloxstudio-512.png`;
   let ogWidth = "512";
   let ogHeight = "512";
   let twitterCard = "summary";
@@ -1062,7 +1062,7 @@ async function sendMobilePage(req, res) {
 }
 
 // Self-hosted installs keep the single-process default. On the VPS only
-// studbench-mcp owns the WebSockets and the persistent OAuth state.
+// bloxstudio-mcp owns the WebSockets and the persistent OAuth state.
 const mcpRelay = process.env.MCP_EMBEDDED === "0"
   ? null
   : (await import("./mcp-relay.mjs")).createMcpRelay({ publicOrigin: process.env.MCP_PUBLIC_ORIGIN });
@@ -1395,7 +1395,7 @@ for (const host of HOSTS) {
     if ((req.url || "").split("?")[0] !== "/__tc_udp") socket.destroy();
   });
   srv.listen(PORT, host, () => {
-    console.log(`[studbench-web] serving ${DIST} on http://${host}:${PORT} (br/gzip + immutable cache + /__tc_udp${mcpRelay ? " + /__mcp" : ""} + /__rbx_ws relay${DEBUG_REPORTS_DIR ? ` + /__debug_report -> ${DEBUG_REPORTS_DIR}` : ""})`);
+    console.log(`[bloxstudio-web] serving ${DIST} on http://${host}:${PORT} (br/gzip + immutable cache + /__tc_udp${mcpRelay ? " + /__mcp" : ""} + /__rbx_ws relay${DEBUG_REPORTS_DIR ? ` + /__debug_report -> ${DEBUG_REPORTS_DIR}` : ""})`);
   });
   servers.push(srv);
 }
@@ -1404,11 +1404,11 @@ let shuttingDown = false;
 function shutdown(signal) {
   if (shuttingDown) return;
   shuttingDown = true;
-  console.log(`[studbench-web] received ${signal}, shutting down...`);
+  console.log(`[bloxstudio-web] received ${signal}, shutting down...`);
   try {
     mcpRelay?.close();
   } catch (err) {
-    console.error("[studbench-web] mcpRelay.close failed:", err);
+    console.error("[bloxstudio-web] mcpRelay.close failed:", err);
   }
   let remaining = servers.length;
   if (remaining === 0) process.exit(0);

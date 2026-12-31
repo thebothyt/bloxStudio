@@ -1,5 +1,5 @@
 //! Project folder creation (`File > Save as Project Folder…`) and per-project
-//! configuration (`File > Project Settings…`, `studbench.toml`), unified inside
+//! configuration (`File > Project Settings…`, `bloxstudio.toml`), unified inside
 //! the File Sync dock panel.
 //!
 //! File menu entries (`export_project`, `project_settings`) hotlink straight
@@ -9,8 +9,8 @@ use std::path::PathBuf;
 
 use egui::{Align, Color32, CornerRadius, Layout, Margin, Pos2, RichText, Sense, Stroke, Vec2};
 #[cfg(any(target_os = "ios", target_os = "android"))]
-use studbench_core::ios_dialog as rfd;
-use studbench_engine::{theme, ti};
+use bloxstudio_core::ios_dialog as rfd;
+use bloxstudio_engine::{theme, ti};
 
 use crate::app::{Editor, Tab as DockTab};
 use crate::file_sync::ui::{SettingsSubtab, Tab as FsTab};
@@ -30,7 +30,7 @@ pub struct ExportDialog {
     pub error: Option<String>,
 }
 
-/// Project Config: an editable copy of the active project's `studbench.toml`.
+/// Project Config: an editable copy of the active project's `bloxstudio.toml`.
 pub struct SettingsDialog {
     /// Which project file this draft was loaded from (used to auto-refresh
     /// when the user switches projects).
@@ -186,7 +186,7 @@ impl Editor {
             .as_ref()
             .and_then(|p| p.parent())
             .map(PathBuf::from)
-            .unwrap_or_else(studbench_core::paths::home);
+            .unwrap_or_else(bloxstudio_core::paths::home);
         ExportDialog {
             opts: ExportOptions { name: safe_name(&name), ..Default::default() },
             parent: parent.display().to_string(),
@@ -576,7 +576,7 @@ impl Editor {
         }
     }
 
-    /// Inline "Project Config" (`studbench.toml`) view embedded inside
+    /// Inline "Project Config" (`bloxstudio.toml`) view embedded inside
     /// File Sync's `Settings` tab. Works for both opened project folders and
     /// File Sync-attached projects.
     pub(crate) fn file_sync_project_config_inline_ui(&mut self, ui: &mut egui::Ui) {
@@ -598,7 +598,7 @@ impl Editor {
                     ui.add(
                         egui::Label::new(
                             RichText::new(
-                                "Attach a project folder or open one from File > Open Folder to edit its studbench.toml config.",
+                                "Attach a project folder or open one from File > Open Folder to edit its bloxstudio.toml config.",
                             )
                             .size(12.0)
                             .color(theme::text_dim()),
@@ -939,7 +939,7 @@ impl Editor {
             } else {
                 ui.add(
                     egui::Label::new(
-                        RichText::new("Writes studbench.toml")
+                        RichText::new("Writes bloxstudio.toml")
                             .size(11.0)
                             .color(theme::text_dim()),
                     )
@@ -1046,7 +1046,7 @@ impl Editor {
             .iter()
             .filter_map(|(r, buf)| match self.game.doc.prop(*r, "Source") {
                 Some(rbx_dom_weak::types::Variant::String(s)) if s != buf.text => {
-                    Some((*r, studbench_net::jupiter::diff_to_char_atoms(&buf.text, &s), s))
+                    Some((*r, bloxstudio_net::jupiter::diff_to_char_atoms(&buf.text, &s), s))
                 }
                 _ => None,
             })

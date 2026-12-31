@@ -11,7 +11,7 @@ pub static FILE_SIGNATURE: &[u8] = b"\x89\xff\x0d\x0a\x1a\x0a";
 pub const FILE_VERSION: u16 = 0;
 
 /// Room made at once for a length read from the file, before its bytes are
-/// seen to be there (studbench: a damaged length asked for gigabytes).
+/// seen to be there (bloxstudio: a damaged length asked for gigabytes).
 pub const READ_AHEAD: usize = 1 << 20;
 
 pub struct ReadInterleavedBufferIter<const N: usize> {
@@ -106,7 +106,7 @@ pub trait RbxReadExt: Read {
     /// strings. This function isn't always appropriate because Roblox's formats
     /// generally aren't dilligent about data being valid Unicode.
     ///
-    /// studbench: bytes that aren't UTF-8 are read as [`text_from_bytes`] says.
+    /// bloxstudio: bytes that aren't UTF-8 are read as [`text_from_bytes`] says.
     fn read_string(&mut self) -> io::Result<String> {
         Ok(text_from_bytes(self.read_binary_string()?))
     }
@@ -447,7 +447,7 @@ fn raw_byte(c: char) -> Option<u8> {
     (offset < 0x80).then_some(0x80 + offset as u8)
 }
 
-/// studbench: Roblox's strings are bytes, and a `String` is UTF-8. Each byte
+/// bloxstudio: Roblox's strings are bytes, and a `String` is UTF-8. Each byte
 /// that isn't part of a character becomes a character that stands for it, and
 /// [`text_to_bytes`] gives the same bytes back. (The bytes of those characters
 /// themselves are read as if they weren't UTF-8, so nothing is ambiguous.)

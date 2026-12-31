@@ -1,12 +1,12 @@
 //! The Start Page's group lists from the last session, per account:
-//! `~/.cache/studbench/start-groups-<userId>.json` (STUDBENCH_CACHE_DIR moves
+//! `~/.cache/bloxstudio/start-groups-<userId>.json` (BLOXSTUDIO_CACHE_DIR moves
 //! it with the place cache). Shown at startup while the lists refresh, so
 //! the groups don't wait on ~90 requests.
 
 use std::path::PathBuf;
 
-use studbench_account::cloud::GroupInfo;
-use studbench_account::Experience;
+use bloxstudio_account::cloud::GroupInfo;
+use bloxstudio_account::Experience;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -36,7 +36,7 @@ struct File {
 const VERSION: u32 = 1;
 
 fn path(uid: u64) -> PathBuf {
-    let places = studbench_account::cloud::PlaceCache::default().root;
+    let places = bloxstudio_account::cloud::PlaceCache::default().root;
     places
         .parent()
         .map(|p| p.to_path_buf())
@@ -50,7 +50,7 @@ pub fn load(uid: u64) -> Option<Vec<CachedGroup>> {
         let raw = web_sys::window()?
             .local_storage()
             .ok()??
-            .get_item(&format!("studbench_start_groups_{uid}"))
+            .get_item(&format!("bloxstudio_start_groups_{uid}"))
             .ok()??;
         let f: File = serde_json::from_str(&raw).ok()?;
         return (f.version == VERSION).then_some(f.groups);
@@ -89,7 +89,7 @@ pub fn save(uid: u64, groups: &[GroupInfo], pages: &[Result<(Vec<Experience>, bo
             .collect();
         if let Ok(text) = serde_json::to_string(&File { version: VERSION, groups: keep }) {
             if let Some(s) = web_sys::window().and_then(|w| w.local_storage().ok().flatten()) {
-                let _ = s.set_item(&format!("studbench_start_groups_{uid}"), &text);
+                let _ = s.set_item(&format!("bloxstudio_start_groups_{uid}"), &text);
             }
         }
         return;
@@ -120,7 +120,7 @@ fn save_to(p: &std::path::Path, groups: &[GroupInfo], pages: &[Result<(Vec<Exper
     if let Some(dir) = p.parent() {
         let _ = std::fs::create_dir_all(dir);
     }
-    // Written whole, then renamed: a second studbench reading it never sees half.
+    // Written whole, then renamed: a second bloxstudio reading it never sees half.
     let tmp = p.with_extension(format!("json.{}.tmp", std::process::id()));
     if std::fs::write(&tmp, text).is_ok() && std::fs::rename(&tmp, p).is_err() {
         let _ = std::fs::remove_file(&tmp);
@@ -136,7 +136,7 @@ mod tests {
             id,
             name: format!("e{id}"),
             root_place_id: Some(id + 1),
-            creator_type: studbench_account::CreatorKind::Group,
+            creator_type: bloxstudio_account::CreatorKind::Group,
             creator_id: 9,
             creator_name: "g".into(),
             updated: String::new(),
@@ -150,7 +150,7 @@ mod tests {
 
     #[test]
     fn keeps_groups_with_experiences_and_failed_ones_from_before() {
-        let dir = std::env::temp_dir().join(format!("studbench-group-cache-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bloxstudio-group-cache-{}", std::process::id()));
         let p = dir.join("c.json");
         let groups = [group(1), group(2), group(3)];
         save_to(&p, &groups, &[Ok((vec![exp(10)], false)), Ok((vec![], false)), Ok((vec![exp(30)], true))]);

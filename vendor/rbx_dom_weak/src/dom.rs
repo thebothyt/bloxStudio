@@ -58,7 +58,7 @@ impl WeakDom {
         self.inner.instances.ptr_eq(&other.inner.instances)
     }
 
-    /// studbench: while this DOM shares its instances with copies of it, reads
+    /// bloxstudio: while this DOM shares its instances with copies of it, reads
     /// also look at what it changed. Run on any thread, the result makes it a
     /// table of its own, which it goes on with from the first write or call of
     /// this after. None when it has one, or one is being made.
@@ -521,7 +521,7 @@ impl WeakDom {
         root_referent
     }
 
-    /// studbench: fast leaf insertion for `Instance.new(class)` with pre-interned `class`
+    /// bloxstudio: fast leaf insertion for `Instance.new(class)` with pre-interned `class`
     /// and empty properties/children — avoids `InstanceBuilder`, `UstrMap`→`PropMap`
     /// conversion, `UniqueId` checks, and per-call ChaCha12 RNG (`Ref::new()`).
     #[inline]
@@ -554,7 +554,7 @@ impl WeakDom {
         referent
     }
 
-    /// studbench: fast leaf clone for a 0-child instance with no non-null `Ref`
+    /// bloxstudio: fast leaf clone for a 0-child instance with no non-null `Ref`
     /// properties. Clones `PropMap` directly (preserving COW template sharing)
     /// and skips `CloneContext`, `InstanceBuilder`, `VecDeque`, and `Ref`
     /// rewriting. Returns `None` if `referent` is missing, has children, or
@@ -628,7 +628,7 @@ impl WeakDom {
         }
     }
 
-    /// studbench: detaches every child of `referent` at once (each child's
+    /// bloxstudio: detaches every child of `referent` at once (each child's
     /// parent becomes none) and returns them in their order. O(children),
     /// where removing them one by one with `transfer_within` scans the
     /// parent's child list for each (quadratic for a 20k-part model).
@@ -636,7 +636,7 @@ impl WeakDom {
         self.detach_children_prefix(referent, usize::MAX)
     }
 
-    /// studbench: detaches up to `count` leading children, preserving the
+    /// bloxstudio: detaches up to `count` leading children, preserving the
     /// order of the remaining children.
     pub fn detach_children_prefix(&mut self, referent: Ref, count: usize) -> Vec<Ref> {
         self.note_departure(referent, usize::MAX);
@@ -674,7 +674,7 @@ impl WeakDom {
         }
     }
 
-    /// studbench: detaches the whole subtree under `referent` (not
+    /// bloxstudio: detaches the whole subtree under `referent` (not
     /// `referent` itself): every descendant ends with no parent and no
     /// children. Returns them in pre-order (each parent before its
     /// children, siblings in order) with each one's former parent.
@@ -859,7 +859,7 @@ impl WeakDom {
         root_ref
     }
 
-    /// studbench: puts a copy of `src`'s tree under `referent` below `parent_ref`,
+    /// bloxstudio: puts a copy of `src`'s tree under `referent` below `parent_ref`,
     /// each instance keeping the referent (and so every Ref property) it has in
     /// `src`. For trees many DOMs hold a copy of: no referents to make or remap.
     ///
@@ -1626,7 +1626,7 @@ fn refresh_child_indices(instances: &mut Instances, parent_ref: Ref) {
     }
 }
 
-/// studbench: removes `referent` from `parent_ref`'s child list matching Roblox's
+/// bloxstudio: removes `referent` from `parent_ref`'s child list matching Roblox's
 /// container behavior: when the parent has more than 20 children, swap-remove
 /// puts the last child into the removed slot; at 20 or fewer children,
 /// shift-remove preserves order. Uses `hint` (`Instance::child_index`) for O(1)

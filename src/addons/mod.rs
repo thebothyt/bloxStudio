@@ -1,10 +1,10 @@
-//! Editor-level Studbench Addons integration (Desktop & Web).
+//! Editor-level BloxStudio Addons integration (Desktop & Web).
 //!
-//! Manages the live [`studbench_addons::AddonRegistry`], applies active UI
+//! Manages the live [`bloxstudio_addons::AddonRegistry`], applies active UI
 //! themes, script syntax themes, icon packs, font packs, keymap presets and
 //! snippet packs, exposes optional `StudioStyleGuideColor` overrides to Roblox
 //! plugins (`plugin_host/api_theme.rs`), handles `.rsaddon` / folder import &
-//! uninstall, and backs `File > Manage Addons…` and `Studio Settings > studbench`.
+//! uninstall, and backs `File > Manage Addons…` and `Studio Settings > bloxstudio`.
 
 pub mod doc_bridge;
 pub mod host;
@@ -23,10 +23,10 @@ use std::sync::{Arc, Mutex, OnceLock, RwLock};
 
 use egui::Color32;
 #[cfg(target_arch = "wasm32")]
-use studbench_addons::MemoryAddonPackage;
+use bloxstudio_addons::MemoryAddonPackage;
 #[cfg(not(target_arch = "wasm32"))]
-use studbench_addons::validate_relative_path;
-use studbench_addons::{
+use bloxstudio_addons::validate_relative_path;
+use bloxstudio_addons::{
     AddonManifest, AddonRegistry, AddonSource, Appearance, ColorPickerStyleSpec,
     DEFAULT_UI_THEME_ID, Diagnostic, DiagnosticLevel, DiscoveryConfig, FontPack,
     ForceFieldStyleSpec, IconPack, LoadedAddon, RegisteredFontPack, RegisteredIconPack,
@@ -34,10 +34,10 @@ use studbench_addons::{
     STUDIO_SETTINGS_SCRIPT_THEME_ID, ScriptTheme, StudioIconSource, UiTheme, env_disables_addons,
     extract_rsaddon_zip,
 };
-use studbench_core::studbench_settings as rs;
-use studbench_engine::theme::{self, Appearance as EngineAppearance, UiThemePalette};
-use studbench_engine::ti::{self, FontPackOverrides, IconPackOverlay};
-use studbench_render::forcefield::{self, ForceFieldStyle};
+use bloxstudio_core::bloxstudio_settings as rs;
+use bloxstudio_engine::theme::{self, Appearance as EngineAppearance, UiThemePalette};
+use bloxstudio_engine::ti::{self, FontPackOverrides, IconPackOverlay};
+use bloxstudio_render::forcefield::{self, ForceFieldStyle};
 
 /// Active snippet item fed into the Script Editor autocomplete engine.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -74,7 +74,7 @@ struct AddonsState {
     config: DiscoveryConfig,
     registry: AddonRegistry,
     enabled: BTreeMap<String, bool>,
-    active_chrome: studbench_addons::chrome::Chrome,
+    active_chrome: bloxstudio_addons::chrome::Chrome,
     active_ui_theme_id: String,
     active_script_theme_id: String,
     active_icon_pack_id: String,
@@ -257,8 +257,8 @@ pub fn discovery_config_for_harness(
     harness: &crate::app::Harness,
     interactive: bool,
 ) -> DiscoveryConfig {
-    let deterministic = studbench_core::deterministic();
-    let env_no_addons = env_disables_addons(std::env::var("STUDBENCH_NO_ADDONS").ok().as_deref());
+    let deterministic = bloxstudio_core::deterministic();
+    let env_no_addons = env_disables_addons(std::env::var("BLOXSTUDIO_NO_ADDONS").ok().as_deref());
     DiscoveryConfig {
         interactive,
         deterministic,
@@ -271,7 +271,7 @@ pub fn discovery_config_for_harness(
 }
 
 /// Recomputes all active contributions from `registry` + `enabled` + desired IDs
-/// and pushes UI theme & icon overlay updates to `studbench_engine`.
+/// and pushes UI theme & icon overlay updates to `bloxstudio_engine`.
 fn sync_active_state(s: &mut AddonsState, bump_theme_always: bool) {
     // 1. UI Theme
     let chosen_ui = s
@@ -688,7 +688,7 @@ pub fn select_keymap(id: &str) -> bool {
     true
 }
 
-/// Enables or disables an addon by ID, persisting to `studbench-settings.json`
+/// Enables or disables an addon by ID, persisting to `bloxstudio-settings.json`
 /// and cleanly falling back any active selections that belonged to it.
 pub fn set_addon_enabled(addon_id: &str, enabled: bool) -> bool {
     if addon_id == DEFAULT_UI_THEME_ID && !enabled {
@@ -791,11 +791,11 @@ pub fn active_script_theme_seed(fallback_appearance: Appearance) -> (ScriptTheme
     }
 }
 
-pub(crate) fn active_chrome() -> studbench_addons::chrome::Chrome {
+pub(crate) fn active_chrome() -> bloxstudio_addons::chrome::Chrome {
     state().read().unwrap().active_chrome.clone()
 }
 
-/// Applies a draft [`UiTheme`] live to `studbench_engine::theme` for instant
+/// Applies a draft [`UiTheme`] live to `bloxstudio_engine::theme` for instant
 /// real-time preview without modifying persisted settings.
 pub fn preview_ui_theme(draft: &UiTheme) {
     state().write().unwrap().active_chrome.clone_from(&draft.chrome);
@@ -810,7 +810,7 @@ pub fn preview_script_theme(draft: &ScriptTheme) {
     s.active_script_theme = Some(draft.clone());
 }
 
-/// Restores `studbench_engine::theme` and the active Script Editor theme back
+/// Restores `bloxstudio_engine::theme` and the active Script Editor theme back
 /// to the currently persisted selections (e.g. when discarding unsaved changes
 /// in the Theme Customizer).
 pub fn restore_active_ui_theme() {
@@ -850,14 +850,14 @@ pub fn save_custom_ui_theme(
 
     let addon_id = match overwrite_addon_id {
         Some(existing) if !existing.is_empty() && !is_builtin_addon_id(existing) => {
-            studbench_addons::validate_addon_id(existing)?;
+            bloxstudio_addons::validate_addon_id(existing)?;
             if !can_update_theme(existing) {
                 return Err("Save a copy to preserve the original add-on and its assets.".into());
             }
             existing.to_string()
         }
         _ => {
-            let base = studbench_addons::slugify_custom_theme_id(display_name);
+            let base = bloxstudio_addons::slugify_custom_theme_id(display_name);
             let s = state().read().unwrap();
             let mut candidate = base.clone();
             let mut n = 2u32;
@@ -938,8 +938,8 @@ fn build_custom_theme_addon_files(
          name = \"{escaped_name}\"\n\
          version = \"1.0.0\"\n\
          author = \"Custom\"\n\
-         description = \"Custom theme created with the Studbench Theme Customizer.\"\n\
-         min_studbench = \"0.8.0\"\n\
+         description = \"Custom theme created with the BloxStudio Theme Customizer.\"\n\
+         min_bloxstudio = \"0.8.0\"\n\
          platforms = [\"desktop\", \"web\"]\n\
          \n\
          [contributes]\n\
@@ -1055,7 +1055,7 @@ pub fn paint_studio_ribbon_icon(
 /// Paints a Script Editor autocomplete kind icon using the player's active Icon
 /// Pack: local Studio artwork when a Studio icon pack is active, otherwise
 /// `ti::paint` (which honors custom Icon Pack glyph/bitmap/font overlays and
-/// falls back to Studbench's bundled Tabler icon set).
+/// falls back to BloxStudio's bundled Tabler icon set).
 pub fn paint_autocomplete_icon(
     p: &egui::Painter,
     r: egui::Rect,
@@ -1106,9 +1106,9 @@ pub(crate) fn resolve_instance_icon(class: &str, tinted: bool) -> Option<ClassIc
             Some((class.to_string(), ov.clone()))
         } else {
             // Check inherited base-class overrides (deterministic order: longest base name wins).
-            let mut best: Option<(&str, &studbench_addons::IconOverride)> = None;
+            let mut best: Option<(&str, &bloxstudio_addons::IconOverride)> = None;
             for (base, ov) in &pack.classes {
-                if base != class && studbench_core::doc::is_a(class, base) {
+                if base != class && bloxstudio_core::doc::is_a(class, base) {
                     let take = best.map_or(true, |(prev, _)| {
                         base.len() > prev.len()
                             || (base.len() == prev.len() && base.as_str() < prev)
@@ -1265,7 +1265,7 @@ pub fn keymap_choices() -> Vec<(String, String)> {
     let s = state().read().unwrap();
     let mut out = vec![(
         rs::DEFAULT_KEYMAP.to_string(),
-        "Default (Studbench)".to_string(),
+        "Default (BloxStudio)".to_string(),
     )];
     for k in s.registry.keymaps() {
         if is_enabled_in(&s.enabled, &k.addon_id) {
@@ -1328,14 +1328,14 @@ pub fn snapshot() -> AddonsSnapshot {
     }
 }
 
-/// Creates `<data>/studbench/addons/` if missing and opens it in the OS file manager.
+/// Creates `<data>/bloxstudio/addons/` if missing and opens it in the OS file manager.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn open_addons_folder() -> Result<PathBuf, String> {
     let dir = state().read().unwrap().registry.addons_dir().to_path_buf();
     std::fs::create_dir_all(&dir)
         .map_err(|e| format!("could not create {}: {e}", dir.display()))?;
-    if std::env::var_os("STUDBENCH_NO_OPEN").is_none() {
-        studbench_core::platform::open_path(&dir)
+    if std::env::var_os("BLOXSTUDIO_NO_OPEN").is_none() {
+        bloxstudio_core::platform::open_path(&dir)
             .map_err(|e| format!("could not open {}: {e}", dir.display()))?;
     }
     Ok(dir)
@@ -1354,7 +1354,7 @@ pub fn import_rsaddon_bytes(file_name: &str, bytes: &[u8]) -> Result<String, Str
 
     if is_builtin_addon_id(&manifest.id) {
         return Err(format!(
-            "addon id {:?} conflicts with a built-in Studbench addon",
+            "addon id {:?} conflicts with a built-in BloxStudio addon",
             manifest.id
         ));
     }
@@ -1410,7 +1410,7 @@ pub fn import_addon_from_path(path: &Path) -> Result<String, String> {
     let manifest = AddonManifest::parse_toml(&manifest_src)?;
     if is_builtin_addon_id(&manifest.id) {
         return Err(format!(
-            "addon id {:?} conflicts with a built-in Studbench addon",
+            "addon id {:?} conflicts with a built-in BloxStudio addon",
             manifest.id
         ));
     }
@@ -1491,7 +1491,7 @@ pub fn uninstall_addon(addon_id: &str) -> Result<(), String> {
 }
 
 fn is_builtin_addon_id(id: &str) -> bool {
-    studbench_addons::BUILTIN_ADDONS.iter().any(|b| {
+    bloxstudio_addons::BUILTIN_ADDONS.iter().any(|b| {
         AddonManifest::parse_toml(b.manifest_toml)
             .is_ok_and(|m| m.id == id)
     })
@@ -1559,7 +1559,7 @@ fn collect_dir_files(
 // ------------------------------------------------------------------ Web persistence
 
 #[cfg(target_arch = "wasm32")]
-const WEB_PACKAGES_STORAGE_KEY: &str = "studbench.addons.packages.v1";
+const WEB_PACKAGES_STORAGE_KEY: &str = "bloxstudio.addons.packages.v1";
 
 #[cfg(target_arch = "wasm32")]
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -1791,7 +1791,7 @@ mod tests {
         let _guard = THEME_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let mut config = DiscoveryConfig::builtins_only();
         config.no_addons = false;
-        config.memory_packages.push(studbench_addons::MemoryAddonPackage {
+        config.memory_packages.push(bloxstudio_addons::MemoryAddonPackage {
             label: "sample.rsaddon".into(),
             files: BTreeMap::from([
                 ("addon.toml".into(), br#"schema = 1
@@ -1808,7 +1808,7 @@ icon_packs = ["icons.toml"]
 "menu.new" = { image = "broken.png", glyph = "file-plus" }
 "strip.missing" = { image = "broken.png" }
 "#.to_vec()),
-                ("move.png".into(), include_bytes!("../../assets/icons/studbench-16.png").to_vec()),
+                ("move.png".into(), include_bytes!("../../assets/icons/bloxstudio-16.png").to_vec()),
                 ("broken.png".into(), Vec::new()),
             ]),
         });
@@ -1817,7 +1817,7 @@ icon_packs = ["icons.toml"]
         assert!(select_icon_pack("test.dawn"));
         assert!(!can_update_theme("test.dawn"));
         assert!(save_custom_ui_theme(&UiTheme::base_light(), None, Some("test.dawn")).is_err());
-        assert!(active_chrome().surfaces.contains_key(&studbench_addons::chrome::Role::Ribbon));
+        assert!(active_chrome().surfaces.contains_key(&bloxstudio_addons::chrome::Role::Ribbon));
         let ctx = egui::Context::default();
         apply_fonts(&ctx);
         let mut out = ctx.run_ui(Default::default(), |ui| {
@@ -1852,10 +1852,10 @@ icon_packs = ["icons.toml"]
     fn select_ui_theme_switches_and_restores_live() {
         let _guard = THEME_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let rev0 = theme::rev();
-        assert!(select_ui_theme(studbench_addons::STUDIO_LIGHT_THEME_ID));
+        assert!(select_ui_theme(bloxstudio_addons::STUDIO_LIGHT_THEME_ID));
         assert!(theme::rev() > rev0);
         assert_eq!(theme::appearance(), EngineAppearance::Light);
-        assert_eq!(active_ui_theme_id(), studbench_addons::STUDIO_LIGHT_THEME_ID);
+        assert_eq!(active_ui_theme_id(), bloxstudio_addons::STUDIO_LIGHT_THEME_ID);
         #[cfg(not(target_arch = "wasm32"))]
         assert_eq!(crate::plugin_host::api::theme::theme_name(), "Light");
 
@@ -1878,7 +1878,7 @@ icon_packs = ["icons.toml"]
         assert!(active_script_theme().is_none());
 
         // Switching to built-in Studio Light script theme works.
-        assert!(select_script_theme(studbench_addons::STUDIO_LIGHT_THEME_ID));
+        assert!(select_script_theme(bloxstudio_addons::STUDIO_LIGHT_THEME_ID));
         assert!(active_script_theme().is_some());
         assert_eq!(
             active_script_theme().unwrap().appearance,
@@ -1886,27 +1886,27 @@ icon_packs = ["icons.toml"]
         );
 
         // Disabling the addon owning the active script theme falls back to studio-settings.
-        assert!(set_addon_enabled(studbench_addons::STUDIO_LIGHT_THEME_ID, false));
+        assert!(set_addon_enabled(bloxstudio_addons::STUDIO_LIGHT_THEME_ID, false));
         assert_eq!(active_script_theme_id(), STUDIO_SETTINGS_SCRIPT_THEME_ID);
         assert!(active_script_theme().is_none());
-        assert!(set_addon_enabled(studbench_addons::STUDIO_LIGHT_THEME_ID, true));
+        assert!(set_addon_enabled(bloxstudio_addons::STUDIO_LIGHT_THEME_ID, true));
 
         // Core Studio Dark cannot be disabled.
         assert!(!set_addon_enabled(DEFAULT_UI_THEME_ID, false));
 
         // Luau snippets start disabled by default and populate active_snippets when enabled.
         assert!(active_snippets().is_empty());
-        assert!(set_addon_enabled(studbench_addons::LUAU_SNIPPETS_ADDON_ID, true));
+        assert!(set_addon_enabled(bloxstudio_addons::LUAU_SNIPPETS_ADDON_ID, true));
         assert!(active_snippets().iter().any(|s| s.prefix == "lfn"));
         // Reload preserves toggle state.
         reload();
         assert!(active_snippets().iter().any(|s| s.prefix == "lfn"));
-        assert!(set_addon_enabled(studbench_addons::LUAU_SNIPPETS_ADDON_ID, false));
+        assert!(set_addon_enabled(bloxstudio_addons::LUAU_SNIPPETS_ADDON_ID, false));
         assert!(active_snippets().is_empty());
 
         // Keymap preset bumps keymap_rev and exposes bindings.
         let km_rev0 = keymap_rev();
-        assert!(select_keymap(studbench_addons::VSCODE_KEYMAP_ADDON_ID));
+        assert!(select_keymap(bloxstudio_addons::VSCODE_KEYMAP_ADDON_ID));
         assert!(keymap_rev() > km_rev0);
         assert!(!active_keymap_bindings().is_empty());
         assert!(select_keymap(rs::DEFAULT_KEYMAP));
@@ -1918,7 +1918,7 @@ icon_packs = ["icons.toml"]
     fn import_folder_icon_pack_and_uninstall_roundtrip() {
         let _guard = THEME_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let root = std::env::temp_dir().join(format!(
-            "studbench-addons-mod-test-{}-{}",
+            "bloxstudio-addons-mod-test-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
@@ -1983,16 +1983,16 @@ Script = { glyph = "code", color = "#a6e3a1" }
         let _guard = THEME_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         init(DiscoveryConfig::builtins_only());
         // Ensure clean baseline even if user settings had an override on disk.
-        let _ = set_addon_enabled(studbench_addons::ENHANCED_FORCEFIELD_ADDON_ID, false);
+        let _ = set_addon_enabled(bloxstudio_addons::ENHANCED_FORCEFIELD_ADDON_ID, false);
 
         assert!(!is_addon_enabled(
-            studbench_addons::ENHANCED_FORCEFIELD_ADDON_ID
+            bloxstudio_addons::ENHANCED_FORCEFIELD_ADDON_ID
         ));
         assert_eq!(forcefield::style(), ForceFieldStyle::Studio);
 
         // Enabling Enhanced ForceField flips renderer style immediately.
         assert!(set_addon_enabled(
-            studbench_addons::ENHANCED_FORCEFIELD_ADDON_ID,
+            bloxstudio_addons::ENHANCED_FORCEFIELD_ADDON_ID,
             true
         ));
         assert_eq!(forcefield::style(), ForceFieldStyle::Enhanced);
@@ -2003,7 +2003,7 @@ Script = { glyph = "code", color = "#a6e3a1" }
 
         // Disabling reverts immediately to Roblox Studio's ForceField.
         assert!(set_addon_enabled(
-            studbench_addons::ENHANCED_FORCEFIELD_ADDON_ID,
+            bloxstudio_addons::ENHANCED_FORCEFIELD_ADDON_ID,
             false
         ));
         assert_eq!(forcefield::style(), ForceFieldStyle::Studio);
@@ -2029,13 +2029,13 @@ forcefield_style = "studio"
             with_addons: false,
             extra_dirs: Vec::new(),
             user_dir: None,
-            memory_packages: vec![studbench_addons::MemoryAddonPackage {
+            memory_packages: vec![bloxstudio_addons::MemoryAddonPackage {
                 label: "force-studio-ff.rsaddon".into(),
                 files,
             }],
         });
         assert!(set_addon_enabled(
-            studbench_addons::ENHANCED_FORCEFIELD_ADDON_ID,
+            bloxstudio_addons::ENHANCED_FORCEFIELD_ADDON_ID,
             true
         ));
         // Both built-in ("enhanced") and user memory addon ("studio") are enabled -> user wins.
@@ -2047,7 +2047,7 @@ forcefield_style = "studio"
         // Clean up settings overrides back to defaults.
         assert!(set_addon_enabled("test.force-studio-ff", true));
         assert!(set_addon_enabled(
-            studbench_addons::ENHANCED_FORCEFIELD_ADDON_ID,
+            bloxstudio_addons::ENHANCED_FORCEFIELD_ADDON_ID,
             false
         ));
         init(DiscoveryConfig::builtins_only());
@@ -2062,7 +2062,7 @@ forcefield_style = "studio"
         assert_eq!(active_studio_icon_source(), None);
 
         let rev0 = ti::icon_pack_rev();
-        assert!(select_icon_pack(studbench_addons::STUDIO_ICONS_ADDON_ID));
+        assert!(select_icon_pack(bloxstudio_addons::STUDIO_ICONS_ADDON_ID));
         assert_eq!(active_studio_icon_source(), Some(StudioIconSource::Modern));
         let rev1 = ti::icon_pack_rev();
         assert!(rev1 > rev0);
@@ -2075,7 +2075,7 @@ forcefield_style = "studio"
             assert!(studio_icons::resolve_modern_ribbon_icon("tool_select", false).is_some());
         }
 
-        assert!(select_icon_pack(studbench_addons::CLASSIC_STUDIO_ICONS_ADDON_ID));
+        assert!(select_icon_pack(bloxstudio_addons::CLASSIC_STUDIO_ICONS_ADDON_ID));
         assert_eq!(active_studio_icon_source(), Some(StudioIconSource::Classic));
         let rev2 = ti::icon_pack_rev();
         assert!(rev2 > rev1);
@@ -2103,20 +2103,20 @@ forcefield_style = "studio"
         let _guard = THEME_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         init(DiscoveryConfig::builtins_only());
         // Ensure clean baseline even if user settings had an override on disk.
-        let _ = set_addon_enabled(studbench_addons::MODERN_COLOR_PICKER_ADDON_ID, false);
+        let _ = set_addon_enabled(bloxstudio_addons::MODERN_COLOR_PICKER_ADDON_ID, false);
 
         assert!(!is_addon_enabled(
-            studbench_addons::MODERN_COLOR_PICKER_ADDON_ID
+            bloxstudio_addons::MODERN_COLOR_PICKER_ADDON_ID
         ));
         assert!(!modern_color_picker_enabled());
 
         // Enabling Modern Color Picker flips the helper immediately.
         assert!(set_addon_enabled(
-            studbench_addons::MODERN_COLOR_PICKER_ADDON_ID,
+            bloxstudio_addons::MODERN_COLOR_PICKER_ADDON_ID,
             true
         ));
         assert!(is_addon_enabled(
-            studbench_addons::MODERN_COLOR_PICKER_ADDON_ID
+            bloxstudio_addons::MODERN_COLOR_PICKER_ADDON_ID
         ));
         assert!(modern_color_picker_enabled());
 
@@ -2126,7 +2126,7 @@ forcefield_style = "studio"
 
         // Disabling reverts immediately to the classic Select Color dialog.
         assert!(set_addon_enabled(
-            studbench_addons::MODERN_COLOR_PICKER_ADDON_ID,
+            bloxstudio_addons::MODERN_COLOR_PICKER_ADDON_ID,
             false
         ));
         assert!(!modern_color_picker_enabled());
@@ -2173,7 +2173,7 @@ forcefield_style = "studio"
         );
         let mut cfg = DiscoveryConfig::builtins_only();
         cfg.no_addons = false;
-        cfg.memory_packages.push(studbench_addons::MemoryAddonPackage {
+        cfg.memory_packages.push(bloxstudio_addons::MemoryAddonPackage {
             label: "custom.emerald-night.rsaddon".into(),
             files,
         });

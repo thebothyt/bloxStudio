@@ -9,10 +9,10 @@ use std::collections::{HashMap, HashSet};
 use glam::{Mat3, Vec3};
 use rbx_dom_weak::types::{Ref, Variant, Vector3};
 use rbx_dom_weak::{ustr, InstanceBuilder};
-use studbench_core::attachment::model_pivot;
-use studbench_core::body::{is_rigid_joint, joint_frames, joint_parts};
-use studbench_core::doc::{self, Document};
-use studbench_core::math::{cf_inv, cf_mul, Xform};
+use bloxstudio_core::attachment::model_pivot;
+use bloxstudio_core::body::{is_rigid_joint, joint_frames, joint_parts};
+use bloxstudio_core::doc::{self, Document};
+use bloxstudio_core::math::{cf_inv, cf_mul, Xform};
 
 use crate::anim_editor::rig;
 use crate::anim_editor::state::ValidationSeverity;

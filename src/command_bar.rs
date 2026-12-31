@@ -22,14 +22,14 @@ use serde::{Deserialize, Serialize};
 use crate::plugin_host::native::{
     NativeHostCtx, NativePlugin, NativePluginEntry, NativePluginMeta, NativePluginRequest,
 };
-use studbench_engine::theme;
+use bloxstudio_engine::theme;
 use crate::studio_settings as settings;
 
 use crate::script_editor::{autocomplete, code_assist, edit_ops};
-use studbench_core::time::{Duration, Instant};
+use bloxstudio_core::time::{Duration, Instant};
 
 /// Stable plugin id under [`crate::plugin_host::PluginHost`].
-pub const PLUGIN_ID: &str = "studbench_CommandBar";
+pub const PLUGIN_ID: &str = "bloxstudio_CommandBar";
 /// Shell capability / ribbon action id owned by this plugin.
 pub const CAPABILITY: &str = "command_bar";
 
@@ -129,7 +129,7 @@ fn popup_border() -> Color32 {
     theme::divider()
 }
 
-/// Static manifest for Studbench's modular Command Bar plugin.
+/// Static manifest for BloxStudio's modular Command Bar plugin.
 pub const META: NativePluginMeta = NativePluginMeta {
     id: PLUGIN_ID,
     display_name: "Command Bar",
@@ -204,7 +204,7 @@ pub struct CommandBarPlugin {
     assist_worker: code_assist::CodeAssistManager,
     /// Signed-in Roblox account, supplied by the host each frame.
     account_id: Option<u64>,
-    account_client: Option<studbench_core::assets::SharedClient>,
+    account_client: Option<bloxstudio_core::assets::SharedClient>,
     /// Code Assist errors waiting for the host to log them.
     assist_logs: Vec<String>,
 }
@@ -242,7 +242,7 @@ impl CommandBarPlugin {
             return FontId::monospace(size);
         };
         let size_bits = size.to_bits();
-        let font_rev = studbench_engine::ti::font_pack_rev();
+        let font_rev = bloxstudio_engine::ti::font_pack_rev();
         if let Some((ref cached_name, cached_size, cached_rev, ref cached_id)) = self.cached_font {
             if cached_name == &name && cached_size == size_bits && cached_rev == font_rev {
                 return cached_id.clone();
@@ -269,7 +269,7 @@ impl CommandBarPlugin {
         font_id
     }
 
-    pub fn set_account(&mut self, id: Option<u64>, client: Option<studbench_core::assets::SharedClient>) {
+    pub fn set_account(&mut self, id: Option<u64>, client: Option<bloxstudio_core::assets::SharedClient>) {
         self.account_id = id;
         self.account_client = client;
     }
@@ -334,8 +334,8 @@ impl CommandBarPlugin {
     }
 
     fn default_state_path() -> PathBuf {
-        studbench_core::paths::config()
-            .join("studbench")
+        bloxstudio_core::paths::config()
+            .join("bloxstudio")
             .join("command_bar.json")
     }
 
@@ -344,7 +344,7 @@ impl CommandBarPlugin {
             return;
         }
         self.initialized = true;
-        if interactive && !studbench_core::deterministic() {
+        if interactive && !bloxstudio_core::deterministic() {
             let path = Self::default_state_path();
             let loaded = load_state(&path);
             self.open = loaded.open;
@@ -556,7 +556,7 @@ impl CommandBarPlugin {
                                         if presp.hovered() {
                                             ui.painter().rect_filled(pr, 3.0, icon_btn_hover());
                                         }
-                                        studbench_engine::ti::paint(
+                                        bloxstudio_engine::ti::paint(
                                             ui.painter(),
                                             pr.shrink(5.0),
                                             "player-play-filled",
@@ -669,7 +669,7 @@ impl CommandBarPlugin {
                                         if presp.hovered() {
                                             ui.painter().rect_filled(pr, 3.0, icon_btn_hover());
                                         }
-                                        studbench_engine::ti::paint(
+                                        bloxstudio_engine::ti::paint(
                                             ui.painter(),
                                             pr.shrink(5.0),
                                             "player-play-filled",
@@ -682,7 +682,7 @@ impl CommandBarPlugin {
                                         if dresp.hovered() {
                                             ui.painter().rect_filled(dr, 3.0, icon_btn_hover());
                                         }
-                                        studbench_engine::ti::paint(
+                                        bloxstudio_engine::ti::paint(
                                             ui.painter(),
                                             dr.shrink(5.0),
                                             "trash",
@@ -806,9 +806,9 @@ impl NativePlugin for CommandBarPlugin {
         let mut run_clicked = false;
         let mut history_anchor: Option<Rect> = None;
         let mut bookmark_anchor: Option<Rect> = None;
-        let input_id = egui::Id::new("studbench_command_bar_input");
+        let input_id = egui::Id::new("bloxstudio_command_bar_input");
 
-        let (side_l, side_r) = if studbench_core::studbench_settings::touch_device() {
+        let (side_l, side_r) = if bloxstudio_core::bloxstudio_settings::touch_device() {
             let insets = crate::android_bridge::safe_insets_for(&ctx);
             (
                 insets[0].round().clamp(0.0, 120.0) as i8,
@@ -1191,7 +1191,7 @@ impl NativePlugin for CommandBarPlugin {
                 } else {
                     icon_dim()
                 };
-                studbench_engine::ti::paint(ui.painter(), bm_rect.shrink(5.0), bm_icon, bm_color);
+                bloxstudio_engine::ti::paint(ui.painter(), bm_rect.shrink(5.0), bm_icon, bm_color);
                 if bm_resp.clicked() {
                     self.popup = if self.popup == ActivePopup::Bookmarks {
                         ActivePopup::None
@@ -1213,7 +1213,7 @@ impl NativePlugin for CommandBarPlugin {
                     icon_btn_bg()
                 };
                 ui.painter().rect_filled(hist_rect, CornerRadius::same(4), hist_bg);
-                studbench_engine::ti::paint(ui.painter(), hist_rect.shrink(5.0), "history", icon_bright());
+                bloxstudio_engine::ti::paint(ui.painter(), hist_rect.shrink(5.0), "history", icon_bright());
                 if hist_resp.clicked() {
                     self.popup = if self.popup == ActivePopup::History {
                         ActivePopup::None
@@ -1244,7 +1244,7 @@ impl NativePlugin for CommandBarPlugin {
                     egui::pos2(run_rect.left() + 14.0, run_rect.center().y),
                     Vec2::splat(13.0),
                 );
-                studbench_engine::ti::paint(ui.painter(), tri_rect, "player-play-filled", run_fg);
+                bloxstudio_engine::ti::paint(ui.painter(), tri_rect, "player-play-filled", run_fg);
                 ui.painter().text(
                     egui::pos2(run_rect.left() + 26.0, run_rect.center().y),
                     egui::Align2::LEFT_CENTER,
@@ -1342,11 +1342,11 @@ mod tests {
     /// client's, switched in one view or by focusing a client's own window.
     #[test]
     fn command_bar_runs_on_the_side_in_front_in_play() {
-        use studbench_engine::runtime::{RunMode, Side};
+        use bloxstudio_engine::runtime::{RunMode, Side};
         for windows in [false, true] {
             let ctx = egui::Context::default();
             let mut app =
-                crate::app::StudbenchApp::new_in(&ctx, None, None, None, crate::app::Harness::test_empty(), false);
+                crate::app::BloxStudioApp::new_in(&ctx, None, None, None, crate::app::Harness::test_empty(), false);
             let ed = &mut app.ed;
             ed.game.fixed_dt = Some(1.0 / 60.0);
             ed.game.default_player_scripts = false;
@@ -1389,7 +1389,7 @@ mod tests {
     #[test]
     fn command_bar_executes_luau_in_edit_vm_logs_output_and_supports_undo() {
         let ctx = egui::Context::default();
-        let mut app = crate::app::StudbenchApp::new_in(
+        let mut app = crate::app::BloxStudioApp::new_in(
             &ctx,
             None,
             None,

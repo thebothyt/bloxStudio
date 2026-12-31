@@ -15,8 +15,8 @@ use egui::text::{CCursor, CCursorRange};
 use egui::{Color32, Event, FontId, Key, Pos2, Rect, Sense, Stroke, Vec2};
 use rbx_dom_weak::types::{BrickColor, Ref, Variant};
 use rbx_dom_weak::{ustr, WeakDom};
-use studbench_core::api::{self, Api, Kind as ApiKind};
-use studbench_core::doc::Document;
+use bloxstudio_core::api::{self, Api, Kind as ApiKind};
+use bloxstudio_core::doc::Document;
 
 use super::pairs::{self, CursorContext};
 use super::{tokenize, Tok};
@@ -33,7 +33,7 @@ const DOC_MAX_DISPLAY_LINES: usize = 8;
 /// Studio's crisp 1px solid border around the autocomplete menu and doc view.
 const POPUP_BORDER_PX: f32 = 1.0;
 
-/// Studio's row height: `font_size + 2pt` (in Studbench's 1.3 px/pt scale).
+/// Studio's row height: `font_size + 2pt` (in BloxStudio's 1.3 px/pt scale).
 pub fn popup_row_height(font_size: f32) -> f32 {
     (font_size + 2.6).round().max(14.0)
 }
@@ -241,7 +241,7 @@ impl ThemeColors {
         }
     }
 
-    pub fn from_addon(ac: &studbench_addons::ScriptAutocompleteColors) -> Self {
+    pub fn from_addon(ac: &bloxstudio_addons::ScriptAutocompleteColors) -> Self {
         let c = crate::addons::rgba_to_color32;
         let menu_bg = c(ac.menu_bg);
         let secondary_text = c(ac.secondary_text);
@@ -685,7 +685,7 @@ impl State {
         self.scroll_to_selected = true;
     }
 
-    /// Merges addon-contributed completion items (from `studbench.editor.on_complete`)
+    /// Merges addon-contributed completion items (from `bloxstudio.editor.on_complete`)
     /// into the current autocomplete popup.
     pub fn merge_addon_items(
         &mut self,
@@ -1790,7 +1790,7 @@ fn find_require_child(dom: &WeakDom, parent: Ref, seg: &str) -> Option<Ref> {
         if let Some((r, _)) = find_dom_child_by_class(dom, parent, seg) {
             return Some(r);
         }
-        if let Some(svc_class) = studbench_core::mech::service_class_for_name(seg) {
+        if let Some(svc_class) = bloxstudio_core::mech::service_class_for_name(seg) {
             if let Some((r, _)) = find_dom_child_by_class(dom, parent, svc_class) {
                 return Some(r);
             }
@@ -4241,7 +4241,7 @@ impl MemberQuery {
             (None, None) => {}
             (Some((id, rev)), Some(d)) if id == d.id && rev <= d.journal_end() => {
                 if !d.marks_since(rev)?.iter().all(|mark| matches!(
-                    mark, studbench_core::doc::Mark::Prop(r, name)
+                    mark, bloxstudio_core::doc::Mark::Prop(r, name)
                         if Some(*r) == script && name.as_str() == "Source"
                 )) {
                     return None;
@@ -4260,10 +4260,10 @@ impl MemberQuery {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn member_candidates(
-    results: Vec<studbench_luau_analysis::Item>,
+    results: Vec<bloxstudio_luau_analysis::Item>,
     op: AccessOp, op_pos: usize, cfg: &Cfg,
 ) -> Vec<Item> {
-    use studbench_luau_analysis::Kind;
+    use bloxstudio_luau_analysis::Kind;
     let mut items = Vec::new();
     let mut classes = HashMap::<String, HashSet<String>>::new();
     for entry in results {
@@ -5071,7 +5071,7 @@ fn gather_require_path_candidates(
             }
             let is_mod = child.class.as_str() == "ModuleScript";
             let has_children = !child.children().is_empty();
-            let is_service = at_root && studbench_core::doc::is_service(child.class.as_str());
+            let is_service = at_root && bloxstudio_core::doc::is_service(child.class.as_str());
             if is_mod || has_children || child.class.as_str() == "Folder" || is_service {
                 let mut item = Item::new(
                     child.name.clone(),
@@ -7500,7 +7500,7 @@ mod tests {
     #[test]
     fn large_completion_names_and_signatures_stay_in_separate_columns() {
         let ctx = egui::Context::default();
-        studbench_engine::ti::install(&ctx);
+        bloxstudio_engine::ti::install(&ctx);
         let screen = Rect::from_min_size(Pos2::ZERO, Vec2::new(760.0, 480.0));
         let caret = Rect::from_min_size(Pos2::new(700.0, 60.0), Vec2::new(2.0, 32.0));
         let signature = "(childName: string, timeOut: number) → Instance · Instance";
@@ -7592,7 +7592,7 @@ mod tests {
 
         // Popup UI renders cleanly and Ctrl+Z undoes accepted completion.
         let ctx = egui::Context::default();
-        studbench_engine::ti::install(&ctx);
+        bloxstudio_engine::ti::install(&ctx);
         let id = egui::Id::new("ac_popup_undo_test");
         let mut text = "loc".to_string();
         let mut ac = State::default();
@@ -7661,7 +7661,7 @@ mod tests {
         assert_eq!(ItemKind::Property.studio_icon_stem(), "Property");
 
         let ctx = egui::Context::default();
-        studbench_engine::ti::install(&ctx);
+        bloxstudio_engine::ti::install(&ctx);
         let id = egui::Id::new("ac_studio_parity_test");
         let mut ac = State {
             open: true,

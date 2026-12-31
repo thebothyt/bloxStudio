@@ -11,19 +11,19 @@
 
 use std::collections::{HashMap, HashSet};
 use std::sync::mpsc::{self, Receiver, Sender};
-use studbench_core::time::{Duration, Instant};
+use bloxstudio_core::time::{Duration, Instant};
 
 use egui::{
     Align, Align2, Color32, FontId, Id, Layout, Margin, Order, Pos2, Rect, RichText,
     Sense, Stroke, StrokeKind, TextureHandle, Vec2,
 };
-use studbench_account::cloud::CloudOrigin;
-use studbench_account::collaborators::{
+use bloxstudio_account::cloud::CloudOrigin;
+use bloxstudio_account::collaborators::{
     CollaborateSnapshot, CollaboratorAction, CollaboratorEntry, CollaboratorSearchHit,
     PermissionChange, SubjectKey, SubjectType,
 };
-use studbench_account::VersionType;
-use studbench_engine::theme;
+use bloxstudio_account::VersionType;
+use bloxstudio_engine::theme;
 
 use crate::app::Editor;
 use crate::cloud_ui::LivePeerInfo;
@@ -442,7 +442,7 @@ fn draw_avatar(
         } else {
             "shield"
         };
-        studbench_engine::ti::paint(p, rect.shrink(size * 0.24), icon_name, theme::text_dim());
+        bloxstudio_engine::ti::paint(p, rect.shrink(size * 0.24), icon_name, theme::text_dim());
     }
 
     if let Some(active) = presence {
@@ -1436,7 +1436,7 @@ impl Editor {
             24.0,
             accent.gamma_multiply(if dark { 0.18 } else { 0.12 }),
         );
-        studbench_engine::ti::paint(
+        bloxstudio_engine::ti::paint(
             card_ui.painter(),
             Rect::from_center_size(badge.center(), Vec2::splat(22.0)),
             icon,
@@ -1486,7 +1486,7 @@ impl Editor {
             Stroke::new(1.0, border),
             StrokeKind::Inside,
         );
-        studbench_engine::ti::paint(
+        bloxstudio_engine::ti::paint(
             ui.painter(),
             Rect::from_center_size(Pos2::new(rect.min.x + 17.0, rect.center().y), Vec2::splat(15.0)),
             "search",
@@ -1535,7 +1535,7 @@ impl Editor {
                     Vec2::splat(18.0),
                 );
                 let x = ui.interact(xr, ui.id().with("collab_search_clear"), Sense::click());
-                studbench_engine::ti::paint(
+                bloxstudio_engine::ti::paint(
                     ui.painter(),
                     xr.shrink(3.0),
                     "x",
@@ -1769,8 +1769,8 @@ impl Editor {
         let has_owner_row = snap.collaborators.iter().any(|c| c.is_owner);
         if !has_owner_row && !snap.owner_name.is_empty() {
             let owner_kind = match snap.owner_type {
-                studbench_account::cloud::CreatorKind::Group => SubjectType::Group,
-                studbench_account::cloud::CreatorKind::User => SubjectType::User,
+                bloxstudio_account::cloud::CreatorKind::Group => SubjectType::Group,
+                bloxstudio_account::cloud::CreatorKind::User => SubjectType::User,
             };
             let peer = if owner_kind == SubjectType::User {
                 shown_peer_uids.insert(snap.owner_id);
@@ -1950,7 +1950,7 @@ impl Editor {
                         ui.painter().rect_filled(xr, 3.0, theme::hover_bg());
                         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
                     }
-                    studbench_engine::ti::paint(
+                    bloxstudio_engine::ti::paint(
                         ui.painter(),
                         xr.shrink(4.0),
                         "x",
@@ -2329,9 +2329,9 @@ mod tests {
     }
 
     #[cfg(not(target_arch = "wasm32"))]
-    fn dirty_cloud_editor() -> (egui::Context, crate::app::StudbenchApp, CloudOrigin) {
+    fn dirty_cloud_editor() -> (egui::Context, crate::app::BloxStudioApp, CloudOrigin) {
         let ctx = egui::Context::default();
-        let mut app = crate::app::StudbenchApp::new_in(
+        let mut app = crate::app::BloxStudioApp::new_in(
             &ctx,
             None,
             None,
@@ -2347,7 +2347,7 @@ mod tests {
             experience: "My Game".into(),
             root_place_id: 222,
             creator_id: 1,
-            creator_type: studbench_account::CreatorKind::User,
+            creator_type: bloxstudio_account::CreatorKind::User,
             creator_name: "tester".into(),
             team_create: Some(false),
             local_copy: false,
@@ -2372,7 +2372,7 @@ mod tests {
         CollaborateSnapshot {
             universe_id,
             owner_id: 1,
-            owner_type: studbench_account::CreatorKind::User,
+            owner_type: bloxstudio_account::CreatorKind::User,
             owner_name: "tester".into(),
             can_manage: true,
             can_cloud_edit: true,
@@ -2394,7 +2394,7 @@ mod tests {
         ed.collaborate.snapshot = Some(sample_snapshot(111, Some(false)));
         ed.cloud.status = Some((
             111,
-            studbench_account::TeamCreateStatus {
+            bloxstudio_account::TeamCreateStatus {
                 enabled: Some(false),
                 ..Default::default()
             },

@@ -2,8 +2,8 @@
 //! the document until the user accepts the returned model.
 use super::*;
 mod character_hash;
-use studbench_account::{cloud::AssetUploadRequest, CloudApi, Endpoints};
-use studbench_core::{
+use bloxstudio_account::{cloud::AssetUploadRequest, CloudApi, Endpoints};
+use bloxstudio_core::{
     local_assets::{self, Kind, LocalAsset},
     mech::*,
 };
@@ -43,7 +43,7 @@ fn shift(dom: &mut WeakDom, delta: Vec3) {
 }
 
 // AutoSetupUtils.setPivotOffset places the pivot at the feet. Place the copy
-// at the current view target using Studbench's existing scene collision checks.
+// at the current view target using BloxStudio's existing scene collision checks.
 pub(super) fn place(editor: &mut Editor, dom: &mut WeakDom) {
     use crate::toolbox::insert::{aabb, move_to, translate};
     let roots = dom.root().children().to_vec();
@@ -150,7 +150,7 @@ impl Input {
         let group = doc
             .cloud
             .as_ref()
-            .filter(|c| c.creator_type == studbench_account::CreatorKind::Group && c.creator_id > 0)
+            .filter(|c| c.creator_type == bloxstudio_account::CreatorKind::Group && c.creator_id > 0)
             .map(|c| c.creator_id);
         Ok(Self {
             center: offset,
@@ -660,7 +660,7 @@ impl Worker {
                             let raw = field.as_str()?;
                             raw.parse()
                                 .ok()
-                                .or_else(|| studbench_core::assets::asset_ref(raw).map(|a| a.id))
+                                .or_else(|| bloxstudio_core::assets::asset_ref(raw).map(|a| a.id))
                         })
                         .filter(|n| *n > 0)
                         .ok_or("Roblox finished without a model asset.")?;
@@ -714,7 +714,7 @@ fn generated_meshes(dom: &WeakDom) -> impl Iterator<Item = (u64, bool)> + '_ {
         let asset = keys
             .into_iter()
             .filter_map(|key| doc::content_string(i.properties.get(&ustr(key)).cloned()))
-            .find_map(|uri| studbench_core::assets::asset_ref(&uri))?;
+            .find_map(|uri| bloxstudio_core::assets::asset_ref(&uri))?;
         Some((asset.id, i.class == "MeshPart" && i.name == "Head"))
     })
 }
@@ -805,14 +805,14 @@ impl Panel {
                     if job.stop.load(Ordering::Relaxed) {
                         break;
                     }
-                    let _ = studbench_core::assets::public_prefetch(id);
+                    let _ = bloxstudio_core::assets::public_prefetch(id);
                     if is_head {
                         head = Some(id);
                     }
                 }
                 // Offer the authored controls on the first validation report.
                 if let Some(id) = head.filter(|_| !job.stop.load(Ordering::Relaxed)) {
-                    let _ = studbench_core::assets::remote_cached(id);
+                    let _ = bloxstudio_core::assets::remote_cached(id);
                 }
             }
             job.send(Update::Done(
@@ -916,10 +916,10 @@ impl Panel {
                     ui.selectable_value(&mut o.avatar, name, name);
                 }
             });
-            ui.checkbox(&mut o.client_import, "Import and upload GLB in Studbench")
+            ui.checkbox(&mut o.client_import, "Import and upload GLB in BloxStudio")
                 .on_hover_text("Download the generated GLB and upload it as a Roblox model instead of having the Auto Setup server create the model.");
             if o.client_import {
-                ui.label("Studbench will upload the generated model, meshes and textures to Roblox before insertion. This does not list them on Marketplace.");
+                ui.label("BloxStudio will upload the generated model, meshes and textures to Roblox before insertion. This does not list them on Marketplace.");
             }
             ui.checkbox(&mut o.reduce, "Reduce triangle count");
             ui.checkbox(&mut o.extra_joints, "Additional R15 joints");
@@ -1000,7 +1000,7 @@ impl Panel {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use studbench_account::{
+    use bloxstudio_account::{
         mock::{MockReply, MockServer},
         Cookie, Profile, Session,
     };
@@ -1088,7 +1088,7 @@ mod tests {
 
     #[test]
     fn local_mesh_is_uploaded_only_for_the_reviewed_copy() {
-        use studbench_core::asset_import::{import_local_bytes, TargetKind};
+        use bloxstudio_core::asset_import::{import_local_bytes, TargetKind};
         let mesh = import_local_bytes(
             "head.obj",
             b"v 0 0 0\nv 1 0 0\nv 0 1 1\nf 1 2 3\n",
@@ -1284,7 +1284,7 @@ mod tests {
     }
 
     fn head_glb() -> Vec<u8> {
-        let mesh = studbench_core::mesh::MeshData {
+        let mesh = bloxstudio_core::mesh::MeshData {
             positions: vec![Vec3::ZERO, Vec3::X, Vec3::ONE],
             normals: vec![Vec3::Z; 3],
             uvs: vec![glam::Vec2::ZERO; 3],
@@ -1417,8 +1417,8 @@ mod tests {
     #[ignore = "replay a saved mannequin GLB and its uploaded Roblox model with a loopback server"]
     fn saved_client_upload() {
         let (Some(glb), Some(model)) = (
-            std::env::var_os("STUDBENCH_AUTO_SETUP_GLB"),
-            std::env::var_os("STUDBENCH_AUTO_SETUP_UPLOADED"),
+            std::env::var_os("BLOXSTUDIO_AUTO_SETUP_GLB"),
+            std::env::var_os("BLOXSTUDIO_AUTO_SETUP_UPLOADED"),
         ) else {
             return;
         };

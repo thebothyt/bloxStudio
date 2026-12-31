@@ -9,17 +9,17 @@ use rbx_dom_weak::{ustr, InstanceBuilder, WeakDom};
 use super::*;
 
 /// Settings go to a per-process temp folder (one for every test module:
-/// STUDBENCH_PLUGIN_DATA is process-wide, so a second folder set by another
+/// BLOXSTUDIO_PLUGIN_DATA is process-wide, so a second folder set by another
 /// module's tests would move the files under a running test).
 pub(crate) fn temp_data() {
     // (the engine's `__rs_…` internals are hidden in the shipped binary and
     // in a non-test build of the engine crate; plugin tests drive them)
-    studbench_engine::globals_parity::show_internals(true);
+    bloxstudio_engine::globals_parity::show_internals(true);
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {
-        let dir = std::env::temp_dir().join(format!("studbench-plugin-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bloxstudio-plugin-test-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
-        std::env::set_var("STUDBENCH_PLUGIN_DATA", &dir);
+        std::env::set_var("BLOXSTUDIO_PLUGIN_DATA", &dir);
     });
 }
 
@@ -653,7 +653,7 @@ fn opening_a_place_starts_eager_builtins_once() {
     // second start hits "Cannot create more than one button" (SimulationStep,
     // UIEditor on every place open).
     temp_data();
-    let dir = std::env::temp_dir().join(format!("studbench-builtin-once-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bloxstudio-builtin-once-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let mut dom = WeakDom::new(InstanceBuilder::new("DataModel"));
@@ -716,7 +716,7 @@ fn play_copies_run_with_play_values() {
 
 #[test]
 fn plugins_folder_order() {
-    let dir = std::env::temp_dir().join(format!("studbench-plugin-order-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bloxstudio-plugin-order-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("Sub/Deeper")).unwrap();
     for f in ["Zz.lua", "Aa.lua", "b.LUA", "Ab.rbxmx", "Zy.rbxmx", "M.rbxm", "skip.luau", "x.txt", "Sub/In.lua", "Sub/Deeper/D.lua", "Sub/no.rbxmx"] {
@@ -792,7 +792,7 @@ fn input_object_changed_and_property_signals_fire_once_per_write() {
 
 #[test]
 fn command_identity_gets_plugin_manager_interface() {
-    use studbench_engine::runtime::security::{with_main_identity, COMMAND};
+    use bloxstudio_engine::runtime::security::{with_main_identity, COMMAND};
 
     let rt = crate::studio_hooks::new_runtime().unwrap();
     rt.enter(World::new(Document::new_place(), RunMode::Run));
@@ -806,7 +806,7 @@ fn command_identity_gets_plugin_manager_interface() {
 #[test]
 fn builtin_plugin_runs_at_identity_6_with_roblox_script_capabilities() {
     temp_data();
-    let dir = std::env::temp_dir().join(format!("studbench-builtin-test-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bloxstudio-builtin-test-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     // Write a minimal valid binary .rbxm with a Script whose Source is Luau bytecode or plain string.
@@ -856,7 +856,7 @@ fn builtin_plugin_runs_at_identity_6_with_roblox_script_capabilities() {
 #[test]
 fn builtin_plugin_round2_apis_and_security_gates() {
     temp_data();
-    let dir = std::env::temp_dir().join(format!("studbench-builtin-r2-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bloxstudio-builtin-r2-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let mut dom = WeakDom::new(InstanceBuilder::new("DataModel"));
@@ -1032,7 +1032,7 @@ fn builtin_plugin_round2_apis_and_security_gates() {
             .write_to(&mut std::io::Cursor::new(&mut png_bytes), image::ImageFormat::Png)
             .unwrap();
     }
-    studbench_core::assets::register_generated("rbxtemp://987654321", png_bytes);
+    bloxstudio_core::assets::register_generated("rbxtemp://987654321", png_bytes);
 
     let mut doc = Document::new_place();
     let mut h = PluginHost::default();
@@ -1052,14 +1052,14 @@ fn builtin_plugin_round2_apis_and_security_gates() {
     let out = lines(&mut h);
     assert!(has(&out, "r2_ok"), "{out:#?}");
     assert!(has(&out, "user_gate true true false false"), "{out:#?}");
-    studbench_core::assets::unregister_generated("rbxtemp://987654321");
+    bloxstudio_core::assets::unregister_generated("rbxtemp://987654321");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
 fn deferred_builtin_plugins_load_on_first_use() {
     temp_data();
-    let dir = std::env::temp_dir().join(format!("studbench-lazy-builtin-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bloxstudio-lazy-builtin-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
 
@@ -1193,10 +1193,10 @@ fn deferred_builtin_plugins_load_on_first_use() {
 
 #[test]
 fn builtin_tool_selector_registers_one_of_each_and_never_materializes_unchosen() {
-    use studbench_core::studbench_settings::{BuiltinTool, BuiltinToolChoices, ToolImpl};
+    use bloxstudio_core::bloxstudio_settings::{BuiltinTool, BuiltinToolChoices, ToolImpl};
 
     temp_data();
-    let dir = std::env::temp_dir().join(format!("studbench-tool-selector-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bloxstudio-tool-selector-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
 
@@ -1261,7 +1261,7 @@ fn builtin_tool_selector_registers_one_of_each_and_never_materializes_unchosen()
         assert_eq!(ui_ribbon::promoted_builtin_tool("builtin_MaterialPicker.rbxm", choices), None);
     }
 
-    // 2) Built-in plugins ON, default (all studbench): only non-duplicated TagEditor registers.
+    // 2) Built-in plugins ON, default (all bloxstudio): only non-duplicated TagEditor registers.
     //    Unchosen duplicated plugins are absent and never materialize even if woken or triggered.
     {
         let mut doc = Document::new_place();
@@ -1417,7 +1417,7 @@ fn builtin_plugins_stay_off_plugins_tab_and_have_studio_icons() {
 
     // On a machine with Studio SVG textures installed, every single built-in
     // icon URI must resolve to an existing PNG file on disk.
-    let has_svg = studbench_core::assets::resolve(
+    let has_svg = bloxstudio_core::assets::resolve(
         "rbxasset://studio_svg_textures/Shared/Ribbon/Dark/Medium/RibbonToolbox.png",
         None,
     )
@@ -1425,7 +1425,7 @@ fn builtin_plugins_stay_off_plugins_tab_and_have_studio_icons() {
     if has_svg {
         let mut missing = Vec::new();
         for (p, tb, id, uri) in &icon_uris {
-            let ok = studbench_core::assets::resolve(uri, None).is_some_and(|path| path.is_file());
+            let ok = bloxstudio_core::assets::resolve(uri, None).is_some_and(|path| path.is_file());
             if !ok {
                 missing.push(format!("{p} {tb}/{id} -> {uri}"));
             }
@@ -1440,7 +1440,7 @@ fn edit_sound_preview_syncs_dom_properties_and_edit_vm() {
     use rbx_dom_weak::{ustr, InstanceBuilder};
     use std::time::Duration;
 
-    let dir = studbench_core::assets::content_dir().join("sounds");
+    let dir = bloxstudio_core::assets::content_dir().join("sounds");
     let _ = std::fs::create_dir_all(&dir);
     // 0.30 s 16-bit mono WAV at 16 kHz.
     let n = 4800u32;
@@ -1465,11 +1465,11 @@ fn edit_sound_preview_syncs_dom_properties_and_edit_vm() {
     let _ = std::fs::write(dir.join("app-edit-preview.wav"), &wav);
     let id = "rbxasset://sounds/app-edit-preview.wav".to_string();
 
-    let mut game = studbench_player::game::Game::new(None);
+    let mut game = bloxstudio_player::game::Game::new(None);
     let mut host = PluginHost::default();
     let _ = host.with_edit_vm(&mut game.doc, |_| ());
 
-    let tick = |game: &mut studbench_player::game::Game, host: &mut PluginHost| {
+    let tick = |game: &mut bloxstudio_player::game::Game, host: &mut PluginHost| {
         let (cmds, seeks, listener) = host.take_edit_audio_requests();
         let ev = game.edit_audio_tick(cmds, seeks, listener);
         host.deliver_edit_audio_events(&mut game.doc, &ev);
@@ -1579,7 +1579,7 @@ fn sound_and_audio_player_props_layout_matches_studio() {
 #[test]
 fn native_plugin_suite_register_toggle_swap_and_unload() {
     use crate::anim_editor::host::{AnimationEditorPlugin, CAPABILITY, PLUGIN_ID};
-    use studbench_core::studbench_settings::{BuiltinToolChoices, ToolImpl};
+    use bloxstudio_core::bloxstudio_settings::{BuiltinToolChoices, ToolImpl};
 
     let mut host = PluginHost::default();
     super::native::register_default_suite(host.native_mut());
@@ -1623,7 +1623,7 @@ fn native_plugin_suite_register_toggle_swap_and_unload() {
 
 #[test]
 fn bundled_luau_directory_plugin_loads_with_shared_packages() {
-    let dir = std::env::temp_dir().join(format!("studbench_bundled_suite_{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bloxstudio_bundled_suite_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let pkgs = dir.join("_packages");
     let plug = dir.join("QuickTool");
@@ -1664,16 +1664,16 @@ tb:CreateButton("open", "Open", "")
 
     let out = lines(&mut host);
     assert!(
-        out.iter().any(|l| l.contains("BUNDLED_OK:helper:vide-test-1:studbench_QuickTool")),
+        out.iter().any(|l| l.contains("BUNDLED_OK:helper:vide-test-1:bloxstudio_QuickTool")),
         "unexpected output: {out:?}"
     );
-    assert!(ui_ribbon::is_builtin_plugin_group("studbench_QuickTool"));
+    assert!(ui_ribbon::is_builtin_plugin_group("bloxstudio_QuickTool"));
     let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
 fn bundled_vide_and_studio_theme_run_reactively_in_plugin_host() {
-    let dir = std::env::temp_dir().join(format!("studbench_vide_suite_{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bloxstudio_vide_suite_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let pkgs = dir.join("_packages");
     let plug = dir.join("VideProbe");
@@ -1762,9 +1762,9 @@ print(string.format(
 #[test]
 fn suite_disable_persists_and_survives_sync_builtin_choices() {
     use crate::anim_editor::host::PLUGIN_ID;
-    use studbench_core::studbench_settings::BuiltinToolChoices;
+    use bloxstudio_core::bloxstudio_settings::BuiltinToolChoices;
 
-    let prefs_path = std::env::temp_dir().join(format!("studbench_suite_prefs_{}.json", std::process::id()));
+    let prefs_path = std::env::temp_dir().join(format!("bloxstudio_suite_prefs_{}.json", std::process::id()));
     let _ = std::fs::remove_file(&prefs_path);
 
     let mut host = PluginHost::default();
@@ -1796,7 +1796,7 @@ fn suite_disable_persists_and_survives_sync_builtin_choices() {
 #[test]
 fn all_nine_rust_builtin_suite_plugins_register_toggle_and_coordinate_with_choices() {
     use super::builtin_suite;
-    use studbench_core::studbench_settings::{BuiltinToolChoices, ToolImpl};
+    use bloxstudio_core::bloxstudio_settings::{BuiltinToolChoices, ToolImpl};
 
     let mut host = PluginHost::default();
     super::native::register_default_suite(host.native_mut());
@@ -1902,8 +1902,8 @@ fn bundled_vide_tag_editor_mounts_reacts_and_unmounts_cleanly() {
     let loaded = host.loaded();
     let te = loaded
         .iter()
-        .find(|p| p.name == "studbench_TagEditor")
-        .expect("studbench_TagEditor should be loaded");
+        .find(|p| p.name == "bloxstudio_TagEditor")
+        .expect("bloxstudio_TagEditor should be loaded");
     assert!(te.running, "TagEditor should be running");
     assert!(te.errors.is_empty(), "TagEditor had startup errors: {:?}", te.errors);
 
@@ -1912,7 +1912,7 @@ fn bundled_vide_tag_editor_mounts_reacts_and_unmounts_cleanly() {
     let btn = model
         .groups
         .iter()
-        .find(|g| g.plugin_name == "studbench_TagEditor")
+        .find(|g| g.plugin_name == "bloxstudio_TagEditor")
         .and_then(|g| g.buttons.first())
         .expect("TagEditor toolbar button");
     assert_eq!(btn.id, "tag_editor");
@@ -2028,11 +2028,11 @@ fn bundled_vide_suite_plugins_load_act_and_unmount_cleanly() {
     frames(&mut host, &mut doc, 6);
 
     for name in [
-        "studbench_AlignmentTool",
-        "studbench_AudioDiscovery",
-        "studbench_CollisionGroups",
-        "studbench_TagEditor",
-        "studbench_WindControl",
+        "bloxstudio_AlignmentTool",
+        "bloxstudio_AudioDiscovery",
+        "bloxstudio_CollisionGroups",
+        "bloxstudio_TagEditor",
+        "bloxstudio_WindControl",
     ] {
         let info = host
             .loaded()
@@ -2065,7 +2065,7 @@ fn bundled_vide_suite_plugins_load_act_and_unmount_cleanly() {
     };
 
     // 1) AlignmentTool: open, click Align (default Center + X) -> both parts move to X = 5.0!
-    let align_btn = btn_of("studbench_AlignmentTool");
+    let align_btn = btn_of("bloxstudio_AlignmentTool");
     let align_w = widget_of("AlignmentTool");
     assert_eq!(doc.dom.get_by_ref(align_w).map(|i| i.children().len()), Some(0));
     host.trigger(super::Trigger::Fire(align_btn, "Click"));
@@ -2087,20 +2087,20 @@ fn bundled_vide_suite_plugins_load_act_and_unmount_cleanly() {
     assert_eq!(doc.dom.get_by_ref(align_w).map(|i| i.children().len()), Some(0));
 
     // 2) WindControl: open (mounts CoreGui ScreenGui overlay!), verify GlobalWind HUD & unmount cleanly.
-    let wind_btn = btn_of("studbench_WindControl");
+    let wind_btn = btn_of("bloxstudio_WindControl");
     let core_gui = doc.find_child(doc.dom.root_ref(), "CoreGui").expect("CoreGui");
-    assert!(doc.find_named(core_gui, "StudbenchWindControlGui").is_none());
+    assert!(doc.find_named(core_gui, "BloxStudioWindControlGui").is_none());
     host.trigger(super::Trigger::Fire(wind_btn, "Click"));
     frames(&mut host, &mut doc, 4);
-    let wind_gui = doc.find_named(core_gui, "StudbenchWindControlGui").expect("CoreGui WindControl HUD");
+    let wind_gui = doc.find_named(core_gui, "BloxStudioWindControlGui").expect("CoreGui WindControl HUD");
     let val_disp = doc.find_named(wind_gui, "ValueDisplay").expect("ValueDisplay");
     assert_eq!(doc.prop(val_disp, "Text"), Some(Variant::String("0.0 sps".into())));
     host.trigger(super::Trigger::Fire(wind_btn, "Click"));
     frames(&mut host, &mut doc, 2);
-    assert!(doc.find_named(core_gui, "StudbenchWindControlGui").is_none());
+    assert!(doc.find_named(core_gui, "BloxStudioWindControlGui").is_none());
 
     // 3) CollisionGroups: open, click Default row -> verify Default checkbox renders & toggles cleanly!
-    let cg_btn = btn_of("studbench_CollisionGroups");
+    let cg_btn = btn_of("bloxstudio_CollisionGroups");
     let cg_w = widget_of("CollisionGroups");
     host.trigger(super::Trigger::Fire(cg_btn, "Click"));
     frames(&mut host, &mut doc, 4);
@@ -2117,7 +2117,7 @@ fn bundled_vide_suite_plugins_load_act_and_unmount_cleanly() {
     assert_eq!(doc.dom.get_by_ref(cg_w).map(|i| i.children().len()), Some(0));
 
     // 4) AudioDiscovery: open, verify WindLoop row renders with its SoundId!
-    let ad_btn = btn_of("studbench_AudioDiscovery");
+    let ad_btn = btn_of("bloxstudio_AudioDiscovery");
     let ad_w = widget_of("AudioDiscovery");
     host.trigger(super::Trigger::Fire(ad_btn, "Click"));
     frames(&mut host, &mut doc, 4);
@@ -2134,18 +2134,18 @@ fn bundled_vide_suite_plugins_load_act_and_unmount_cleanly() {
     // Verify the remaining 12 Vide plugins also loaded with zero errors,
     // exercise their core actions, and unmount cleanly!
     for name in [
-        "studbench_MaterialManager",
-        "studbench_PivotEditor",
-        "studbench_StyleEditor",
-        "studbench_LocalizationTools",
-        "studbench_FindInPlace",
-        "studbench_ObjectBrowser",
-        "studbench_9SliceEditor",
-        "studbench_PathEditor",
-        "studbench_TextureViewer",
-        "studbench_PlayerEmulator",
-        "studbench_EventEmulator",
-        "studbench_ForceVisualizationControl",
+        "bloxstudio_MaterialManager",
+        "bloxstudio_PivotEditor",
+        "bloxstudio_StyleEditor",
+        "bloxstudio_LocalizationTools",
+        "bloxstudio_FindInPlace",
+        "bloxstudio_ObjectBrowser",
+        "bloxstudio_9SliceEditor",
+        "bloxstudio_PathEditor",
+        "bloxstudio_TextureViewer",
+        "bloxstudio_PlayerEmulator",
+        "bloxstudio_EventEmulator",
+        "bloxstudio_ForceVisualizationControl",
     ] {
         let info = host
             .loaded()
@@ -2157,7 +2157,7 @@ fn bundled_vide_suite_plugins_load_act_and_unmount_cleanly() {
     }
 
     // 5) MaterialManager: open, click CreateVariantBtn -> inserts MaterialVariant under MaterialService.
-    let mm_btn = btn_of("studbench_MaterialManager");
+    let mm_btn = btn_of("bloxstudio_MaterialManager");
     let mm_w = widget_of("MaterialManager");
     host.trigger(super::Trigger::Fire(mm_btn, "Click"));
     frames(&mut host, &mut doc, 4);
@@ -2176,7 +2176,7 @@ fn bundled_vide_suite_plugins_load_act_and_unmount_cleanly() {
     // 6) PivotEditor: open, click SnapBottom -> sets PartA PivotOffset.Y = -1.0, then ResetPivotBtn resets to 0.
     doc.selection = vec![p1, p2];
     frames(&mut host, &mut doc, 2);
-    let piv_btn = btn_of("studbench_PivotEditor");
+    let piv_btn = btn_of("bloxstudio_PivotEditor");
     let piv_w = widget_of("PivotEditor");
     host.trigger(super::Trigger::Fire(piv_btn, "Click"));
     frames(&mut host, &mut doc, 4);
@@ -2201,7 +2201,7 @@ fn bundled_vide_suite_plugins_load_act_and_unmount_cleanly() {
     assert_eq!(doc.dom.get_by_ref(piv_w).map(|i| i.children().len()), Some(0));
 
     // 7) StyleEditor: open, click NewSheetBtn + AddRuleBtn -> creates StyleSheet + StyleRule.
-    let se_btn = btn_of("studbench_StyleEditor");
+    let se_btn = btn_of("bloxstudio_StyleEditor");
     let se_w = widget_of("StyleEditor");
     host.trigger(super::Trigger::Fire(se_btn, "Click"));
     frames(&mut host, &mut doc, 4);
@@ -2221,7 +2221,7 @@ fn bundled_vide_suite_plugins_load_act_and_unmount_cleanly() {
     assert_eq!(doc.dom.get_by_ref(se_w).map(|i| i.children().len()), Some(0));
 
     // 8) LocalizationTools: open, click NewTableBtn -> creates LocalizationTable under LocalizationService.
-    let loc_btn = btn_of("studbench_LocalizationTools");
+    let loc_btn = btn_of("bloxstudio_LocalizationTools");
     let loc_w = widget_of("LocalizationTools");
     host.trigger(super::Trigger::Fire(loc_btn, "Click"));
     frames(&mut host, &mut doc, 4);
@@ -2238,7 +2238,7 @@ fn bundled_vide_suite_plugins_load_act_and_unmount_cleanly() {
     assert_eq!(doc.dom.get_by_ref(loc_w).map(|i| i.children().len()), Some(0));
 
     // 9) FindInPlace: open, verify root mounts and unmounts cleanly.
-    let fip_btn = btn_of("studbench_FindInPlace");
+    let fip_btn = btn_of("bloxstudio_FindInPlace");
     let fip_w = widget_of("FindInPlace");
     host.trigger(super::Trigger::Fire(fip_btn, "Click"));
     frames(&mut host, &mut doc, 4);
@@ -2248,7 +2248,7 @@ fn bundled_vide_suite_plugins_load_act_and_unmount_cleanly() {
     assert_eq!(doc.dom.get_by_ref(fip_w).map(|i| i.children().len()), Some(0));
 
     // 10) ObjectBrowser: open, verify live Enum list populates and unmounts cleanly.
-    let ob_btn = btn_of("studbench_ObjectBrowser");
+    let ob_btn = btn_of("bloxstudio_ObjectBrowser");
     let ob_w = widget_of("ObjectBrowser");
     host.trigger(super::Trigger::Fire(ob_btn, "Click"));
     frames(&mut host, &mut doc, 4);
@@ -2267,7 +2267,7 @@ fn bundled_vide_suite_plugins_load_act_and_unmount_cleanly() {
     let img = doc.dom.insert(sg, InstanceBuilder::new("ImageLabel").with_name("SliceImg"));
     doc.selection = vec![img];
     frames(&mut host, &mut doc, 2);
-    let ns_btn = btn_of("studbench_9SliceEditor");
+    let ns_btn = btn_of("bloxstudio_9SliceEditor");
     let ns_w = widget_of("9SliceEditor");
     host.trigger(super::Trigger::Fire(ns_btn, "Click"));
     frames(&mut host, &mut doc, 4);
@@ -2290,7 +2290,7 @@ fn bundled_vide_suite_plugins_load_act_and_unmount_cleanly() {
     // 12) PathEditor: open, click CreatePathBtn -> inserts starter Path2D with 3 control points, then apply S-Curve.
     doc.selection = vec![sg];
     frames(&mut host, &mut doc, 2);
-    let pe_btn = btn_of("studbench_PathEditor");
+    let pe_btn = btn_of("bloxstudio_PathEditor");
     let pe_w = widget_of("PathEditor");
     host.trigger(super::Trigger::Fire(pe_btn, "Click"));
     frames(&mut host, &mut doc, 4);
@@ -2316,7 +2316,7 @@ fn bundled_vide_suite_plugins_load_act_and_unmount_cleanly() {
             .with_property("Texture", Variant::Content("rbxassetid://123456".into())),
     );
     frames(&mut host, &mut doc, 1);
-    let tv_btn = btn_of("studbench_TextureViewer");
+    let tv_btn = btn_of("bloxstudio_TextureViewer");
     let tv_w = widget_of("TextureViewer");
     host.trigger(super::Trigger::Fire(tv_btn, "Click"));
     frames(&mut host, &mut doc, 4);
@@ -2326,7 +2326,7 @@ fn bundled_vide_suite_plugins_load_act_and_unmount_cleanly() {
     assert_eq!(doc.dom.get_by_ref(tv_w).map(|i| i.children().len()), Some(0));
 
     // 14) PlayerEmulator: open, toggle MainSwitchToggle, open Country dropdown & pick JP, unmount cleanly.
-    let pem_btn = btn_of("studbench_PlayerEmulator");
+    let pem_btn = btn_of("bloxstudio_PlayerEmulator");
     let pem_w = widget_of("PlayerEmulator");
     host.trigger(super::Trigger::Fire(pem_btn, "Click"));
     frames(&mut host, &mut doc, 4);
@@ -2344,7 +2344,7 @@ fn bundled_vide_suite_plugins_load_act_and_unmount_cleanly() {
     assert_eq!(doc.dom.get_by_ref(pem_w).map(|i| i.children().len()), Some(0));
 
     // 15) EventEmulator: open, click SaveBtn & SendBtn -> adds RepopulatableHistory item, unmount cleanly.
-    let ev_btn = btn_of("studbench_EventEmulator");
+    let ev_btn = btn_of("bloxstudio_EventEmulator");
     let ev_w = widget_of("EventEmulator");
     host.trigger(super::Trigger::Fire(ev_btn, "Click"));
     frames(&mut host, &mut doc, 4);
@@ -2360,34 +2360,34 @@ fn bundled_vide_suite_plugins_load_act_and_unmount_cleanly() {
     assert_eq!(doc.dom.get_by_ref(ev_w).map(|i| i.children().len()), Some(0));
 
     // 16) ForceVisualizationControl: CoreGui viewport HUD mounts, toggles DrawTotalNetForce, and unmounts cleanly.
-    let fv_btn = btn_of("studbench_ForceVisualizationControl");
+    let fv_btn = btn_of("bloxstudio_ForceVisualizationControl");
     let cg = doc.find_child(doc.dom.root_ref(), "CoreGui").expect("CoreGui");
     host.trigger(super::Trigger::Fire(fv_btn, "Click"));
     frames(&mut host, &mut doc, 4);
-    let fv_hud = doc.find_named(cg, "StudbenchForceVisualization").expect("ForceVisualization CoreGui HUD");
+    let fv_hud = doc.find_named(cg, "BloxStudioForceVisualization").expect("ForceVisualization CoreGui HUD");
     let net_btn = doc.find_named(fv_hud, "Toggle_DrawTotalNetForce").expect("Toggle_DrawTotalNetForce");
     host.trigger(super::Trigger::Fire(net_btn, "Activated"));
     frames(&mut host, &mut doc, 2);
     host.trigger(super::Trigger::Fire(fv_btn, "Click"));
     frames(&mut host, &mut doc, 2);
-    assert!(doc.find_named(cg, "StudbenchForceVisualization").is_none(), "ForceVisualization HUD should unmount cleanly");
+    assert!(doc.find_named(cg, "BloxStudioForceVisualization").is_none(), "ForceVisualization HUD should unmount cleanly");
 
     // Verify every bundled Vide plugin's placement matches STUDIO-PANELS.md.
     use crate::panels::{placement, Spot};
     for (plugin_name, want_spot) in [
-        ("studbench_AlignmentTool", Spot::Left),
-        ("studbench_FindInPlace", Spot::Left),
-        ("studbench_LocalizationTools", Spot::Left),
-        ("studbench_PlayerEmulator", Spot::Left),
-        ("studbench_TagEditor", Spot::Right),
-        ("studbench_CollisionGroups", Spot::Right),
-        ("studbench_StyleEditor", Spot::Right),
-        ("studbench_PathEditor", Spot::Right),
-        ("studbench_EventEmulator", Spot::Right),
-        ("studbench_MaterialManager", Spot::Bottom),
-        ("studbench_AudioDiscovery", Spot::Bottom),
-        ("studbench_TextureViewer", Spot::Bottom),
-        ("studbench_ObjectBrowser", Spot::Center),
+        ("bloxstudio_AlignmentTool", Spot::Left),
+        ("bloxstudio_FindInPlace", Spot::Left),
+        ("bloxstudio_LocalizationTools", Spot::Left),
+        ("bloxstudio_PlayerEmulator", Spot::Left),
+        ("bloxstudio_TagEditor", Spot::Right),
+        ("bloxstudio_CollisionGroups", Spot::Right),
+        ("bloxstudio_StyleEditor", Spot::Right),
+        ("bloxstudio_PathEditor", Spot::Right),
+        ("bloxstudio_EventEmulator", Spot::Right),
+        ("bloxstudio_MaterialManager", Spot::Bottom),
+        ("bloxstudio_AudioDiscovery", Spot::Bottom),
+        ("bloxstudio_TextureViewer", Spot::Bottom),
+        ("bloxstudio_ObjectBrowser", Spot::Center),
     ] {
         let pk = super::widgets_ui::studio_plugin_placement_key(plugin_name)
             .unwrap_or_else(|| panic!("missing placement_key for {plugin_name}"));
@@ -2396,10 +2396,10 @@ fn bundled_vide_suite_plugins_load_act_and_unmount_cleanly() {
         assert!(!p.floats, "{plugin_name} ({pk}) should open docked, not floating");
     }
     // WindControl uses a CoreGui viewport HUD; PivotEditor, 9SliceEditor, and ForceVisualizationControl float.
-    assert_eq!(super::widgets_ui::studio_plugin_placement_key("studbench_WindControl"), None);
-    assert_eq!(super::widgets_ui::studio_plugin_placement_key("studbench_PivotEditor"), None);
-    assert_eq!(super::widgets_ui::studio_plugin_placement_key("studbench_9SliceEditor"), None);
-    assert_eq!(super::widgets_ui::studio_plugin_placement_key("studbench_ForceVisualizationControl"), None);
+    assert_eq!(super::widgets_ui::studio_plugin_placement_key("bloxstudio_WindControl"), None);
+    assert_eq!(super::widgets_ui::studio_plugin_placement_key("bloxstudio_PivotEditor"), None);
+    assert_eq!(super::widgets_ui::studio_plugin_placement_key("bloxstudio_9SliceEditor"), None);
+    assert_eq!(super::widgets_ui::studio_plugin_placement_key("bloxstudio_ForceVisualizationControl"), None);
     let piv_state = ui_items
         .iter()
         .find_map(|u| match &u.kind {
@@ -2413,29 +2413,29 @@ fn bundled_vide_suite_plugins_load_act_and_unmount_cleanly() {
     // Roblox plugins_enabled=false; all bundled Vide suite plugins must reload
     // so Align / TagEditor / WindControl / etc. never turn greyed out!
     let mut doc2 = Document::new_place();
-    host.replace_builtins(studbench_core::studbench_settings::BuiltinToolChoices {
+    host.replace_builtins(bloxstudio_core::bloxstudio_settings::BuiltinToolChoices {
         plugins_enabled: false,
         ..Default::default()
     });
     frames(&mut host, &mut doc2, 4);
     for name in [
-        "studbench_AlignmentTool",
-        "studbench_WindControl",
-        "studbench_TagEditor",
-        "studbench_CollisionGroups",
-        "studbench_MaterialManager",
-        "studbench_ObjectBrowser",
-        "studbench_LocalizationTools",
-        "studbench_FindInPlace",
-        "studbench_StyleEditor",
-        "studbench_AudioDiscovery",
-        "studbench_PivotEditor",
-        "studbench_9SliceEditor",
-        "studbench_PathEditor",
-        "studbench_TextureViewer",
-        "studbench_PlayerEmulator",
-        "studbench_EventEmulator",
-        "studbench_ForceVisualizationControl",
+        "bloxstudio_AlignmentTool",
+        "bloxstudio_WindControl",
+        "bloxstudio_TagEditor",
+        "bloxstudio_CollisionGroups",
+        "bloxstudio_MaterialManager",
+        "bloxstudio_ObjectBrowser",
+        "bloxstudio_LocalizationTools",
+        "bloxstudio_FindInPlace",
+        "bloxstudio_StyleEditor",
+        "bloxstudio_AudioDiscovery",
+        "bloxstudio_PivotEditor",
+        "bloxstudio_9SliceEditor",
+        "bloxstudio_PathEditor",
+        "bloxstudio_TextureViewer",
+        "bloxstudio_PlayerEmulator",
+        "bloxstudio_EventEmulator",
+        "bloxstudio_ForceVisualizationControl",
     ] {
         let info = host
             .loaded()
@@ -2516,7 +2516,7 @@ fn local_signed_rbxm_plugin_strips_hash_sign_and_loads_toolbar() {
     }
     signed.extend_from_slice(&bin[end_pos..]);
 
-    let dir = std::env::temp_dir().join(format!("studbench-signed-plugin-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bloxstudio-signed-plugin-{}", std::process::id()));
     let _ = std::fs::create_dir_all(&dir);
     let path = dir.join("SignedPlugin.rbxm");
     std::fs::write(&path, &signed).unwrap();
@@ -2539,7 +2539,7 @@ fn local_signed_rbxm_plugin_strips_hash_sign_and_loads_toolbar() {
 
 #[test]
 fn plugin_get_keyframe_sequence_and_save_selected_to_roblox_preserves_clip_bytes() {
-    use studbench_core::assets::AssetRef;
+    use bloxstudio_core::assets::AssetRef;
 
     let mut src = Document::new_place();
     let root = src.dom.root_ref();
@@ -2573,7 +2573,7 @@ fn plugin_get_keyframe_sequence_and_save_selected_to_roblox_preserves_clip_bytes
 
     // Parallel test binaries must not remove each other's fixture.
     let test_anim_id = 9_876_543_210_988 + u64::from(std::process::id());
-    let cache_file = studbench_core::assets::cache_path(AssetRef {
+    let cache_file = bloxstudio_core::assets::cache_path(AssetRef {
         id: test_anim_id,
         version: None,
     });
@@ -2879,7 +2879,7 @@ fn scale_plugin_converts_offsets_once() {
     ))
     .unwrap();
     let view = |rt: &Runtime| {
-        studbench_engine::runtime::world(&rt.lua).unwrap().input.view_size = [1000.0, 500.0];
+        bloxstudio_engine::runtime::world(&rt.lua).unwrap().input.view_size = [1000.0, 500.0];
     };
     h.tick_with_pre(&mut doc, 1.0 / 60.0, true, false, view);
     h.tick_with_pre(&mut doc, 1.0 / 60.0, true, false, view);

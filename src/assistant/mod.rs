@@ -1,9 +1,9 @@
-//! Native Roblox Studio AI Assistant for Studbench.
+//! Native Roblox Studio AI Assistant for BloxStudio.
 //!
 //! Talks directly to Roblox's official Studio Assistant backend
 //! (`apis.roblox.com/studio-assistant/v1/*`, `credit-metering-service`, and
 //! `wss://realtime-signalr.roblox.com/userhub`) using the signed-in Roblox
-//! session, and executes tool calls against Studbench's live editor & Luau VM.
+//! session, and executes tool calls against BloxStudio's live editor & Luau VM.
 
 pub mod byok;
 pub mod gen_tools;
@@ -21,14 +21,14 @@ use std::time::Duration;
 #[cfg(not(target_arch = "wasm32"))]
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use studbench_account::assistant::{
+use bloxstudio_account::assistant::{
     self as api, ApiMessage, AssistantMode, ContentBlock, ConversationPayload,
     CreateConversationRequest, LlmConfig, QuotaSummary, SequenceBuffer, StreamEvent,
     SystemPromptRequest,
 };
 #[cfg(not(target_arch = "wasm32"))]
-use studbench_account::assistant::RealtimeConnection;
-use studbench_core::time::Instant;
+use bloxstudio_account::assistant::RealtimeConnection;
+use bloxstudio_core::time::Instant;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value as J};
 
@@ -525,19 +525,19 @@ enum WorkerCmd {
     },
     GenerateProceduralModel {
         tool_call_id: String,
-        request: studbench_account::generation::PrimitiveGenRequest,
+        request: bloxstudio_account::generation::PrimitiveGenRequest,
         fallback_name: Option<String>,
         cancel: Arc<AtomicBool>,
     },
     GenerateMesh {
         tool_call_id: String,
-        request: studbench_account::generation::ModelGenRequest,
+        request: bloxstudio_account::generation::ModelGenRequest,
         target_box: Option<(glam::Vec3, glam::Vec3)>,
         cancel: Arc<AtomicBool>,
     },
     GenerateMaterial {
         tool_call_id: String,
-        request: studbench_account::generation::MaterialGenRequest,
+        request: bloxstudio_account::generation::MaterialGenRequest,
         base_material: Option<String>,
         material_pattern: Option<String>,
         material_id: Option<String>,
@@ -546,7 +546,7 @@ enum WorkerCmd {
     },
     GenerateTexture {
         tool_call_id: String,
-        request: studbench_account::generation::TextureGenRequest,
+        request: bloxstudio_account::generation::TextureGenRequest,
         target_ref: rbx_dom_weak::types::Ref,
         cancel: Arc<AtomicBool>,
     },
@@ -588,14 +588,14 @@ enum WorkerEvt {
     ProceduralModelGenDone {
         tool_call_id: String,
         fallback_name: Option<String>,
-        requested_size: Option<studbench_account::generation::SuggestedSize>,
-        result: Result<studbench_account::generation::PrimitiveGenOutput, String>,
+        requested_size: Option<bloxstudio_account::generation::SuggestedSize>,
+        result: Result<bloxstudio_account::generation::PrimitiveGenOutput, String>,
     },
     MeshGenDone {
         tool_call_id: String,
         prompt: String,
         target_box: Option<(glam::Vec3, glam::Vec3)>,
-        result: Result<studbench_account::generation::ModelGenOutput, String>,
+        result: Result<bloxstudio_account::generation::ModelGenOutput, String>,
     },
     MaterialGenDone {
         tool_call_id: String,
@@ -604,13 +604,13 @@ enum WorkerEvt {
         material_pattern: Option<String>,
         material_id: Option<String>,
         apply_to_selection: bool,
-        result: Result<studbench_account::generation::MaterialGenOutput, String>,
+        result: Result<bloxstudio_account::generation::MaterialGenOutput, String>,
     },
     TextureGenDone {
         tool_call_id: String,
         target_ref: rbx_dom_weak::types::Ref,
         prompt: String,
-        result: Result<studbench_account::generation::TextureGenOutput, String>,
+        result: Result<bloxstudio_account::generation::TextureGenOutput, String>,
     },
 }
 
@@ -912,7 +912,7 @@ impl Assistant {
         #[cfg(not(target_arch = "wasm32"))]
         {
             let _ = std::thread::Builder::new()
-                .name(format!("studbench-models-{thread_label}"))
+                .name(format!("bloxstudio-models-{thread_label}"))
                 .stack_size(ASSISTANT_WORKER_STACK_BYTES)
                 .spawn(move || {
                     let res = byok::fetch_models_native(&cfg, &key_owned);
@@ -1033,7 +1033,7 @@ impl Assistant {
 
     #[cfg(not(target_arch = "wasm32"))]
     fn store_path() -> Option<PathBuf> {
-        dirs::data_local_dir().map(|d| d.join("studbench").join("assistant_threads.json"))
+        dirs::data_local_dir().map(|d| d.join("bloxstudio").join("assistant_threads.json"))
     }
 
     fn load_store(&mut self) {
@@ -1052,7 +1052,7 @@ impl Assistant {
             }
             #[cfg(target_arch = "wasm32")]
             {
-                studbench_account::store::load_str("studbench_assistant_threads_v1")
+                bloxstudio_account::store::load_str("bloxstudio_assistant_threads_v1")
                     .and_then(|raw| serde_json::from_str::<SavedStore>(&raw).ok())
             }
         };
@@ -1280,7 +1280,7 @@ impl Assistant {
         #[cfg(target_arch = "wasm32")]
         {
             if let Ok(text) = serde_json::to_string(&store_ref) {
-                studbench_account::store::save_str("studbench_assistant_threads_v1", &text);
+                bloxstudio_account::store::save_str("bloxstudio_assistant_threads_v1", &text);
             }
         }
     }
@@ -1316,7 +1316,7 @@ impl Editor {
 
     /// Opens the AI Assistant panel and optionally pre-fills & sends a prompt.
     pub fn open_assistant_with_prompt(&mut self, prompt: Option<String>) {
-        if studbench_core::studbench_settings::hide_ai_features() {
+        if bloxstudio_core::bloxstudio_settings::hide_ai_features() {
             return;
         }
         self.ui.panel_requests.push((crate::app::Tab::Assistant, Some(true)));
@@ -1419,7 +1419,7 @@ impl Editor {
     /// Frame tick: syncs Roblox account session with the Assistant worker,
     /// drains streamed events (Roblox + BYOK), and steps pending tool executions.
     pub fn assistant_tick(&mut self, ctx: &egui::Context) {
-        if studbench_core::studbench_settings::hide_ai_features() {
+        if bloxstudio_core::bloxstudio_settings::hide_ai_features() {
             return;
         }
         self.assistant.load_store();
@@ -1569,7 +1569,7 @@ impl Editor {
         #[cfg(not(target_arch = "wasm32"))]
         {
             let _ = std::thread::Builder::new()
-                .name("studbench-assistant".into())
+                .name("bloxstudio-assistant".into())
                 .stack_size(ASSISTANT_WORKER_STACK_BYTES)
                 .spawn(move || run_worker(session, cmd_rx, evt_tx, ctx));
         }
@@ -1583,7 +1583,7 @@ impl Editor {
     /// to the AI Assistant composer.
     pub fn assistant_pick_attachments(&mut self) {
         #[cfg(any(target_os = "ios", target_os = "android"))]
-        use studbench_core::ios_dialog as rfd;
+        use bloxstudio_core::ios_dialog as rfd;
 
         let d = rfd::AsyncFileDialog::new()
             .set_title("Attach Photo or File")
@@ -1643,7 +1643,7 @@ impl Editor {
     }
 
     fn assistant_check_ready_to_send(&mut self) -> bool {
-        if studbench_core::studbench_settings::hide_ai_features() {
+        if bloxstudio_core::bloxstudio_settings::hide_ai_features() {
             return false;
         }
         if self.assistant.byok.provider.is_byok() {
@@ -1939,7 +1939,7 @@ impl Editor {
             #[cfg(not(target_arch = "wasm32"))]
             {
                 let _ = std::thread::Builder::new()
-                    .name("studbench-assistant-byok".into())
+                    .name("bloxstudio-assistant-byok".into())
                     .stack_size(ASSISTANT_WORKER_STACK_BYTES)
                     .spawn(move || {
                         let req_id_ev = request_id.clone();
@@ -2136,7 +2136,7 @@ impl Editor {
                 if let Some((thread_id, msg_index, first_message, retry_attempt)) = stream_loc {
                     self.assistant.stream = None;
                     log::warn!(
-                        target: "studbench::assistant",
+                        target: "bloxstudio::assistant",
                         "Turn send error (attempt {}/{}): {message}",
                         retry_attempt + 1,
                         MAX_TRANSIENT_RETRIES + 1,
@@ -2763,7 +2763,7 @@ impl Editor {
             }
             if let Some((code, message)) = stream_err {
                 log::warn!(
-                    target: "studbench::assistant",
+                    target: "bloxstudio::assistant",
                     "Assistant stream error (attempt {}/{}): code={code} message={message}",
                     retry_attempt + 1,
                     MAX_TRANSIENT_RETRIES + 1,
@@ -3478,7 +3478,7 @@ struct VisionSubagentStream {
 /// Background worker owning the persistent Roblox SignalR connection and HTTP calls (native).
 #[cfg(not(target_arch = "wasm32"))]
 fn run_worker(
-    session: studbench_account::Session,
+    session: bloxstudio_account::Session,
     cmd_rx: Receiver<WorkerCmd>,
     evt_tx: Sender<WorkerEvt>,
     ctx: egui::Context,
@@ -3684,7 +3684,7 @@ fn run_worker(
                     let c = ctx.clone();
                     std::thread::spawn(move || {
                         let requested_size = request.suggested_size;
-                        let result = studbench_account::generation::generate_primitive(
+                        let result = bloxstudio_account::generation::generate_primitive(
                             &s,
                             &request,
                             &cancel,
@@ -3717,7 +3717,7 @@ fn run_worker(
                     let c = ctx.clone();
                     std::thread::spawn(move || {
                         let prompt = request.text_prompt.clone();
-                        let result = studbench_account::generation::generate_model(
+                        let result = bloxstudio_account::generation::generate_model(
                             &s,
                             &request,
                             true,
@@ -3754,7 +3754,7 @@ fn run_worker(
                     let c = ctx.clone();
                     std::thread::spawn(move || {
                         let description = request.text_prompt.clone();
-                        let result = studbench_account::generation::generate_material(
+                        let result = bloxstudio_account::generation::generate_material(
                             &s,
                             &request,
                             &cancel,
@@ -3790,7 +3790,7 @@ fn run_worker(
                     let c = ctx.clone();
                     std::thread::spawn(move || {
                         let prompt = request.text_prompt.clone();
-                        let result = studbench_account::generation::generate_texture(
+                        let result = bloxstudio_account::generation::generate_texture(
                             &s,
                             &request,
                             true,
@@ -4012,7 +4012,7 @@ fn run_worker(
 /// and async `/__rbx/` HTTP calls.
 #[cfg(target_arch = "wasm32")]
 async fn run_web_worker(
-    session: studbench_account::Session,
+    session: bloxstudio_account::Session,
     cmd_rx: Receiver<WorkerCmd>,
     evt_tx: Sender<WorkerEvt>,
     ctx: egui::Context,
@@ -4054,7 +4054,7 @@ async fn run_web_worker(
         }
     }
 
-    async fn connect_web_rt(session: &studbench_account::Session) -> Result<WebRt, String> {
+    async fn connect_web_rt(session: &bloxstudio_account::Session) -> Result<WebRt, String> {
         let path = api::negotiate_realtime_path_async(session)
             .await
             .unwrap_or_else(|_| "/userhub".into());
@@ -4143,7 +4143,7 @@ async fn run_web_worker(
             if rt.subscribed || (rt.ready && Instant::now() + Duration::from_secs(4) > deadline) {
                 return Ok(rt);
             }
-            studbench_account::web::web_http::sleep_ms(60).await;
+            bloxstudio_account::web::web_http::sleep_ms(60).await;
         }
         if rt.ready {
             Ok(rt)
@@ -4319,7 +4319,7 @@ async fn run_web_worker(
                     let c = ctx.clone();
                     wasm_bindgen_futures::spawn_local(async move {
                         let requested_size = request.suggested_size;
-                        let result = studbench_account::generation::generate_primitive_async(
+                        let result = bloxstudio_account::generation::generate_primitive_async(
                             &s,
                             &request,
                             &cancel,
@@ -4353,7 +4353,7 @@ async fn run_web_worker(
                     let c = ctx.clone();
                     wasm_bindgen_futures::spawn_local(async move {
                         let prompt = request.text_prompt.clone();
-                        let result = studbench_account::generation::generate_model_async(
+                        let result = bloxstudio_account::generation::generate_model_async(
                             &s,
                             &request,
                             true,
@@ -4391,7 +4391,7 @@ async fn run_web_worker(
                     let c = ctx.clone();
                     wasm_bindgen_futures::spawn_local(async move {
                         let description = request.text_prompt.clone();
-                        let result = studbench_account::generation::generate_material_async(
+                        let result = bloxstudio_account::generation::generate_material_async(
                             &s,
                             &request,
                             &cancel,
@@ -4428,7 +4428,7 @@ async fn run_web_worker(
                     let c = ctx.clone();
                     wasm_bindgen_futures::spawn_local(async move {
                         let prompt = request.text_prompt.clone();
-                        let result = studbench_account::generation::generate_texture_async(
+                        let result = bloxstudio_account::generation::generate_texture_async(
                             &s,
                             &request,
                             true,
@@ -4639,7 +4639,7 @@ async fn run_web_worker(
             }
         }
 
-        studbench_account::web::web_http::sleep_ms(40).await;
+        bloxstudio_account::web::web_http::sleep_ms(40).await;
     }
 }
 
@@ -5600,7 +5600,7 @@ mod tests {
         let mut harness = crate::app::Harness::test_empty();
         harness.no_addons = true;
         harness.no_plugins = true;
-        let mut app = crate::app::StudbenchApp::new_in(&ctx, None, None, None, harness, false);
+        let mut app = crate::app::BloxStudioApp::new_in(&ctx, None, None, None, harness, false);
         let ed = &mut app.ed;
         ed.assistant = Assistant::default();
         *ed.assistant.active_thread_mut().unwrap() = t.clone();

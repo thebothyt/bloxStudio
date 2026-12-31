@@ -5,7 +5,7 @@
 //!
 //! Requests for the editor go out as `vm::EditorRequest`s
 //! (`PluginHost::take_requests`): OpenScript, OpenWikiPage,
-//! SelectRibbonTool. Dialogs studbench doesn't have answer as a person
+//! SelectRibbonTool. Dialogs bloxstudio doesn't have answer as a person
 //! cancelling them would (PromptForExistingAssetId -1, PromptSaveSelection
 //! false, ImportFbx* the "cancelled" error, StartDrag a drag that never
 //! starts) and warn once; the CSG calls warn once and raise, since doing
@@ -26,7 +26,7 @@ pub fn call(lua: &Lua, class: &str, name: &str, _this: Ref, args: &MultiValue) -
             let is_src = world(lua)?
                 .d()
                 .class_of(script)
-                .is_some_and(|c| studbench_core::doc::is_a(&c, "LuaSourceContainer"));
+                .is_some_and(|c| bloxstudio_core::doc::is_a(&c, "LuaSourceContainer"));
             // (Not a script: Studio does nothing and raises nothing, F48.)
             if !is_src {
                 return ret0();
@@ -51,14 +51,14 @@ pub fn call(lua: &Lua, class: &str, name: &str, _this: Ref, args: &MultiValue) -
         // Deactivation sees the new tool).
         "SelectRibbonTool" => (|| {
             require_args(args, 2)?;
-            let tool = opt_ud::<studbench_engine::ltypes::LEnumItem>(&argv(args, 1))
+            let tool = opt_ud::<bloxstudio_engine::ltypes::LEnumItem>(&argv(args, 1))
                 .filter(|e| e.enum_type == "RibbonTool")
                 .ok_or_else(|| rt_err("Unable to cast value to RibbonTool"))?;
             // Applied after the caller yields (measured in Studio: right after
             // the call IsActivated is still true and the tool still the old
             // one; Deactivation then sees the new tool).
             // A copy in a running DataModel picks the playtest's tool.
-            if world(lua)?.mode != studbench_engine::runtime::RunMode::Edit {
+            if world(lua)?.mode != bloxstudio_engine::runtime::RunMode::Edit {
                 if let Ok(mut p) = PLAY_TOOL.lock() {
                     *p = Some(tool.name.to_string());
                 }
@@ -113,7 +113,7 @@ fn parent_of(lua: &Lua, r: Ref) -> mlua::Result<Ref> {
 }
 
 fn csg(lua: &Lua, name: &str, parts: &[Ref]) -> mlua::Result<MultiValue> {
-    use studbench_engine::runtime::domains::geometry::ops;
+    use bloxstudio_engine::runtime::domains::geometry::ops;
     match name {
         "Union" | "Intersect" => {
             let main = {
@@ -164,7 +164,7 @@ fn csg(lua: &Lua, name: &str, parts: &[Ref]) -> mlua::Result<MultiValue> {
 /// transformed to the operation's current CFrame and Size) back in its place;
 /// the operation leaves.
 fn separate_one(lua: &Lua, op: Ref) -> mlua::Result<Vec<Ref>> {
-    use studbench_engine::runtime::domains::geometry::ops;
+    use bloxstudio_engine::runtime::domains::geometry::ops;
     let (mut tmp, parent) = {
         let w = world(lua)?;
         let d = w.d();

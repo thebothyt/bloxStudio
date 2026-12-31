@@ -1,11 +1,11 @@
 use egui::{EventFilter, Id, Key, Modifiers, RichText, TextEdit, Ui};
-use studbench_engine::theme;
+use bloxstudio_engine::theme;
 use rbx_dom_weak::types::{Ref, Variant};
 #[cfg(not(target_arch = "wasm32"))]
 use std::path::PathBuf;
 
 #[cfg(any(target_os = "ios", target_os = "android"))]
-use studbench_core::ios_dialog as rfd;
+use bloxstudio_core::ios_dialog as rfd;
 
 #[derive(Default)]
 pub(super) struct Prompt {

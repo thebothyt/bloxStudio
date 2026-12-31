@@ -202,7 +202,7 @@ impl<T: 'static> EventLoop<T> {
                 app_state::did_finish_launching(mtm);
             },
         );
-        // studbench: Observe both UIApplication and UIScene lifecycle notifications
+        // bloxstudio: Observe both UIApplication and UIScene lifecycle notifications
         // (deduplicated) so `Event::Resumed` / `Event::Suspended` and occlusion
         // fire reliably under UIScene lifecycle on iOS/iPadOS 15–27+.
         let is_active = Rc::new(Cell::new(false));
@@ -388,11 +388,11 @@ impl<T: 'static> EventLoop<T> {
             fn _NSGetArgv() -> *mut *mut *mut c_char;
         }
 
-        // If the host iOS app defines `StudbenchAppDelegate` (for `application(_:open:options:)`
+        // If the host iOS app defines `BloxStudioAppDelegate` (for `application(_:open:options:)`
         // and cold-launch document URLs), pass it to `UIApplicationMain` so UIKit installs the
         // delegate before `didFinishLaunchingWithOptions` and `openURL` fire.
         let delegate_class =
-            AnyClass::get("StudbenchAppDelegate").map(|_| NSString::from_str("StudbenchAppDelegate"));
+            AnyClass::get("BloxStudioAppDelegate").map(|_| NSString::from_str("BloxStudioAppDelegate"));
 
         unsafe {
             UIApplicationMain(
@@ -551,7 +551,7 @@ fn setup_control_flow_observers() {
 
         let main_loop = CFRunLoopGetMain();
 
-        // studbench: Register on `kCFRunLoopCommonModes` (matching `EventLoopProxy`
+        // bloxstudio: Register on `kCFRunLoopCommonModes` (matching `EventLoopProxy`
         // and `EventLoopWaker`) so UIScene lifecycle notifications and UIKit
         // tracking/modal runloop modes keep `AppState` synchronized.
         let begin_observer = CFRunLoopObserverCreate(

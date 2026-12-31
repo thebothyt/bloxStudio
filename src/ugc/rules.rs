@@ -55,7 +55,7 @@ fn read() -> mlua::Result<Rules> {
     .exec()?;
     let f: mlua::Function = lua
         .load(include_str!(
-            "../../crates/studbench-engine/src/domains/avatar_rules.luau"
+            "../../crates/bloxstudio-engine/src/domains/avatar_rules.luau"
         ))
         .eval()?;
     let t = f.call::<Table>(())?;

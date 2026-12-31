@@ -1,6 +1,6 @@
 //! Self-test step for screen-fitted GUIs across a resize (a live place Map 1,
 //! 2026-11-06: Place A's HUD is a 720-unit canvas scaled by a UIScale that it
-//! refits on ScreenGui.AbsoluteSize changes; studbench never fired those, so
+//! refits on ScreenGui.AbsoluteSize changes; bloxstudio never fired those, so
 //! after the 3D view grew the points / round tally / perks sat mid-screen
 //! instead of bottom-left). A client script builds the same canvas and a
 //! bottom-left box, the UI zoom changes (the 3D view changes size),
@@ -8,8 +8,8 @@
 
 use super::{SelfTest, Step};
 use crate::app::Editor;
-use studbench_core::doc::Document;
-use studbench_engine::runtime::Side;
+use bloxstudio_core::doc::Document;
+use bloxstudio_engine::runtime::Side;
 
 #[derive(Default)]
 pub(super) struct HudResizeTest {
@@ -72,7 +72,7 @@ impl SelfTest {
         match self.r4.phase {
             242 if self.hud.started == 0 => {
                 ed.set_document(Document::new_place());
-                ed.start_play(studbench_engine::runtime::RunMode::Play);
+                ed.start_play(bloxstudio_engine::runtime::RunMode::Play);
                 self.hud = HudResizeTest { started: f, ok: true, ..Default::default() };
             }
             242 if t == 60 => {

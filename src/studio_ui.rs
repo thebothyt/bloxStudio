@@ -3,8 +3,8 @@
 //! Help with Studio's items, order and shortcuts), the top row (run type,
 //! Play / Pause / Stop on the left, the ribbon tabs in the middle, the
 //! account at the right) and the ribbon tabs (Home, Model, Avatar, UI,
-//! Script, Plugins). What studbench can't do yet is shown disabled, never
-//! left out or faked. Names and icons are studbench's own (Tabler, crates/studbench-engine/src/ti.rs).
+//! Script, Plugins). What bloxstudio can't do yet is shown disabled, never
+//! left out or faked. Names and icons are bloxstudio's own (Tabler, crates/bloxstudio-engine/src/ti.rs).
 //!
 //! This file: the state and the menus' contents; studio_actions.rs: what
 //! each item does; studio_ribbon.rs: the top row and the ribbon.
@@ -116,13 +116,13 @@ impl PlayClientOpenMode {
         }
         #[cfg(not(any(target_arch = "wasm32", target_os = "android", target_os = "ios")))]
         {
-            !studbench_core::studbench_settings::mobile_ui()
-                && !studbench_core::studbench_settings::touch_device()
+            !bloxstudio_core::bloxstudio_settings::mobile_ui()
+                && !bloxstudio_core::bloxstudio_settings::touch_device()
         }
     }
 
     pub fn effective(self, embedded_backend: bool) -> Self {
-        if std::env::var_os("STUDBENCH_IN_APP_CLIENTS").is_some() {
+        if std::env::var_os("BLOXSTUDIO_IN_APP_CLIENTS").is_some() {
             return PlayClientOpenMode::Docked;
         }
         if self == PlayClientOpenMode::OsWindow
@@ -187,7 +187,7 @@ pub struct UiState {
     pub desktop_zoom: f32,
     /// Saved UI scale for Mobile UI mode (independent from `desktop_zoom`).
     pub mobile_zoom: f32,
-    /// Last observed `studbench_settings::mobile_ui()` value so `zoom` swaps
+    /// Last observed `bloxstudio_settings::mobile_ui()` value so `zoom` swaps
     /// automatically between `mobile_zoom` and `desktop_zoom` on mode switch.
     pub last_mobile_ui_mode: bool,
     pub show_gui: bool,
@@ -249,11 +249,11 @@ pub fn default_ui_zoom_for_sw_dp(sw_dp: f32) -> f32 {
 fn default_ui_zoom() -> f32 {
     #[cfg(target_os = "android")]
     {
-        return default_ui_zoom_for_sw_dp(studbench_core::android_ffi::smallest_screen_width_dp());
+        return default_ui_zoom_for_sw_dp(bloxstudio_core::android_ffi::smallest_screen_width_dp());
     }
     #[cfg(target_os = "ios")]
     {
-        if !studbench_core::ios_ffi::is_ipad() {
+        if !bloxstudio_core::ios_ffi::is_ipad() {
             return 0.85;
         }
     }
@@ -290,14 +290,14 @@ impl Default for UiState {
             zoom: default_ui_zoom(),
             desktop_zoom: default_ui_zoom(),
             mobile_zoom: default_ui_zoom(),
-            last_mobile_ui_mode: studbench_core::studbench_settings::mobile_ui(),
+            last_mobile_ui_mode: bloxstudio_core::bloxstudio_settings::mobile_ui(),
             show_gui: true,
             show_core_gui: true,
             show_core_gui_saved: None,
             show_view_selector: true,
             show_status_bar: true,
             layout_dirty: false,
-            grid_size: studbench_core::mech::GRID_SPACING,
+            grid_size: bloxstudio_core::mech::GRID_SPACING,
             about: false,
             debug_report: Default::default(),
             check_updates_requested: false,
@@ -356,8 +356,8 @@ impl UiState {
 pub const MAX_RECENT_FILES: usize = 100;
 
 fn recent_file() -> PathBuf {
-    let base = studbench_core::paths::config();
-    base.join("studbench").join("recent.txt")
+    let base = bloxstudio_core::paths::config();
+    base.join("bloxstudio").join("recent.txt")
 }
 
 fn parse_recent_lines(text: &str) -> Vec<PathBuf> {
@@ -380,10 +380,10 @@ fn insert_recent(recent: &mut Vec<PathBuf>, p: PathBuf) -> Option<PathBuf> {
 
 /// Remembers an opened file or folder for File > Recent and the Start Page's
 /// Recent Files section (newest first).
-/// Test runs (STUDBENCH_NO_RECENT; the harness sets it) don't.
+/// Test runs (BLOXSTUDIO_NO_RECENT; the harness sets it) don't.
 /// Returns the displaced entry so its cached preview can be discarded.
 pub fn remember_recent(ui: &mut UiState, p: &std::path::Path) -> Option<PathBuf> {
-    if std::env::var_os("STUDBENCH_NO_RECENT").is_some() {
+    if std::env::var_os("BLOXSTUDIO_NO_RECENT").is_some() {
         return None;
     }
     update_recent(&mut ui.recent, |recent| insert_recent(recent, p.to_path_buf()))
@@ -401,7 +401,7 @@ fn update_recent(
     edit: impl Fn(&mut Vec<PathBuf>) -> Option<PathBuf>,
 ) -> Option<PathBuf> {
     #[cfg(not(target_arch = "wasm32"))]
-    if std::env::var_os("STUDBENCH_NO_RECENT").is_none() {
+    if std::env::var_os("BLOXSTUDIO_NO_RECENT").is_none() {
         match edit_recent_file(&recent_file(), &edit) {
             Ok((updated, evicted)) => {
                 *recent = updated;
@@ -487,8 +487,8 @@ pub const FILE: &[M] = &[
     S,
     I("Open Auto Saves", "", "auto_saves"),
     S,
-    I("About Studbench", "", "about"),
-    I("Restart Studbench", "", "restart"),
+    I("About BloxStudio", "", "about"),
+    I("Restart BloxStudio", "", "restart"),
     S,
     I("Exit", "", "exit"),
 ];
@@ -889,7 +889,7 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn recent_files_preserve_concurrent_opens_and_removals() {
-        let dir = std::env::temp_dir().join(format!("studbench-recent-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bloxstudio-recent-{}", std::process::id()));
         let path = dir.join("recent.txt");
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(&path, "keep\nremove\n").unwrap();

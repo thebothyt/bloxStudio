@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds a signed Android APK for Studbench using the Android SDK/NDK directly
+# Builds a signed Android APK for BloxStudio using the Android SDK/NDK directly
 # (no Gradle required).
 
 #   tools/android/build-apk.sh                 # arm64-v8a release APK (real devices)
@@ -9,7 +9,7 @@
 #   tools/android/build-apk.sh --profile agent # faster incremental build profile
 #   tools/android/build-apk.sh --release       # force release-android LTO profile
 
-# Output: target/android/studbench-<version>-<abi>.apk
+# Output: target/android/bloxstudio-<version>-<abi>.apk
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."
@@ -111,7 +111,7 @@ VERSION_CODE="${ANDROID_VERSION_CODE:-$(( ${V_MAJ:-0} * 10000000 + ${V_MIN:-0} *
 echo "==> Android version: $VERSION (versionCode=$VERSION_CODE, build=$BUILD_NUM)"
 
 GIT_SHA=$(git rev-parse --short HEAD 2>/dev/null || echo "")
-export STUDBENCH_GIT_SHA="$GIT_SHA"
+export BLOXSTUDIO_GIT_SHA="$GIT_SHA"
 
 OUT="$ROOT/target/android"
 STAGE="$OUT/stage-$OUT_SUFFIX"
@@ -150,7 +150,7 @@ for ABI in "${ABIS[@]}"; do
 
     rustup target add "$RUST_TARGET" >/dev/null 2>&1 || true
 
-    echo "==> Building studbench-android ($ABI / $RUST_TARGET, profile=$PROFILE)"
+    echo "==> Building bloxstudio-android ($ABI / $RUST_TARGET, profile=$PROFILE)"
     CC_BIN="$TOOLCHAIN/${CLANG_PREFIX}-clang"
     CXX_BIN="$TOOLCHAIN/${CLANG_PREFIX}-clang++"
     AR_BIN="$TOOLCHAIN/llvm-ar"
@@ -160,19 +160,19 @@ for ABI in "${ABIS[@]}"; do
         "CXX_${ENV_KEY}=$CXX_BIN" \
         "AR_${ENV_KEY}=$AR_BIN" \
         "${CARGO_LINKER_VAR}=$CC_BIN" \
-        cargo build -p studbench-android --profile "$PROFILE" $LOCKED --target "$RUST_TARGET"
+        cargo build -p bloxstudio-android --profile "$PROFILE" $LOCKED --target "$RUST_TARGET"
 
-    SO_SRC="$ROOT/target/$RUST_TARGET/$PROFILE/libstudbench_android.so"
+    SO_SRC="$ROOT/target/$RUST_TARGET/$PROFILE/libbloxstudio_android.so"
     mkdir -p "$STAGE/apk/lib/$ABI"
-    cp "$SO_SRC" "$STAGE/apk/lib/$ABI/libstudbench_android.so"
+    cp "$SO_SRC" "$STAGE/apk/lib/$ABI/libbloxstudio_android.so"
 
     # Strip debug symbols on release builds to keep APK size reasonable.
     if [[ "$PROFILE" == release* ]] && [ -x "$TOOLCHAIN/llvm-strip" ]; then
-        "$TOOLCHAIN/llvm-strip" --strip-unneeded "$STAGE/apk/lib/$ABI/libstudbench_android.so"
+        "$TOOLCHAIN/llvm-strip" --strip-unneeded "$STAGE/apk/lib/$ABI/libbloxstudio_android.so"
     fi
 
-    # Bundle libc++_shared.so if libstudbench_android.so links against it.
-    if "$TOOLCHAIN/llvm-readelf" -d "$STAGE/apk/lib/$ABI/libstudbench_android.so" | grep -q "libc++_shared.so"; then
+    # Bundle libc++_shared.so if libbloxstudio_android.so links against it.
+    if "$TOOLCHAIN/llvm-readelf" -d "$STAGE/apk/lib/$ABI/libbloxstudio_android.so" | grep -q "libc++_shared.so"; then
         CXX_SHARED="$NDK/toolchains/llvm/prebuilt/$HOST_TAG/sysroot/usr/lib/$SYSROOT_TRIPLE/libc++_shared.so"
         cp "$CXX_SHARED" "$STAGE/apk/lib/$ABI/libc++_shared.so"
     fi
@@ -195,13 +195,13 @@ mkdir -p "$STAGE/res/xml"
 # Adaptive and themed launcher icon (the PNGs above stay as a fallback).
 cp -R "$ROOT/tools/android/res/." "$STAGE/res/"
 cp "$ROOT/tools/android/data_extraction_rules.xml" "$STAGE/res/xml/"
-cp "$ROOT/assets/icons/studbench-48.png"  "$STAGE/res/mipmap-mdpi/ic_launcher.png"
-cp "$ROOT/assets/icons/studbench-64.png"  "$STAGE/res/mipmap-hdpi/ic_launcher.png"
-cp "$ROOT/assets/icons/studbench-128.png" "$STAGE/res/mipmap-xhdpi/ic_launcher.png"
-cp "$ROOT/assets/icons/studbench-128.png" "$STAGE/res/mipmap-xxhdpi/ic_launcher.png"
-cp "$ROOT/assets/icons/studbench-256.png" "$STAGE/res/mipmap-xxxhdpi/ic_launcher.png"
+cp "$ROOT/assets/icons/bloxstudio-48.png"  "$STAGE/res/mipmap-mdpi/ic_launcher.png"
+cp "$ROOT/assets/icons/bloxstudio-64.png"  "$STAGE/res/mipmap-hdpi/ic_launcher.png"
+cp "$ROOT/assets/icons/bloxstudio-128.png" "$STAGE/res/mipmap-xhdpi/ic_launcher.png"
+cp "$ROOT/assets/icons/bloxstudio-128.png" "$STAGE/res/mipmap-xxhdpi/ic_launcher.png"
+cp "$ROOT/assets/icons/bloxstudio-256.png" "$STAGE/res/mipmap-xxxhdpi/ic_launcher.png"
 
-# 4. Stage bundled runtime resources (extracted on launch by StudbenchActivity).
+# 4. Stage bundled runtime resources (extracted on launch by BloxStudioActivity).
 cp "$ROOT/api-dump.json" "$STAGE/assets/resources/api-dump.json"
 if [ -d "$ROOT/plugins" ]; then
     cp -R "$ROOT/plugins" "$STAGE/assets/resources/plugins"
@@ -213,7 +213,7 @@ javac \
     --release 11 \
     -classpath "$ANDROID_JAR" \
     -d "$STAGE/classes" \
-    "$ROOT"/tools/android/java/io/github/studbench/app/*.java
+    "$ROOT"/tools/android/java/com/thebothyt/studbench/*.java
 
 "$BUILD_TOOLS/d8" \
     --min-api "$API_LEVEL" \
@@ -268,10 +268,10 @@ if [ ! -f "$KEYSTORE" ]; then
         -keyalg RSA \
         -keysize 2048 \
         -validity 10000 \
-        -dname "CN=Studbench Debug,O=Studbench,C=US" >/dev/null 2>&1
+        -dname "CN=BloxStudio Debug,O=BloxStudio,C=US" >/dev/null 2>&1
 fi
 
-FINAL_APK="$OUT/studbench-${VERSION}-${OUT_SUFFIX}.apk"
+FINAL_APK="$OUT/bloxstudio-${VERSION}-${OUT_SUFFIX}.apk"
 "$BUILD_TOOLS/apksigner" sign \
     --ks "$KEYSTORE" \
     --ks-pass "pass:$KS_PASS" \

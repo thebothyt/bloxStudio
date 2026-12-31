@@ -1,6 +1,6 @@
 --!strict
 --[[
-    Reactive Studio theme bridge for Studbench's bundled Luau/Vide plugins.
+    Reactive Studio theme bridge for BloxStudio's bundled Luau/Vide plugins.
 
     Usage:
       local Vide = require(script.Parent.Packages.Vide)

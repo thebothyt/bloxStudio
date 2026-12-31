@@ -11,7 +11,7 @@ use rbx_dom_weak::{
     types::{Ref, Variant},
     ustr, InstanceBuilder,
 };
-use studbench_core::doc::Document;
+use bloxstudio_core::doc::Document;
 use std::ops::Range;
 
 use crate::anim_editor::serialization::{clip_attributes, linked_clip_id};

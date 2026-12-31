@@ -39,7 +39,7 @@ pub(super) struct Computer {
 
 impl Computer {
     pub fn display_name(&self) -> &str {
-        let name = self.name.strip_prefix("Studbench - ").unwrap_or(&self.name);
+        let name = self.name.strip_prefix("BloxStudio - ").unwrap_or(&self.name);
         name.strip_suffix(&format!(" ({})", self.addr.port()))
             .unwrap_or(name)
     }
@@ -145,9 +145,9 @@ pub(super) fn local_device_info() -> (String, DeviceKind) {
 mod platform {
     use super::*;
     use mdns_sd::{Receiver, ServiceDaemon, ServiceEvent, ServiceInfo};
-    const TYPE: &str = "_studbench._udp.local.";
+    const TYPE: &str = "_bloxstudio._udp.local.";
 
-    const JOIN: &str = "_studbench-join._udp.local.";
+    const JOIN: &str = "_bloxstudio-join._udp.local.";
 
     // A Bonjour answer is untrusted. Only dial a high port on a directly
     // attached LAN, never an arbitrary destination supplied by a responder.
@@ -270,11 +270,11 @@ mod platform {
             this.events = Some(this.daemon.browse(JOIN).map_err(|e| e.to_string())?);
             let name = advertised_name();
             let port = listener.addr().port();
-            let label = format!("Studbench - {name} ({port})");
+            let label = format!("BloxStudio - {name} ({port})");
             let service = ServiceInfo::new(
                 TYPE,
                 &label,
-                &format!("studbench-{port}.local."),
+                &format!("bloxstudio-{port}.local."),
                 "",
                 port,
                 &[("lobby", listener.invite().as_str())][..],
@@ -292,7 +292,7 @@ mod platform {
             let tag = &invite[..invite.len().min(8)];
             let service = ServiceInfo::new(
                 JOIN,
-                &format!("Studbench-{port}-{tag}"),
+                &format!("BloxStudio-{port}-{tag}"),
                 &format!("device-{port}-{tag}.local."),
                 "",
                 port,
@@ -391,9 +391,9 @@ mod platform {
 mod platform {
     use super::*;
     #[cfg(target_os = "android")]
-    use studbench_core::android_ffi as native;
+    use bloxstudio_core::android_ffi as native;
     #[cfg(target_os = "ios")]
-    use studbench_core::ios_ffi as native;
+    use bloxstudio_core::ios_ffi as native;
 
     enum Mode {
         Browse,

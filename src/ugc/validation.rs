@@ -1,6 +1,6 @@
 //! On-demand checks only. Never equate an uncached asset with a passing check.
 use super::*;
-use studbench_core::{assets, mesh, texture};
+use bloxstudio_core::{assets, mesh, texture};
 
 fn texture_dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
     if let Ok(reader) = image::ImageReader::new(std::io::Cursor::new(bytes)).with_guessed_format() {
@@ -404,7 +404,7 @@ impl Report {
                 }
             }
             let limit = rule.triangles
-                * (100 + studbench_core::mech::UGC_BODY_TRIANGLE_TOLERANCE_PERCENT)
+                * (100 + bloxstudio_core::mech::UGC_BODY_TRIANGLE_TOLERANCE_PERCENT)
                 / 100;
             if self.triangles - before > limit {
                 self.errors

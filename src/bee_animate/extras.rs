@@ -10,10 +10,10 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use egui::{Align2, Color32, CornerRadius, FontId, Painter, Pos2, Rect, Stroke, Vec2};
 use glam::{Mat3, Vec3};
 use rbx_dom_weak::types::Ref;
-use studbench_core::doc::{self, Document};
-use studbench_core::math::{cf_inv, cf_mul, Xform};
-use studbench_render::camera::Camera;
-use studbench_render::render::LineVertex;
+use bloxstudio_core::doc::{self, Document};
+use bloxstudio_core::math::{cf_inv, cf_mul, Xform};
+use bloxstudio_render::camera::Camera;
+use bloxstudio_render::render::LineVertex;
 
 use crate::anim_editor::constants::TICK_FREQUENCY;
 use crate::anim_editor::curves;
@@ -362,7 +362,7 @@ pub fn draw_motion_path_dots(
         if let Some(xf) = world.get(&part) {
             if let Some(px) = cam.project(rect, xf.pos) {
                 let (rad, col) = if f == cur_f {
-                    (3.8, studbench_engine::theme::select())
+                    (3.8, bloxstudio_engine::theme::select())
                 } else if keyed_frames.contains(&f) {
                     (3.0, Color32::WHITE)
                 } else if f < cur_f {
@@ -722,7 +722,7 @@ pub(super) fn monitor_rect(rect: Rect, left: bool, mobile_view: Option<Rect>) ->
             Vec2::new(width, width * 9. / 16.),
         ));
     }
-    if studbench_core::studbench_settings::mobile_ui() {
+    if bloxstudio_core::bloxstudio_settings::mobile_ui() {
         // Between the top toolbars and the fly controls, clear of the view cube.
         let portrait = rect.height() > rect.width();
         let x = if portrait { 14. } else { rect.width() * 0.24 };
@@ -811,7 +811,7 @@ pub fn draw_camera_fx_overlays(
     painter.rect_stroke(
         pip_rect,
         CornerRadius::same(6),
-        Stroke::new(1.0, studbench_engine::theme::divider()),
+        Stroke::new(1.0, bloxstudio_engine::theme::divider()),
         egui::StrokeKind::Inside,
     );
     if let Some(ec) = eval {

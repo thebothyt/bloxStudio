@@ -170,7 +170,7 @@ impl TextEditState {
         ctx.data_mut(|d| d.insert_persisted(id, self));
     }
 
-    /// Studbench: keep the last checkpoint through a compound edit, even across typing pauses.
+    /// BloxStudio: keep the last checkpoint through a compound edit, even across typing pauses.
     pub fn set_undo_grouped(&self, grouped: bool) {
         self.undoer.lock().grouped = grouped;
     }

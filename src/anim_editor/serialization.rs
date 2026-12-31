@@ -1,9 +1,9 @@
-//! Studio-matched bidirectional serialization for Studbench's native
+//! Studio-matched bidirectional serialization for BloxStudio's native
 //! `AnimationClipEditor`:
 //! - `KeyframeSequence` <-> `AnimationData`
 //! - `CurveAnimation` <-> `AnimationData` (binary `ValuesAndTimes` wire format
-//!   100% compatible with Roblox Studio & Studbench's runtime `Animator`)
-//! - FBX animation import via `studbench_core::fbx_anim`
+//!   100% compatible with Roblox Studio & BloxStudio's runtime `Animator`)
+//! - FBX animation import via `bloxstudio_core::fbx_anim`
 //! - `.rbxm` / `.rbxmx` animation clip export and import via `rbx_binary` / `rbx_xml`
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -12,8 +12,8 @@ use std::path::Path;
 use glam::{Mat3, Quat, Vec3};
 use rbx_dom_weak::types::{Attributes, BinaryString, Enum, Ref, Variant};
 use rbx_dom_weak::{InstanceBuilder, WeakDom};
-use studbench_core::doc::Document;
-use studbench_core::math::Xform;
+use bloxstudio_core::doc::Document;
+use bloxstudio_core::math::Xform;
 
 use crate::anim_editor::constants::{
     DEFAULT_FRAMERATE, DEFAULT_IMPORTED_NAME, DEFAULT_KEYFRAME_NAME, FACE_CONTROLS_FOLDER,
@@ -1405,7 +1405,7 @@ pub fn to_curve_animation(
 }
 
 // ============================================================================
-// 3. FBX Animation Import (`studbench_core::fbx_anim::read`)
+// 3. FBX Animation Import (`bloxstudio_core::fbx_anim::read`)
 // ============================================================================
 
 fn resolve_fbx_track(rig: &RigCache, name: &str) -> Result<Option<String>, String> {
@@ -1434,7 +1434,7 @@ pub fn import_fbx_bytes(
     scale_factor: f32,
     is_r15: bool,
 ) -> Result<AnimationData, String> {
-    let clip = studbench_core::fbx_anim::read(bytes, is_r15)?;
+    let clip = bloxstudio_core::fbx_anim::read(bytes, is_r15)?;
 
     let clip_name = if !clip.name.is_empty() {
         clip.name.clone()
@@ -1544,7 +1544,7 @@ pub fn encode_clip_to_rbxm_bytes(
         to_keyframe_sequence(&mut scratch, root, data, rig)
     };
     let mut bytes = Vec::new();
-    studbench_core::doc::binary_to_writer(&mut bytes, &scratch.dom, &[clip_ref])
+    bloxstudio_core::doc::binary_to_writer(&mut bytes, &scratch.dom, &[clip_ref])
         .map_err(|e| format!("Failed to encode binary model: {e}"))?;
     Ok(bytes)
 }

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Round 23's asset audit for a place: studbench's asset report
-(STUDBENCH_ASSET_REPORT, written at each screenshot as studbench/assets.json)
+"""Round 23's asset audit for a place: bloxstudio's asset report
+(BLOXSTUDIO_ASSET_REPORT, written at each screenshot as bloxstudio/assets.json)
 joined with the ids Studio's Output says it couldn't load.
 
-Every image and mesh id the place's properties name, with studbench's status
+Every image and mesh id the place's properties name, with bloxstudio's status
 (loaded / failed + why / downloading / not requested) and whether Studio
-failed it too. `regressions` are ids studbench failed for its own reasons
+failed it too. `regressions` are ids bloxstudio failed for its own reasons
 (not decoded, or a fetch error other than Roblox refusing the download to
 this session) that Studio didn't report failing: a texture that stopped
 loading. The gate fails on any.
@@ -46,7 +46,7 @@ def asset_num(cid):
 
 def audit(base, studio_rows=None):
     import fidelity
-    path = os.path.join(base, "studbench", "assets.json")
+    path = os.path.join(base, "bloxstudio", "assets.json")
     if not os.path.exists(path):
         return None
     rep = json.load(open(path))
@@ -69,10 +69,10 @@ def audit(base, studio_rows=None):
 
 def markdown(a):
     L = ["## Assets (images and meshes the place names)", "",
-         "studbench: " + "; ".join(f"{k} " + ", ".join(f"{n} {s}" for s, n in sorted(v.items()))
+         "bloxstudio: " + "; ".join(f"{k} " + ", ".join(f"{n} {s}" for s, n in sorted(v.items()))
                                   for k, v in sorted(a["summary"].items())),
-         f"Regressions (studbench fails, Studio doesn't, not an access refusal): {len(a['regressions'])}", "",
-         "| id | kind | studbench | Studio's log | used by | example | why |", "|---|---|---|---|---|---|---|"]
+         f"Regressions (bloxstudio fails, Studio doesn't, not an access refusal): {len(a['regressions'])}", "",
+         "| id | kind | bloxstudio | Studio's log | used by | example | why |", "|---|---|---|---|---|---|---|"]
     order = {"failed": 0, "not requested": 1, "downloading": 2, "loaded": 3}
     for x in sorted(a["ids"], key=lambda x: (order.get(x["status"], 9), x["kind"], x["id"])):
         users = ", ".join(f"{u} ×{n}" for u, n in x["users"].items())
@@ -86,7 +86,7 @@ def main():
     base = sys.argv[1] if len(sys.argv) > 1 else os.path.join(fidelity.CHECKS, "place_b")
     a = audit(base)
     if not a:
-        print("no studbench/assets.json in", base)
+        print("no bloxstudio/assets.json in", base)
         return 1
     print(json.dumps(a["summary"]), "regressions:", a["regressions"])
 

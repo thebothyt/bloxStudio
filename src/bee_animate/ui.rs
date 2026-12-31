@@ -5,10 +5,10 @@ use egui::{
     Ui, Vec2,
 };
 use glam::{EulerRot, Mat3, Quat};
-use studbench_core::doc::Document;
-use studbench_core::math::Xform;
-use studbench_engine::{theme as st, ti};
-use studbench_render::camera::Camera;
+use bloxstudio_core::doc::Document;
+use bloxstudio_core::math::Xform;
+use bloxstudio_engine::{theme as st, ti};
+use bloxstudio_render::camera::Camera;
 
 use super::timeline::group;
 use crate::anim_editor::constants::{
@@ -366,7 +366,7 @@ pub fn show_extension_bar(
     };
 
     let bar_w = bar_rect.width();
-    let mobile = studbench_core::studbench_settings::mobile_ui();
+    let mobile = bloxstudio_core::bloxstudio_settings::mobile_ui();
     let tight = !mobile && bar_w < 460.0 && full_rect.width() >= 600.0;
     let sz = if mobile {
         32.
@@ -1047,7 +1047,7 @@ pub(super) fn show_precision_dial_contents(
         5.0
     };
     ui.separator();
-    let mobile = studbench_core::studbench_settings::mobile_ui();
+    let mobile = bloxstudio_core::bloxstudio_settings::mobile_ui();
     if mobile {
         super::timeline::section(ui, "rotate-3d", &format!("Rotation · {part}"));
         ui.spacing_mut().slider_width = (ui.available_width() - 175.).max(76.);
@@ -1162,7 +1162,7 @@ pub(super) fn show_retime_physics_tab(
     extras: &mut BeeExtrasState,
     act: &mut BeeExtrasAction,
 ) {
-    let mobile = studbench_core::studbench_settings::mobile_ui();
+    let mobile = bloxstudio_core::bloxstudio_settings::mobile_ui();
     let wide_two_col = mobile && ui.available_width() >= 520.0;
 
     let draw_guides = |ui: &mut Ui, extras: &mut BeeExtrasState| {
@@ -1729,7 +1729,7 @@ pub(super) fn show_poses_export_tab(
     act: &mut BeeExtrasAction,
 ) {
     let has_clip = state.animation_data.is_some();
-    let mobile = studbench_core::studbench_settings::mobile_ui();
+    let mobile = bloxstudio_core::bloxstudio_settings::mobile_ui();
     let accent = if mobile {
         st::accent()
     } else {
@@ -1915,7 +1915,7 @@ pub(super) fn show_saved_poses_contents(
     act: &mut BeeExtrasAction,
 ) {
     let has_clip = state.animation_data.is_some();
-    let mobile = studbench_core::studbench_settings::mobile_ui();
+    let mobile = bloxstudio_core::bloxstudio_settings::mobile_ui();
     let accent = if mobile {
         st::accent()
     } else {

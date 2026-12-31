@@ -16,20 +16,20 @@ use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 
 #[cfg(any(target_os = "ios", target_os = "android"))]
-use studbench_core::ios_dialog as rfd;
+use bloxstudio_core::ios_dialog as rfd;
 use std::sync::mpsc::{channel, Receiver, Sender};
 
 use egui::{Color32, CornerRadius, Pos2, Rect, RichText, Sense, Stroke, Vec2};
 #[cfg(not(target_arch = "wasm32"))]
-use studbench_account::cloud::fan_out;
-use studbench_account::cloud::GroupInfo;
-use studbench_account::{parse_place_ref, CloudApi, CreatorKind, Experience, ExperienceSource};
-use studbench_core::time::Instant;
+use bloxstudio_account::cloud::fan_out;
+use bloxstudio_account::cloud::GroupInfo;
+use bloxstudio_account::{parse_place_ref, CloudApi, CreatorKind, Experience, ExperienceSource};
+use bloxstudio_core::time::Instant;
 
 use crate::app::{Editor, PendingAction};
 use crate::cloud_ui::Paged;
 use layout_prefs::StartPagePrefs;
-use studbench_engine::theme;
+use bloxstudio_engine::theme;
 use template_prefs::{Custom, Entry, TemplatePrefs};
 use templates::{Kind, Source, TemplateInfo};
 
@@ -94,7 +94,7 @@ pub struct StartPage {
     /// something was opened, so the page goes away.
     pub doc_id: u64,
     /// Persisted front-page section order, collapsed state, and hidden sections
-    /// (`~/.config/studbench/start_page.json`).
+    /// (`~/.config/bloxstudio/start_page.json`).
     pub layout: StartPagePrefs,
     /// Card sections opened past their first two rows ("Show all").
     expanded: HashSet<String>,
@@ -289,7 +289,7 @@ const THUMB_H: f32 = 112.0;
 const GAP: f32 = 16.0;
 
 impl StartPage {
-    fn api(ed_client: Option<studbench_core::assets::SharedClient>, ep: studbench_account::Endpoints) -> Option<CloudApi> {
+    fn api(ed_client: Option<bloxstudio_core::assets::SharedClient>, ep: bloxstudio_account::Endpoints) -> Option<CloudApi> {
         let session = {
             let g = ed_client.as_ref()?.lock().ok()?;
             g.as_ref()?.session.downloader()
@@ -300,8 +300,8 @@ impl StartPage {
     #[cfg(not(target_arch = "wasm32"))]
     fn spawn(
         &mut self,
-        client: Option<studbench_core::assets::SharedClient>,
-        ep: studbench_account::Endpoints,
+        client: Option<bloxstudio_core::assets::SharedClient>,
+        ep: bloxstudio_account::Endpoints,
         f: impl FnOnce(Option<CloudApi>, &Sender<Msg>) + Send + 'static,
     ) {
         self.jobs += 1;
@@ -429,7 +429,7 @@ impl StartPage {
         find(&self.templates).or_else(|| find(&templates::measured())).expect("Baseplate is in the measured list")
     }
 
-    /// STUDBENCH_START_PAGE=recent|mine|shared|files|groups|group:<id>: start
+    /// BLOXSTUDIO_START_PAGE=recent|mine|shared|files|groups|group:<id>: start
     /// scrolled there (desktop) or open that tab (mobile).
     pub fn open_page(&mut self, name: &str) {
         if matches!(name, "templates" | "recent" | "mine" | "shared" | "files") || group_id(name).is_some() {
@@ -469,7 +469,7 @@ impl Editor {
         self.start.open_log_cursor = None;
     }
 
-    fn start_client(&self) -> (Option<studbench_core::assets::SharedClient>, studbench_account::Endpoints) {
+    fn start_client(&self) -> (Option<bloxstudio_core::assets::SharedClient>, bloxstudio_account::Endpoints) {
         (self.game.account.shared_client(), self.cloud.endpoints.clone())
     }
 
@@ -751,7 +751,7 @@ impl Editor {
     fn start_finish_custom(&mut self) {
         let Some((key, name, r)) = self.start.opened_custom.take() else { return };
         self.start.opening = None;
-        match r.and_then(|b| studbench_core::doc::Document::from_place_bytes(&b, name.clone())) {
+        match r.and_then(|b| bloxstudio_core::doc::Document::from_place_bytes(&b, name.clone())) {
             Ok(doc) => {
                 self.set_document(doc);
                 self.start.preview_capture = Some((PreviewTarget::Template(key), self.game.doc.id, Instant::now()));
@@ -798,7 +798,7 @@ impl Editor {
                 && !self.place_loading()
                 && self.game.draw_cache.waiting.is_empty()
                 && !self.game.draw_cache.has_deferred()
-                && studbench_core::assets::content_queue_size() == 0
+                && bloxstudio_core::assets::content_queue_size() == 0
                 && !self.game.assets.busy()
                 && !self.game.textures.decoding()
                 && !self.game.materials_busy();
@@ -898,7 +898,7 @@ impl Editor {
             if let Some(err) = self.game.log[start..]
                 .iter()
                 .rev()
-                .find(|l| l.level == studbench_core::log::Level::Error)
+                .find(|l| l.level == bloxstudio_core::log::Level::Error)
             {
                 self.start.open_error = Some(err.text.clone());
                 self.start.open_log_cursor = Some(self.game.log.len());
@@ -957,7 +957,7 @@ impl Editor {
         let screen = ctx.content_rect();
         let insets = crate::android_bridge::safe_insets_for(&ctx);
         let ime_h = crate::android_bridge::ime_height_for(&ctx);
-        let touch = cfg!(any(target_os = "android", target_os = "ios")) || studbench_core::studbench_settings::mobile_ui();
+        let touch = cfg!(any(target_os = "android", target_os = "ios")) || bloxstudio_core::bloxstudio_settings::mobile_ui();
         let narrow = screen.width() < 680.0;
 
         if touch || narrow {
@@ -968,7 +968,7 @@ impl Editor {
             let top_h = top_inset + if crate::editor_chrome::native_frame() { 24.0 } else { 32.0 };
             let top_side = 6.0;
 
-            crate::editor_chrome::panel(ui, studbench_addons::chrome::Role::Menu, theme::menu_bar(), |ui, fill| {
+            crate::editor_chrome::panel(ui, bloxstudio_addons::chrome::Role::Menu, theme::menu_bar(), |ui, fill| {
                 egui::Panel::top("start_top")
                     .exact_size(top_h)
                     .frame(egui::Frame::new().fill(fill).inner_margin(egui::Margin {
@@ -979,7 +979,7 @@ impl Editor {
                     }))
                     .show(ui, |ui| self.start_top(ui, &mut todo))
             });
-            crate::editor_chrome::panel(ui, studbench_addons::chrome::Role::Rail, theme::panel(), |ui, fill| {
+            crate::editor_chrome::panel(ui, bloxstudio_addons::chrome::Role::Rail, theme::panel(), |ui, fill| {
                 egui::Panel::top("start_account")
                     .exact_size(36.0)
                     .frame(egui::Frame::new().fill(fill).inner_margin(egui::Margin {
@@ -989,7 +989,7 @@ impl Editor {
                     .show(ui, |ui| self.start_account_bar(ui, &mut todo))
             });
             let nav_left = insets[0].max(10.0);
-            crate::editor_chrome::panel(ui, studbench_addons::chrome::Role::Nav, theme::menu_bar(), |ui, fill| {
+            crate::editor_chrome::panel(ui, bloxstudio_addons::chrome::Role::Nav, theme::menu_bar(), |ui, fill| {
                 egui::Panel::left("start_nav")
                     .exact_size(220.0)
                     .resizable(false)
@@ -1002,7 +1002,7 @@ impl Editor {
                     .show(ui, |ui| self.start_nav(ui, false, &mut todo))
             });
             let body_right = insets[2].max(20.0);
-            crate::editor_chrome::panel(ui, studbench_addons::chrome::Role::Welcome, theme::menu_bar(), |ui, fill| {
+            crate::editor_chrome::panel(ui, bloxstudio_addons::chrome::Role::Welcome, theme::menu_bar(), |ui, fill| {
                 egui::CentralPanel::default()
                     .frame(egui::Frame::new().fill(fill).inner_margin(egui::Margin {
                         left: 28,
@@ -1223,7 +1223,7 @@ impl Editor {
                         None => {
                             let (r, _) = ui.allocate_exact_size(size, Sense::hover());
                             ui.painter().rect_filled(r, CornerRadius::same(10), theme::panel_alt());
-                            studbench_engine::ti::paint(ui.painter(), r.shrink(24.0), "world", theme::text_dim());
+                            bloxstudio_engine::ti::paint(ui.painter(), r.shrink(24.0), "world", theme::text_dim());
                         }
                     }
                     ui.add_space(14.0);
@@ -1289,7 +1289,7 @@ impl Editor {
             S,
             I("Send Debug Report…", "", "debug_report"),
             I("Debug Logging", "", "debug_logging"),
-            I("About Studbench", "", "about"),
+            I("About BloxStudio", "", "about"),
         ];
 
         let mut chosen = None;
@@ -1308,7 +1308,7 @@ impl Editor {
                 chosen = Some("exit".into());
             }
             if !crate::editor_chrome::native_frame() {
-                crate::window_chrome::caption(ui, rect, "Studbench");
+                crate::window_chrome::caption(ui, rect, "BloxStudio");
             }
         });
         match chosen.as_deref() {
@@ -1346,7 +1346,7 @@ impl Editor {
                 if active || resp.hovered() {
                     ui.painter().rect_filled(r, 4.0, theme::hover_bg());
                 }
-                studbench_engine::ti::paint(ui.painter(), r.shrink(5.5), name, theme::text());
+                bloxstudio_engine::ti::paint(ui.painter(), r.shrink(5.5), name, theme::text());
                 resp.on_hover_text(tip).on_hover_cursor(egui::CursorIcon::PointingHand)
             };
             let alerts = [self.start.open_error.as_deref(), self.cloud.open_error.as_deref(), self.start.url_error.as_deref()];
@@ -1378,7 +1378,7 @@ impl Editor {
                     .desired_width(224.0),
             );
             let center = egui::pos2(search.rect.left() + 14.0, search.rect.center().y);
-            studbench_engine::ti::paint(ui.painter(), Rect::from_center_size(center, Vec2::splat(15.0)), "search", theme::text_dim());
+            bloxstudio_engine::ti::paint(ui.painter(), Rect::from_center_size(center, Vec2::splat(15.0)), "search", theme::text_dim());
         });
     }
 
@@ -1475,12 +1475,12 @@ impl Editor {
             ui.spacing_mut().item_spacing.x = 8.0;
             ui.add_space(10.0);
             crate::icons::logo(ui, 40.0);
-            ui.label(RichText::new("Studbench").size(22.0).strong().color(theme::text()));
+            ui.label(RichText::new("BloxStudio").size(22.0).strong().color(theme::text()));
         });
         ui.add_space(11.0);
         let btn_h = if touch { 38.0 } else { 34.0 };
         let big = |ui: &mut egui::Ui, text: &str, fill: Color32| {
-            use studbench_addons::chrome::Role;
+            use bloxstudio_addons::chrome::Role;
             let role = if fill == theme::accent() { Role::Selection } else { Role::Control };
             if crate::editor_chrome::has(role) {
                 return crate::editor_chrome::button(ui, [w, btn_h], text, role);
@@ -1636,7 +1636,7 @@ impl Editor {
             });
         ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| {
             ui.label(
-                RichText::new(format!("Studbench {}", env!("CARGO_PKG_VERSION")))
+                RichText::new(format!("BloxStudio {}", env!("CARGO_PKG_VERSION")))
                     .small()
                     .color(theme::text_dim()),
             );
@@ -1674,7 +1674,7 @@ impl Editor {
             let welcome = self.game.account.profile()
                 .filter(|p| self.game.account.signed_in() && !p.name.is_empty())
                 .map(|p| format!("Welcome, {}", p.name))
-                .unwrap_or_else(|| "Welcome to Studbench".to_owned());
+                .unwrap_or_else(|| "Welcome to BloxStudio".to_owned());
             let reserve = if !hidden_sections.is_empty() {
                 370.0
             } else if customized {
@@ -2178,7 +2178,7 @@ impl Editor {
     /// "Open a Template", as Studio's Home page has it: Roblox's templates
     /// in its order with their icons and names, the first HOME_MAX with
     /// "See All" for the rest, and the Templates page's tabs (All, Blank,
-    /// Gameplay, Themed). Plus studbench's Edit mode: hide templates, drag
+    /// Gameplay, Themed). Plus bloxstudio's Edit mode: hide templates, drag
     /// them into another order, and add the person's own from place files
     /// ("My Templates"; template_prefs.rs).
     fn start_templates_section(
@@ -2767,8 +2767,8 @@ pub(super) fn creator(e: &Experience) -> String {
 }
 
 pub(super) fn unix_now() -> u64 {
-    studbench_core::time::SystemTime::now()
-        .duration_since(studbench_core::time::UNIX_EPOCH)
+    bloxstudio_core::time::SystemTime::now()
+        .duration_since(bloxstudio_core::time::UNIX_EPOCH)
         .map(|d| d.as_secs())
         .unwrap_or(0)
 }
@@ -2811,7 +2811,7 @@ struct CardSize {
 /// keep the exact `CARD_W = 176`, `THUMB_H = 112`, `GAP = 16` geometry; narrow
 /// phone widths scale cards cleanly to 2 balanced columns edge-to-edge.
 fn grid_metrics(ui: &egui::Ui) -> (usize, CardSize) {
-    let touch = cfg!(target_os = "android") || studbench_core::studbench_settings::mobile_ui();
+    let touch = cfg!(target_os = "android") || bloxstudio_core::bloxstudio_settings::mobile_ui();
     let title_pt = if touch { 15.0 } else { 13.5 };
     let sub_pt = if touch { 12.5 } else { 11.5 };
     let footer_h = if touch { 54.0 } else { 50.0 };
@@ -2859,7 +2859,7 @@ fn card(ui: &mut egui::Ui, cs: CardSize, title: &str, sub: &str, thumb: impl FnO
 
 fn paint_card(ui: &egui::Ui, r: Rect, cs: CardSize, hov: bool, title: &str, sub: &str, thumb: impl FnOnce(&egui::Painter, Rect)) {
     let p = ui.painter().with_clip_rect(r);
-    use studbench_addons::chrome::Role;
+    use bloxstudio_addons::chrome::Role;
     if !crate::editor_chrome::paint(&p, r, if hov { Role::CardHover } else { Role::Card }) {
         p.rect_filled(r, CornerRadius::same(6), if hov { theme::active_tab() } else { theme::panel_dark() });
     }
@@ -3183,7 +3183,7 @@ mod tests {
     use super::*;
 
     use super::templates::{self, TemplateInfo};
-    use studbench_core::doc::Document;
+    use bloxstudio_core::doc::Document;
 
     fn info(place_id: u64) -> TemplateInfo {
         templates::measured().into_iter().find(|t| t.place_id == place_id).unwrap()
@@ -3373,7 +3373,7 @@ mod tests {
             }
             let got = doc.prop(r, prop).map(|v| super::studio_diff::norm(doc, &v)).unwrap_or_else(|| "<none>".into());
             if got != *value {
-                bad.push(format!("{path}.{prop}: Studio {value}, studbench {got}"));
+                bad.push(format!("{path}.{prop}: Studio {value}, bloxstudio {got}"));
             }
         }
         assert!(bad.is_empty(), "{}", bad.join("\n"));
@@ -3555,10 +3555,10 @@ mod tests {
         let names: Vec<_> = d.dom.get_by_ref(ws).unwrap().children().iter().map(|r| d.dom.get_by_ref(*r).unwrap().name.clone()).collect();
         assert_eq!(names, ["Camera", "Terrain"]);
         // Studio's ground: solid Grass, voxels x/z -256..255, y -14..1.
-        let v = studbench_core::terrain::Voxels::from_dom(&d.dom).unwrap().unwrap();
+        let v = bloxstudio_core::terrain::Voxels::from_dom(&d.dom).unwrap().unwrap();
         assert_eq!(v.bounds(), Some(([-256, -14, -256], [255, 1, 255])));
         assert_eq!(v.count(), 512 * 16 * 512);
-        let grass = studbench_core::terrain::material_index("Grass").unwrap();
+        let grass = bloxstudio_core::terrain::material_index("Grass").unwrap();
         for p in [[-256, -14, -256], [255, 1, 255], [0, 1, 0], [100, -7, -200]] {
             assert_eq!(v.get_raw(p), (grass, 255, 0), "{p:?}");
         }
@@ -3614,41 +3614,41 @@ mod tests {
         }
     }
 
-    /// STUDBENCH_GEN_BUILTIN=<dir of studio-<placeId>.rbxlx dumps> cargo test
+    /// BLOXSTUDIO_GEN_BUILTIN=<dir of studio-<placeId>.rbxlx dumps> cargo test
     /// generate_builtin_templates -- --ignored: rewrites start_page/builtin.rs.
     #[test]
     #[ignore]
     fn generate_builtin_templates() {
-        let dir = std::path::PathBuf::from(std::env::var("STUDBENCH_GEN_BUILTIN").expect("STUDBENCH_GEN_BUILTIN"));
+        let dir = std::path::PathBuf::from(std::env::var("BLOXSTUDIO_GEN_BUILTIN").expect("BLOXSTUDIO_GEN_BUILTIN"));
         let load = |id: u64| Document::open(&dir.join(format!("studio-{id}.rbxlx"))).unwrap();
         let (base, classic, flat) = (load(95206881), load(6560363541), load(95206192));
         let src = super::studio_diff::generate(&base, &[("CLASSIC_BASEPLATE", &classic), ("FLAT_TERRAIN", &flat)]);
         std::fs::write(concat!(env!("CARGO_MANIFEST_DIR"), "/src/start_page/builtin.rs"), src).unwrap();
     }
 
-    /// STUDBENCH_TEMPLATE_WRITE=<dir> cargo test write_builtin_templates --
+    /// BLOXSTUDIO_TEMPLATE_WRITE=<dir> cargo test write_builtin_templates --
     /// --ignored: the built-in templates as <placeId>.rbxl (screenshots).
     #[test]
     #[ignore]
     fn write_builtin_templates() {
-        let dir = std::path::PathBuf::from(std::env::var("STUDBENCH_TEMPLATE_WRITE").expect("STUDBENCH_TEMPLATE_WRITE"));
+        let dir = std::path::PathBuf::from(std::env::var("BLOXSTUDIO_TEMPLATE_WRITE").expect("BLOXSTUDIO_TEMPLATE_WRITE"));
         for id in [templates::DEFAULT_PLACE_ID, templates::CLASSIC_BASEPLATE_PLACE_ID, templates::FLAT_TERRAIN_PLACE_ID] {
             std::fs::write(dir.join(format!("{id}.rbxl")), builtin(id).encode_all(false).unwrap()).unwrap();
         }
         std::fs::write(dir.join("old-new-place.rbxl"), Document::new_place().encode_all(false).unwrap()).unwrap();
     }
 
-    /// STUDBENCH_TEMPLATE_DUMP=<Studio's .rbxlx of a template>
-    /// STUDBENCH_TEMPLATE=<name> cargo test studio_template_diff -- --ignored --nocapture
+    /// BLOXSTUDIO_TEMPLATE_DUMP=<Studio's .rbxlx of a template>
+    /// BLOXSTUDIO_TEMPLATE=<name> cargo test studio_template_diff -- --ignored --nocapture
     #[test]
     #[ignore]
     fn studio_template_diff() {
-        let path = std::env::var("STUDBENCH_TEMPLATE_DUMP").expect("STUDBENCH_TEMPLATE_DUMP");
-        let name = std::env::var("STUDBENCH_TEMPLATE").unwrap_or_else(|_| "Baseplate".into());
+        let path = std::env::var("BLOXSTUDIO_TEMPLATE_DUMP").expect("BLOXSTUDIO_TEMPLATE_DUMP");
+        let name = std::env::var("BLOXSTUDIO_TEMPLATE").unwrap_or_else(|_| "Baseplate".into());
         let t = templates::measured().into_iter().find(|t| t.name == name).expect("template name");
         let studio = Document::open(std::path::Path::new(&path)).unwrap();
-        // STUDBENCH_TEMPLATE_OURS=<file>: how studbench loads that file instead.
-        let ours = match std::env::var("STUDBENCH_TEMPLATE_OURS") {
+        // BLOXSTUDIO_TEMPLATE_OURS=<file>: how bloxstudio loads that file instead.
+        let ours = match std::env::var("BLOXSTUDIO_TEMPLATE_OURS") {
             Ok(f) => Document::open(std::path::Path::new(&f)).unwrap(),
             Err(_) => templates::new_place(&t, None).unwrap(),
         };
@@ -3657,7 +3657,7 @@ mod tests {
             println!("DIFF {p} . {k}\n     studio {s}\n     ours   {o}");
         }
         println!("{} differences in {n} properties compared", d.len());
-        if std::env::var("STUDBENCH_TEMPLATE_VOXELS").is_ok() {
+        if std::env::var("BLOXSTUDIO_TEMPLATE_VOXELS").is_ok() {
             for (label, doc) in [("studio", &studio), ("ours", &ours)] {
                 let Some(t) = doc.workspace().and_then(|w| doc.find_child(w, "Terrain")) else { continue };
                 if let Some(rbx_dom_weak::types::Variant::BinaryString(b)) = doc.prop(t, "SmoothGrid") {

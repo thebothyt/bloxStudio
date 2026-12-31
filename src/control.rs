@@ -1,5 +1,5 @@
-//! `STUDBENCH_CONTROL=PATH`: drive a running studbench over a Unix socket, so
-//! comparison captures (Studio vs studbench, from the same camera) don't
+//! `BLOXSTUDIO_CONTROL=PATH`: drive a running bloxstudio over a Unix socket, so
+//! comparison captures (Studio vs bloxstudio, from the same camera) don't
 //! restart it for every picture.
 //!
 //! One command per line, one reply line each:
@@ -23,10 +23,10 @@
 //!   manager won't let it get there.
 //! - `play`, `play run` or `play N` (Server & Clients with N clients) → `ok`
 //!   once Play is asked for, as its button does; `stop` → `ok`, as the Stop
-//!   button. With STUDBENCH_LOAD_TRACE the steps of both go to stderr, to time
+//!   button. With BLOXSTUDIO_LOAD_TRACE the steps of both go to stderr, to time
 //!   them the way a person sees them (a `--play` run starts Play in one
 //!   blocking step instead).
-//! - `quit` → `ok`, then studbench closes.
+//! - `quit` → `ok`, then bloxstudio closes.
 
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::net::UnixListener;
@@ -88,7 +88,7 @@ impl Control {
                         if tx.send((line.trim().to_string(), reply_tx)).is_err() {
                             return;
                         }
-                        let reply = reply_rx.recv().unwrap_or_else(|_| "error studbench closed".into());
+                        let reply = reply_rx.recv().unwrap_or_else(|_| "error bloxstudio closed".into());
                         if writeln!(out, "{reply}").is_err() {
                             return;
                         }
@@ -189,7 +189,7 @@ impl crate::app::Editor {
                     let _ = reply.send(match run {
                         Some(_) if self.game.is_playing() || self.game.is_play_starting() => "error already playing".into(),
                         Some(run) => {
-                            studbench_core::speech::agent_ran();
+                            bloxstudio_core::speech::agent_ran();
                             self.start_session(run);
                             "ok".into()
                         }
@@ -221,7 +221,7 @@ impl crate::app::Editor {
                 let inner = ctx.input(|i| i.viewport().inner_rect);
                 if off == [0, 0] {
                     // With the window's inner size (points, as `--window`
-                    // takes it), so a caller can start the next studbench at
+                    // takes it), so a caller can start the next bloxstudio at
                     // that size and skip the fitting.
                     let window = inner.map(|r| format!(" window {}x{}", r.width().round(), r.height().round())).unwrap_or_default();
                     let _ = f.reply.send(format!("ok {}x{}{window}", now[0], now[1]));
@@ -245,11 +245,11 @@ impl crate::app::Editor {
                     && !self.place_loading()
                     && self.game.draw_cache.waiting.is_empty()
                     && !self.game.draw_cache.has_deferred()
-                    && studbench_core::assets::content_queue_size() == 0
+                    && bloxstudio_core::assets::content_queue_size() == 0
                     && !self.game.assets.busy()
                     && !self.game.textures.decoding()
                     && !self.game.materials_busy();
-                if std::env::var_os("STUDBENCH_CONTROL_DEBUG").is_some() {
+                if std::env::var_os("BLOXSTUDIO_CONTROL_DEBUG").is_some() {
                     eprintln!(
                         "[control] {:.2}s frame {} moved {} view {} loading {} waiting {} queue {} assets {} decoding {}",
                         s.asked.elapsed().as_secs_f32(),
@@ -258,7 +258,7 @@ impl crate::app::Editor {
                         self.game.viewport_rect.is_positive(),
                         self.place_loading(),
                         self.game.draw_cache.waiting.len(),
-                        studbench_core::assets::content_queue_size(),
+                        bloxstudio_core::assets::content_queue_size(),
                         self.game.assets.busy(),
                         self.game.textures.decoding()
                     );
@@ -274,7 +274,7 @@ impl crate::app::Editor {
                     // window screenshot, which took two or three more frames.
                     let t_read = Instant::now();
                     let direct = self.mcp_read_view(|r, rs| r.read_frame(rs));
-                    if std::env::var_os("STUDBENCH_CONTROL_DEBUG").is_some() {
+                    if std::env::var_os("BLOXSTUDIO_CONTROL_DEBUG").is_some() {
                         eprintln!(
                             "[control] read the frame in {:.0} ms ({})",
                             t_read.elapsed().as_secs_f64() * 1000.0,
@@ -297,7 +297,7 @@ impl crate::app::Editor {
                             Ok(()) => format!("ok {} {w}x{h}{}", s.path.display(), if s.settled { "" } else { " unsettled" }),
                             Err(e) => format!("error {e}"),
                         };
-                        if std::env::var_os("STUDBENCH_CONTROL_DEBUG").is_some() {
+                        if std::env::var_os("BLOXSTUDIO_CONTROL_DEBUG").is_some() {
                             let epoch = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default();
                             eprintln!("[control] shot saved {:.0} ms after it was read, reply sent at {:.3}", t_read.elapsed().as_secs_f64() * 1000.0, epoch.as_secs_f64());
                         }

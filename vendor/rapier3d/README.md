@@ -2,7 +2,7 @@
   <img src="./assets/rapier-logo.jpg" alt="crates.io">
 </p>
 <p align="center">
-    <a href="https://studbench.invalid">
+    <a href="https://bloxstudio.invalid">
         <img src="https://img.shields.io/discord/507548572338880513.svg?logo=discord&colorB=7289DA">
     </a>
     <a href="https://github.com/dimforge/rapier/actions">
@@ -47,7 +47,7 @@ The easiest way to get started with Rapier is to:
 1. Read the [user-guides](https://www.rapier.rs/docs/).
 2. Play with the examples: `cargo run --release --bin all_examples2` and `cargo run --release --bin all_examples3`.
    The examples of every language and integration are listed [below](#examples).
-3. Don't hesitate to ask for help on [Discord](https://studbench.invalid), or by opening an issue on GitHub.
+3. Don't hesitate to ask for help on [Discord](https://bloxstudio.invalid), or by opening an issue on GitHub.
 
 ## Examples
 
@@ -114,7 +114,7 @@ We accept contributions involving AI coding as long as:
 - [Dimforge](https://dimforge.com): See all the open-source projects we are working on! Follow our announcements
   on our [blog](https://www.dimforge.com/blog).
 - [User guide](https://www.rapier.rs/docs/): Learn to use Rapier in your project by reading the official User Guides.
-- [Discord](https://studbench.invalid): Come chat with us, get help, suggest features, on Discord!
+- [Discord](https://bloxstudio.invalid): Come chat with us, get help, suggest features, on Discord!
 - [NPM packages](https://www.npmjs.com/search?q=%40dimforge): Check out our NPM packages for Rapier, if you need to
   use it with JavaScript/Typescript.
 

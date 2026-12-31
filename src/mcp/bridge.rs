@@ -1,12 +1,12 @@
-//! `studbench mcp [--pid PID]`: an MCP server on stdin / stdout for clients
-//! that start their servers themselves (`claude mcp add studbench -- studbench
-//! mcp`). It opens no window: it finds the studbench windows with MCP on
+//! `bloxstudio mcp [--pid PID]`: an MCP server on stdin / stdout for clients
+//! that start their servers themselves (`claude mcp add bloxstudio -- bloxstudio
+//! mcp`). It opens no window: it finds the bloxstudio windows with MCP on
 //! (sessions.rs) and forwards each tool call to one of them over its HTTP
 //! endpoint, with the token from the MCP settings file.
 //!
 //! The tool list is this binary's own catalogue (so it is there even before
-//! a window is open) plus two of the bridge's: `studbench_windows` lists the
-//! open windows and `studbench_use_window` picks one by pid. Without a pick
+//! a window is open) plus two of the bridge's: `bloxstudio_windows` lists the
+//! open windows and `bloxstudio_use_window` picks one by pid. Without a pick
 //! it uses `--pid`, else the only window, and keeps it: each client (one
 //! bridge each) stays on its window. With several windows open and none
 //! picked, a call is refused rather than sent to the one updated last, as
@@ -70,29 +70,29 @@ impl Bridge {
             return list
                 .into_iter()
                 .find(|v| v["pid"].as_u64() == Some(pid))
-                .ok_or_else(|| format!("studbench pid {pid} has no MCP on (closed, or MCP turned off); studbench_windows lists the others"));
+                .ok_or_else(|| format!("bloxstudio pid {pid} has no MCP on (closed, or MCP turned off); bloxstudio_windows lists the others"));
         }
         match list.len() {
-            0 => Err("No studbench window has MCP on. Open studbench and turn MCP on (the MCP button in the top bar, beside Collaborate).".into()),
+            0 => Err("No bloxstudio window has MCP on. Open bloxstudio and turn MCP on (the MCP button in the top bar, beside Collaborate).".into()),
             1 => Ok(list.into_iter().next().unwrap_or_default()),
             n => {
                 let open: Vec<String> = list.iter().map(|v| format!("{} ({})", v["pid"], v["title"].as_str().unwrap_or("?"))).collect();
-                Err(format!("{n} studbench windows are open: {}. Pick one with studbench_use_window first, so this client can't edit another one's place.", open.join(", ")))
+                Err(format!("{n} bloxstudio windows are open: {}. Pick one with bloxstudio_use_window first, so this client can't edit another one's place.", open.join(", ")))
             }
         }
     }
 
     fn call(&mut self, name: &str, args: &J) -> J {
         match name {
-            "studbench_windows" => {
+            "bloxstudio_windows" => {
                 let list = sessions::list();
                 let chosen = self.window().ok().and_then(|w| w["pid"].as_u64());
                 text(
-                    serde_json::to_string_pretty(&json!({ "windows": list, "using_pid": chosen, "how": "studbench_use_window picks one by pid" })).unwrap_or_default(),
+                    serde_json::to_string_pretty(&json!({ "windows": list, "using_pid": chosen, "how": "bloxstudio_use_window picks one by pid" })).unwrap_or_default(),
                     false,
                 )
             }
-            "studbench_use_window" => {
+            "bloxstudio_use_window" => {
                 let pid = args.get("pid").and_then(|p| p.as_u64());
                 match pid {
                     None => {
@@ -101,9 +101,9 @@ impl Bridge {
                     }
                     Some(p) if sessions::list().iter().any(|v| v["pid"].as_u64() == Some(p)) => {
                         self.pid = Some(p);
-                        text(format!("Using studbench pid {p}"), false)
+                        text(format!("Using bloxstudio pid {p}"), false)
                     }
-                    Some(p) => text(format!("No studbench window with pid {p} has MCP on"), true),
+                    Some(p) => text(format!("No bloxstudio window with pid {p} has MCP on"), true),
                 }
             }
             _ => {
@@ -118,10 +118,10 @@ impl Bridge {
                 match post(port, &self.token, &msg) {
                     Ok(r) => match (r.get("result"), r.get("error")) {
                         (Some(res), _) => res.clone(),
-                        (_, Some(e)) => text(format!("studbench: {}", e["message"].as_str().unwrap_or("error")), true),
-                        _ => text("studbench sent an empty answer", true),
+                        (_, Some(e)) => text(format!("bloxstudio: {}", e["message"].as_str().unwrap_or("error")), true),
+                        _ => text("bloxstudio sent an empty answer", true),
                     },
-                    Err(e) => text(format!("studbench pid {}: {e}", w["pid"]), true),
+                    Err(e) => text(format!("bloxstudio pid {}: {e}", w["pid"]), true),
                 }
             }
         }
@@ -138,15 +138,15 @@ impl Bridge {
                 result(&id, json!({
                     "protocolVersion": version,
                     "capabilities": { "tools": { "listChanged": false } },
-                    "serverInfo": { "name": "studbench", "title": "Studbench", "version": env!("CARGO_PKG_VERSION") },
-                    "instructions": "Drives open Studbench windows (a native Roblox Studio) live: the place tree, properties, scripts, Luau in edit / Play, Output, screenshots, MicroProfiler & Luau script profiling, Play / Stop, place files, asset uploading and Team Create. Calls go to one window: studbench_windows lists them, studbench_use_window picks one (else the only one, which the client then stays on). Paths are GetFullName paths. On a live Team Create place writes reach every collaborator; script edits sync automatically in Live Scripting mode or become drafts when Collaborative Editing is enabled (team_create_commit_drafts, then team_create_wait).",
+                    "serverInfo": { "name": "bloxstudio", "title": "BloxStudio", "version": env!("CARGO_PKG_VERSION") },
+                    "instructions": "Drives open BloxStudio windows (a native Roblox Studio) live: the place tree, properties, scripts, Luau in edit / Play, Output, screenshots, MicroProfiler & Luau script profiling, Play / Stop, place files, asset uploading and Team Create. Calls go to one window: bloxstudio_windows lists them, bloxstudio_use_window picks one (else the only one, which the client then stays on). Paths are GetFullName paths. On a live Team Create place writes reach every collaborator; script edits sync automatically in Live Scripting mode or become drafts when Collaborative Editing is enabled (team_create_commit_drafts, then team_create_wait).",
                 }))
             }
             "ping" => result(&id, json!({})),
             "tools/list" => {
                 let mut tools = super::tools::list();
-                tools.push(json!({ "name": "studbench_windows", "description": "Lists the open studbench windows with MCP on (pid, title, place, mode, url) and which one calls go to.", "inputSchema": { "type": "object", "properties": {} }, "annotations": { "readOnlyHint": true } }));
-                tools.push(json!({ "name": "studbench_use_window", "description": "Sends the following calls to the studbench window with this pid  Without a pick, calls go to the only window open and stay on it; with several open, pick one first.", "inputSchema": { "type": "object", "properties": { "pid": { "type": "integer" } } }, "annotations": { "readOnlyHint": true } }));
+                tools.push(json!({ "name": "bloxstudio_windows", "description": "Lists the open bloxstudio windows with MCP on (pid, title, place, mode, url) and which one calls go to.", "inputSchema": { "type": "object", "properties": {} }, "annotations": { "readOnlyHint": true } }));
+                tools.push(json!({ "name": "bloxstudio_use_window", "description": "Sends the following calls to the bloxstudio window with this pid  Without a pick, calls go to the only window open and stay on it; with several open, pick one first.", "inputSchema": { "type": "object", "properties": { "pid": { "type": "integer" } } }, "annotations": { "readOnlyHint": true } }));
                 result(&id, json!({ "tools": tools }))
             }
             "tools/call" => {
@@ -165,7 +165,7 @@ impl Bridge {
 /// Runs the bridge until stdin closes. `argv`: the arguments after `mcp`.
 pub fn run(argv: &[String]) -> i32 {
     let pid = argv.iter().position(|a| a == "--pid").and_then(|i| argv.get(i + 1)).and_then(|p| p.parse().ok());
-    let token = std::env::var("STUDBENCH_MCP_TOKEN").ok().filter(|t| !t.is_empty()).unwrap_or_else(|| settings::McpSettings::load(settings::path().as_deref()).token);
+    let token = std::env::var("BLOXSTUDIO_MCP_TOKEN").ok().filter(|t| !t.is_empty()).unwrap_or_else(|| settings::McpSettings::load(settings::path().as_deref()).token);
     let mut b = Bridge { pid, token };
     let stdin = std::io::stdin();
     let mut out = std::io::stdout();
@@ -197,24 +197,24 @@ mod tests {
         assert!(Bridge::choose(None, vec![]).is_err());
         assert_eq!(Bridge::choose(None, vec![w(7)]).unwrap()["pid"], 7);
         let two = Bridge::choose(None, vec![w(7), w(9)]).unwrap_err();
-        assert!(two.contains("2 studbench windows") && two.contains("studbench_use_window"), "{two}");
+        assert!(two.contains("2 bloxstudio windows") && two.contains("bloxstudio_use_window"), "{two}");
         assert_eq!(Bridge::choose(Some(9), vec![w(7), w(9)]).unwrap()["pid"], 9);
         assert!(Bridge::choose(Some(5), vec![w(7)]).is_err());
     }
 
     #[test]
     fn the_bridge_lists_tools_without_a_window() {
-        let dir = std::env::temp_dir().join(format!("studbench-mcp-bridge-{}", std::process::id()));
-        std::env::set_var("STUDBENCH_MCP_SESSIONS", &dir);
+        let dir = std::env::temp_dir().join(format!("bloxstudio-mcp-bridge-{}", std::process::id()));
+        std::env::set_var("BLOXSTUDIO_MCP_SESSIONS", &dir);
         let mut b = Bridge { pid: None, token: "x".into() };
         let init = b.handle(&json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": { "protocolVersion": "2025-06-18" } })).unwrap();
         assert_eq!(init["result"]["protocolVersion"], "2025-06-18");
         let list = b.handle(&json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/list" })).unwrap();
         let names: Vec<&str> = list["result"]["tools"].as_array().unwrap().iter().filter_map(|t| t["name"].as_str()).collect();
-        assert!(names.contains(&"run_luau") && names.contains(&"studbench_windows"));
+        assert!(names.contains(&"run_luau") && names.contains(&"bloxstudio_windows"));
         let call = b.handle(&json!({ "jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": { "name": "get_tree" } })).unwrap();
         assert_eq!(call["result"]["isError"], true);
-        assert!(call["result"]["content"][0]["text"].as_str().unwrap().contains("No studbench window has MCP on"));
+        assert!(call["result"]["content"][0]["text"].as_str().unwrap().contains("No bloxstudio window has MCP on"));
         assert!(b.handle(&json!({ "jsonrpc": "2.0", "method": "notifications/initialized" })).is_none());
     }
 }

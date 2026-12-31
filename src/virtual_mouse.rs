@@ -20,14 +20,14 @@ use egui::{
     Align2, Color32, CornerRadius, Event, FontId, Id, Modifiers, MouseWheelUnit, Order,
     PointerButton, Pos2, Rect, Shape, Stroke, StrokeKind, TouchId, TouchPhase, Vec2,
 };
-use studbench_core::studbench_settings::{self as rs, VirtualMouseLayout};
-use studbench_core::time::Instant;
-use studbench_engine::theme;
+use bloxstudio_core::bloxstudio_settings::{self as rs, VirtualMouseLayout};
+use bloxstudio_core::time::Instant;
+use bloxstudio_engine::theme;
 
 use crate::android_bridge::{self, HapticKind};
 
-pub const VM_VIEWPORT_ZONES_KEY: &str = "studbench_vm_viewport_zones";
-pub const VM_CLIENT_ZONES_KEY: &str = "studbench_vm_client_zones";
+pub const VM_VIEWPORT_ZONES_KEY: &str = "bloxstudio_vm_viewport_zones";
+pub const VM_CLIENT_ZONES_KEY: &str = "bloxstudio_vm_client_zones";
 
 pub const PAD_WIDTH: f32 = 224.0;
 pub const PAD_HEIGHT: f32 = 176.0;
@@ -50,7 +50,7 @@ const SCROLL_DEADZONE_PT: f32 = 4.0;
 const SCROLL_POINTS_PER_LINE: f32 = 22.0;
 
 // Android MotionEvent action & button bitmask constants shared with
-// `StudbenchActivity.java` and `VirtualMousePad`.
+// `BloxStudioActivity.java` and `VirtualMousePad`.
 pub const ACTION_DOWN: i32 = 0;
 pub const ACTION_UP: i32 = 1;
 pub const ACTION_MOVE: i32 = 2;
@@ -171,7 +171,7 @@ fn sync_android_capture(grab: Option<bool>) {
     });
     if let Some((active, capture)) = change {
         winit::platform::android::set_pointer_capture_active(capture);
-        studbench_core::android_ffi::set_pointer_capture(active, capture);
+        bloxstudio_core::android_ffi::set_pointer_capture(active, capture);
     }
 }
 
@@ -184,7 +184,7 @@ struct VirtualCursorPlugin;
 
 impl egui::Plugin for VirtualCursorPlugin {
     fn debug_name(&self) -> &'static str {
-        "studbench_virtual_cursor"
+        "bloxstudio_virtual_cursor"
     }
 
     fn on_end_pass(&mut self, ui: &mut egui::Ui) {
@@ -212,7 +212,7 @@ impl egui::Plugin for VirtualCursorPlugin {
 pub fn is_over_unobstructed_viewport(ctx: &egui::Context, pos: Pos2) -> bool {
     if ctx.memory(|m| m.top_modal_layer()).is_some()
         || egui::Popup::is_any_open(ctx)
-        || ctx.data(|d| d.get_temp::<bool>(Id::new("studbench_modal_open")).unwrap_or(false))
+        || ctx.data(|d| d.get_temp::<bool>(Id::new("bloxstudio_modal_open")).unwrap_or(false))
     {
         return false;
     }
@@ -261,7 +261,7 @@ pub fn paint_virtual_cursor(ctx: &egui::Context) {
     if ctx.output(|o| o.cursor_icon == egui::CursorIcon::None) {
         return;
     }
-    let layer = egui::LayerId::new(Order::Debug, Id::new("studbench_virtual_cursor"));
+    let layer = egui::LayerId::new(Order::Debug, Id::new("bloxstudio_virtual_cursor"));
     let painter = ctx.layer_painter(layer);
     if primary_held {
         painter.circle_stroke(pos, 5.5, Stroke::new(1.5, theme::accent()));
@@ -360,19 +360,19 @@ pub fn set_cursor_hidden(hidden: bool) {
         .cursor_hidden = hidden;
 }
 
-/// Called from Android JNI `StudbenchActivity.nativeHardwareMouseDetected` when
+/// Called from Android JNI `BloxStudioActivity.nativeHardwareMouseDetected` when
 /// a hardware mouse is detected or real finger touch resumes touch mode.
 pub fn on_hardware_mouse_detected(active: bool) {
     push_op(VirtualMouseOp::HardwareMouseDetected(active));
 }
 
-/// Called from Android JNI `StudbenchActivity.nativePointerCaptureChanged` when
+/// Called from Android JNI `BloxStudioActivity.nativePointerCaptureChanged` when
 /// Android grants or revokes pointer capture.
 pub fn on_pointer_capture_changed(has_capture: bool) {
     push_op(VirtualMouseOp::PointerCaptureChanged(has_capture));
 }
 
-/// Called from Android JNI `StudbenchActivity.nativeMouseCapture` (API 26+
+/// Called from Android JNI `BloxStudioActivity.nativeMouseCapture` (API 26+
 /// `OnCapturedPointerListener` and uncaptured fallback).
 #[allow(clippy::too_many_arguments)]
 pub fn on_mouse_capture(
@@ -483,10 +483,10 @@ pub fn is_cursor_hidden() -> bool {
 pub fn before_frame(ctx: &egui::Context, raw: &mut egui::RawInput) {
     #[cfg(target_os = "android")]
     INPUT_CTX.get_or_init(|| ctx.clone());
-    studbench_engine::mouse_lock::clear_virtual_mouse_frame_buttons();
-    studbench_engine::mouse_lock::install_cursor_visible(|visible| set_cursor_hidden(!visible));
+    bloxstudio_engine::mouse_lock::clear_virtual_mouse_frame_buttons();
+    bloxstudio_engine::mouse_lock::install_cursor_visible(|visible| set_cursor_hidden(!visible));
 
-    let plugin_flag = Id::new("studbench_vc_plugin_installed");
+    let plugin_flag = Id::new("bloxstudio_vc_plugin_installed");
     let need_plugin = ctx.data_mut(|d| {
         if d.get_temp::<bool>(plugin_flag).unwrap_or(false) {
             false
@@ -810,7 +810,7 @@ pub fn before_frame(ctx: &egui::Context, raw: &mut egui::RawInput) {
                                     pressed: false,
                                     modifiers: current_modifiers,
                                 });
-                                studbench_engine::mouse_lock::push_virtual_mouse_frame_button(
+                                bloxstudio_engine::mouse_lock::push_virtual_mouse_frame_button(
                                     vm.pos,
                                     pointer_button_id(button),
                                     false,
@@ -831,7 +831,7 @@ pub fn before_frame(ctx: &egui::Context, raw: &mut egui::RawInput) {
                                 pressed: now,
                                 modifiers: current_modifiers,
                             });
-                            studbench_engine::mouse_lock::push_virtual_mouse_frame_button(
+                            bloxstudio_engine::mouse_lock::push_virtual_mouse_frame_button(
                                 event_pos,
                                 pointer_button_id(button),
                                 now,
@@ -862,7 +862,7 @@ pub fn before_frame(ctx: &egui::Context, raw: &mut egui::RawInput) {
 fn sync_mouse_lock_active() {
     #[cfg(target_os = "android")]
     sync_android_capture(None);
-    studbench_engine::mouse_lock::set_virtual_mouse_active(
+    bloxstudio_engine::mouse_lock::set_virtual_mouse_active(
         is_virtual_mouse_active() || is_physical_mouse_active(),
     );
 }
@@ -894,7 +894,7 @@ fn release_held_buttons(
                 pressed: false,
                 modifiers,
             });
-            studbench_engine::mouse_lock::push_virtual_mouse_frame_button(
+            bloxstudio_engine::mouse_lock::push_virtual_mouse_frame_button(
                 release_pos,
                 pointer_button_id(button),
                 false,
@@ -1993,7 +1993,7 @@ impl VirtualMousePad {
                         StrokeKind::Inside,
                     );
                     let icon_r = Rect::from_center_size(rect.center(), Vec2::splat(18.0));
-                    studbench_engine::ti::paint(
+                    bloxstudio_engine::ti::paint(
                         ui.painter(),
                         icon_r,
                         "mouse",
@@ -2181,7 +2181,7 @@ impl VirtualMousePad {
                     Stroke::new(1.0, apply_opacity(border, opacity)),
                     StrokeKind::Inside,
                 );
-                studbench_engine::ti::paint(
+                bloxstudio_engine::ti::paint(
                     painter,
                     Rect::from_center_size(hide_rect.center(), Vec2::splat(14.0)),
                     "minus",
@@ -2281,7 +2281,7 @@ impl VirtualMousePad {
                         Stroke::new(1.0, btn_border),
                         StrokeKind::Inside,
                     );
-                    studbench_engine::ti::paint(
+                    bloxstudio_engine::ti::paint(
                         painter,
                         Rect::from_center_size(lock_rect.center(), Vec2::splat(15.0)),
                         if drag_lock { "lock" } else { "lock-open" },
@@ -2322,8 +2322,8 @@ mod tests {
         fn drop(&mut self) {
             *VIRTUAL_MOUSE.lock().unwrap_or_else(|e| e.into_inner()) = VirtualMouseState::new();
             QUEUE.lock().unwrap_or_else(|e| e.into_inner()).clear();
-            studbench_engine::mouse_lock::set_virtual_mouse_active(false);
-            studbench_engine::mouse_lock::clear_virtual_mouse_frame_buttons();
+            bloxstudio_engine::mouse_lock::set_virtual_mouse_active(false);
+            bloxstudio_engine::mouse_lock::clear_virtual_mouse_frame_buttons();
             rs::set_virtual_mouse_enabled(false);
             rs::set_virtual_mouse_sensitivity("1.0x");
             rs::set_virtual_mouse_auto_hide(true);
@@ -2345,8 +2345,8 @@ mod tests {
     fn reset_global_state() {
         *VIRTUAL_MOUSE.lock().unwrap_or_else(|e| e.into_inner()) = VirtualMouseState::new();
         QUEUE.lock().unwrap_or_else(|e| e.into_inner()).clear();
-        studbench_engine::mouse_lock::set_virtual_mouse_active(false);
-        studbench_engine::mouse_lock::clear_virtual_mouse_frame_buttons();
+        bloxstudio_engine::mouse_lock::set_virtual_mouse_active(false);
+        bloxstudio_engine::mouse_lock::clear_virtual_mouse_frame_buttons();
         rs::set_virtual_mouse_enabled(true);
         rs::set_virtual_mouse_sensitivity("1.0x");
         rs::set_virtual_mouse_auto_hide(true);
@@ -2360,7 +2360,7 @@ mod tests {
 
     fn test_ctx() -> egui::Context {
         let ctx = egui::Context::default();
-        studbench_engine::ti::install(&ctx);
+        bloxstudio_engine::ti::install(&ctx);
         ctx
     }
 
@@ -2887,7 +2887,7 @@ mod tests {
         assert_eq!(cursor_pos(), Some(pos_before));
 
         // Restore visibility via mouse_lock::set_cursor_visible.
-        studbench_engine::mouse_lock::set_cursor_visible(true);
+        bloxstudio_engine::mouse_lock::set_cursor_visible(true);
         assert!(!is_cursor_hidden());
     }
 
@@ -3075,7 +3075,7 @@ mod tests {
         assert!(is_physical_mouse_active());
         // Physical hardware mouse must also enable playtest mouse look even if
         // OS pointer capture is unavailable/denied (e.g. HyperOS / Android 16).
-        assert!(studbench_engine::mouse_lock::virtual_mouse_active());
+        assert!(bloxstudio_engine::mouse_lock::virtual_mouse_active());
         assert!(!vm.is_visible(false));
         rs::set_virtual_mouse_auto_hide(false);
         assert!(vm.is_visible(false));
@@ -3326,18 +3326,18 @@ mod tests {
         // Virtual mouse button events are recorded per frame in mouse_lock and cleared next idle frame.
         let lmb = vm.lmb_rect.center();
         let _ = pump_frame(&ctx, &mut vm, screen, vec![touch_ev(90, TouchPhase::Start, lmb)]);
-        let btns = studbench_engine::mouse_lock::virtual_mouse_frame_buttons();
+        let btns = bloxstudio_engine::mouse_lock::virtual_mouse_frame_buttons();
         assert!(
             btns.iter().any(|&(_, b, pressed)| b == 1 && pressed),
             "expected recorded primary press, got {btns:?}"
         );
         let _ = pump_frame(&ctx, &mut vm, screen, vec![]);
         assert!(
-            studbench_engine::mouse_lock::virtual_mouse_frame_buttons().is_empty(),
+            bloxstudio_engine::mouse_lock::virtual_mouse_frame_buttons().is_empty(),
             "idle frame must clear virtual_mouse_frame_buttons"
         );
         let _ = pump_frame(&ctx, &mut vm, screen, vec![touch_ev(90, TouchPhase::End, lmb)]);
-        let btns_up = studbench_engine::mouse_lock::virtual_mouse_frame_buttons();
+        let btns_up = bloxstudio_engine::mouse_lock::virtual_mouse_frame_buttons();
         assert!(
             btns_up.iter().any(|&(_, b, pressed)| b == 1 && !pressed),
             "expected recorded primary release, got {btns_up:?}"

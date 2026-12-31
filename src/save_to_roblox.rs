@@ -13,13 +13,13 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use egui::{Align, Align2, Context, Id, Layout, RichText, Stroke, Vec2};
 use rbx_dom_weak::types::Ref;
 
-use studbench_account::cloud::{AssetUploadRequest, UploadedAsset};
+use bloxstudio_account::cloud::{AssetUploadRequest, UploadedAsset};
 #[cfg(not(target_arch = "wasm32"))]
-use studbench_account::{AccountConfig, Client};
-use studbench_account::{CloudApi, Endpoints, Session};
+use bloxstudio_account::{AccountConfig, Client};
+use bloxstudio_account::{CloudApi, Endpoints, Session};
 #[cfg(not(target_arch = "wasm32"))]
-use studbench_core::assets::AssetRef;
-use studbench_core::doc::{self, Document};
+use bloxstudio_core::assets::AssetRef;
+use bloxstudio_core::doc::{self, Document};
 
 /// Which Roblox asset type a "Save to Roblox" dialog publishes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -133,8 +133,8 @@ pub fn encode_selection_for_upload(
 
     let mut export_dom = rbx_dom_weak::WeakDom::new(rbx_dom_weak::InstanceBuilder::new("DataModel"));
     let mut export_roots = doc.dom.clone_multiple_into_external(&top, &mut export_dom);
-    if studbench_core::terrain_store::has_stand_in(&doc.dom) {
-        studbench_core::terrain_store::materialize(&mut export_dom);
+    if bloxstudio_core::terrain_store::has_stand_in(&doc.dom) {
+        bloxstudio_core::terrain_store::materialize(&mut export_dom);
     }
 
     let pkg_refs: Vec<Ref> = export_roots
@@ -391,18 +391,18 @@ impl SaveToRobloxDialog {
             ctx.request_repaint();
         }
 
-        let accent = studbench_engine::theme::accent();
-        let text_col = studbench_engine::theme::text();
-        let dimmed = studbench_engine::theme::text_dim();
-        let dark = studbench_engine::theme::is_dark();
+        let accent = bloxstudio_engine::theme::accent();
+        let text_col = bloxstudio_engine::theme::text();
+        let dimmed = bloxstudio_engine::theme::text_dim();
+        let dark = bloxstudio_engine::theme::is_dark();
         let list_bg = if dark {
-            studbench_engine::theme::panel_dark()
+            bloxstudio_engine::theme::panel_dark()
         } else {
-            studbench_engine::theme::faint_bg()
+            bloxstudio_engine::theme::faint_bg()
         };
-        let border = studbench_engine::theme::divider();
-        let success_col = studbench_engine::theme::success();
-        let error_col = studbench_engine::theme::error();
+        let border = bloxstudio_engine::theme::divider();
+        let success_col = bloxstudio_engine::theme::success();
+        let error_col = bloxstudio_engine::theme::error();
 
         let mut open = true;
         let mut close_clicked = false;
@@ -414,7 +414,7 @@ impl SaveToRobloxDialog {
         let max_body_h = (screen.height() - 120.0).max(180.0);
 
         let window_frame = egui::Frame::window(&ctx.global_style())
-            .fill(studbench_engine::theme::panel())
+            .fill(bloxstudio_engine::theme::panel())
             .stroke(Stroke::new(1.0, border))
             .inner_margin(egui::Margin::ZERO);
 
@@ -507,7 +507,7 @@ impl SaveToRobloxDialog {
                                         egui::Button::new(
                                             RichText::new("Close")
                                                 .size(13.0)
-                                                .color(studbench_engine::theme::text_on(accent)),
+                                                .color(bloxstudio_engine::theme::text_on(accent)),
                                         )
                                         .fill(accent)
                                         .corner_radius(egui::CornerRadius::same(6))
@@ -560,8 +560,8 @@ impl SaveToRobloxDialog {
                             .show(ui, |ui| {
                                 if !self.signed_in {
                                     egui::Frame::NONE
-                                        .fill(studbench_engine::theme::warn().gamma_multiply(if dark { 0.16 } else { 0.12 }))
-                                        .stroke(Stroke::new(1.0, studbench_engine::theme::warn().gamma_multiply(0.5)))
+                                        .fill(bloxstudio_engine::theme::warn().gamma_multiply(if dark { 0.16 } else { 0.12 }))
+                                        .stroke(Stroke::new(1.0, bloxstudio_engine::theme::warn().gamma_multiply(0.5)))
                                         .corner_radius(6.0)
                                         .inner_margin(egui::Margin::symmetric(10, 8))
                                         .show(ui, |ui| {
@@ -608,12 +608,12 @@ impl SaveToRobloxDialog {
                                         let fill = if active {
                                             accent
                                         } else if dark {
-                                            studbench_engine::theme::panel_alt()
+                                            bloxstudio_engine::theme::panel_alt()
                                         } else {
-                                            studbench_engine::theme::faint_bg()
+                                            bloxstudio_engine::theme::faint_bg()
                                         };
                                         let fg = if active {
-                                            studbench_engine::theme::text_on(accent)
+                                            bloxstudio_engine::theme::text_on(accent)
                                         } else {
                                             text_col
                                         };
@@ -829,10 +829,10 @@ impl SaveToRobloxDialog {
                             let submit_fill = if can_submit {
                                 accent
                             } else {
-                                studbench_engine::theme::panel_alt()
+                                bloxstudio_engine::theme::panel_alt()
                             };
                             let submit_fg = if can_submit {
-                                studbench_engine::theme::text_on(accent)
+                                bloxstudio_engine::theme::text_on(accent)
                             } else {
                                 dimmed
                             };
@@ -885,9 +885,9 @@ impl SaveToRobloxDialog {
                                 .add(
                                     egui::Button::new(RichText::new("Cancel").size(13.0).color(text_col))
                                         .fill(if dark {
-                                            studbench_engine::theme::panel_alt()
+                                            bloxstudio_engine::theme::panel_alt()
                                         } else {
-                                            studbench_engine::theme::panel()
+                                            bloxstudio_engine::theme::panel()
                                         })
                                         .stroke(Stroke::new(1.0, border))
                                         .corner_radius(egui::CornerRadius::same(6))
@@ -978,7 +978,7 @@ fn default_creator_label() -> Option<String> {
 }
 
 pub(crate) fn open_session() -> Result<Session, String> {
-    if let Some(shared) = studbench_core::assets::session_client() {
+    if let Some(shared) = bloxstudio_core::assets::session_client() {
         if let Ok(guard) = shared.lock() {
             if let Some(client) = guard.as_ref() {
                 return Ok(client.session.downloader());
@@ -991,7 +991,7 @@ pub(crate) fn open_session() -> Result<Session, String> {
     }
     #[cfg(not(target_arch = "wasm32"))]
     {
-        if std::env::var_os("STUDBENCH_NO_SESSION").is_some() {
+        if std::env::var_os("BLOXSTUDIO_NO_SESSION").is_some() {
             return Err("Sign in to your Roblox account to save assets to Roblox.".into());
         }
         let config = AccountConfig::load().map_err(|e| e.0)?;
@@ -1132,12 +1132,12 @@ pub async fn upload_async(api: &CloudApi, job: &UploadJob) -> Result<UploadedAss
         )
         .await
         .map_err(|e| format_upload_error(e.0))?;
-    studbench_core::studio_vfs::insert_rbx_asset(
+    bloxstudio_core::studio_vfs::insert_rbx_asset(
         out.asset_id,
         std::sync::Arc::new(job.rbxm_bytes.clone()),
     );
-    studbench_core::assets::forget_refusals();
-    studbench_core::assets::content_track(&format!("rbxassetid://{}", out.asset_id), 2);
+    bloxstudio_core::assets::forget_refusals();
+    bloxstudio_core::assets::content_track(&format!("rbxassetid://{}", out.asset_id), 2);
     Ok(out)
 }
 
@@ -1266,7 +1266,7 @@ pub fn upload_with(api: &CloudApi, job: &UploadJob) -> Result<UploadedAsset, Str
         )
         .map_err(|e| format_upload_error(e.0))?;
 
-    let cache_path = studbench_core::assets::cache_path(AssetRef {
+    let cache_path = bloxstudio_core::assets::cache_path(AssetRef {
         id: out.asset_id,
         version: None,
     });
@@ -1274,8 +1274,8 @@ pub fn upload_with(api: &CloudApi, job: &UploadJob) -> Result<UploadedAsset, Str
         let _ = std::fs::create_dir_all(parent);
     }
     if std::fs::write(&cache_path, &job.rbxm_bytes).is_ok() {
-        studbench_core::assets::forget_refusals();
-        studbench_core::assets::content_track(&format!("rbxassetid://{}", out.asset_id), 2);
+        bloxstudio_core::assets::forget_refusals();
+        bloxstudio_core::assets::content_track(&format!("rbxassetid://{}", out.asset_id), 2);
     }
     Ok(out)
 }
@@ -1284,8 +1284,8 @@ pub fn upload_with(api: &CloudApi, job: &UploadJob) -> Result<UploadedAsset, Str
 mod tests {
     use super::*;
     use rbx_dom_weak::InstanceBuilder;
-    use studbench_account::mock::{MockReply, MockServer};
-    use studbench_account::{Cookie, Profile};
+    use bloxstudio_account::mock::{MockReply, MockServer};
+    use bloxstudio_account::{Cookie, Profile};
     use std::sync::{Arc, Mutex};
 
     fn mock_api(server: &MockServer) -> CloudApi {
@@ -1518,7 +1518,7 @@ mod tests {
     #[test]
     #[ignore = "hits live Roblox endpoints using the locally signed-in account"]
     fn live_account_upload_and_load_smoke() {
-        use studbench_engine::runtime::{RunMode, Runtime, World};
+        use bloxstudio_engine::runtime::{RunMode, Runtime, World};
 
         let config = AccountConfig::load().expect("AccountConfig::load");
         let client = Client::open(config).expect("Client::open (must be signed in)");
@@ -1529,7 +1529,7 @@ mod tests {
         );
         let api = CloudApi::new(client.session.downloader(), Endpoints::default(), None);
         let shared = Arc::new(Mutex::new(Some(client)));
-        studbench_core::assets::session_ready(Some(shared));
+        bloxstudio_core::assets::session_ready(Some(shared));
 
         // 1. Creators + existing animations & models
         let creators = fetch_creators_with(&api);
@@ -1545,15 +1545,15 @@ mod tests {
         assert!(existing_models.is_ok(), "fetch_existing_models failed: {existing_models:?}");
 
         // 2. Animation Editor Publish (Create + Overwrite)
-        let mut anim_data = crate::anim_editor::model::AnimationData::new_rig_animation("studbench_live_anim");
-        anim_data.metadata.name = "studbench_live_anim".into();
+        let mut anim_data = crate::anim_editor::model::AnimationData::new_rig_animation("bloxstudio_live_anim");
+        anim_data.metadata.name = "bloxstudio_live_anim".into();
         let anim_bytes = crate::anim_editor::serialization::encode_clip_to_rbxm_bytes(&anim_data, None)
             .expect("encode anim rbxm");
         let anim_new = crate::anim_editor::publish::upload_animation_with(
             &api,
             &crate::anim_editor::publish::PublishRequest {
-                title: "studbench_live_anim".into(),
-                description: "Live test animation from Studbench".into(),
+                title: "bloxstudio_live_anim".into(),
+                description: "Live test animation from BloxStudio".into(),
                 group_id: None,
                 overwrite_asset_id: None,
                 universe_id: None,
@@ -1565,8 +1565,8 @@ mod tests {
         let anim_upd = crate::anim_editor::publish::upload_animation_with(
             &api,
             &crate::anim_editor::publish::PublishRequest {
-                title: "studbench_live_anim".into(),
-                description: "Live test animation v2 from Studbench".into(),
+                title: "bloxstudio_live_anim".into(),
+                description: "Live test animation v2 from BloxStudio".into(),
                 group_id: None,
                 overwrite_asset_id: Some(anim_created.asset_id),
                 universe_id: None,
@@ -1579,15 +1579,15 @@ mod tests {
         // 3. Explorer Save to Roblox — Model (Create + Overwrite)
         let mut doc = Document::new_place();
         let ws = doc.workspace().unwrap();
-        let m = doc.dom.insert(ws, InstanceBuilder::new("Model").with_name("studbench_live_model"));
+        let m = doc.dom.insert(ws, InstanceBuilder::new("Model").with_name("bloxstudio_live_model"));
         doc.dom.insert(m, InstanceBuilder::new("Part").with_name("Part"));
         let model_bytes = doc.encode(&[m], false).expect("encode model rbxm");
         let model_new = upload_with(
             &api,
             &UploadJob {
                 kind: SaveAssetKind::Model,
-                title: "studbench_live_model".into(),
-                description: "Live test model from Studbench".into(),
+                title: "bloxstudio_live_model".into(),
+                description: "Live test model from BloxStudio".into(),
                 group_id: None,
                 overwrite_asset_id: None,
                 rbxm_bytes: model_bytes.clone(),
@@ -1599,8 +1599,8 @@ mod tests {
             &api,
             &UploadJob {
                 kind: SaveAssetKind::Model,
-                title: "studbench_live_model".into(),
-                description: "Live test model v2 from Studbench".into(),
+                title: "bloxstudio_live_model".into(),
+                description: "Live test model v2 from BloxStudio".into(),
                 group_id: None,
                 overwrite_asset_id: Some(model_created.asset_id),
                 rbxm_bytes: model_bytes,
@@ -1622,7 +1622,7 @@ local AS = game:GetService("AssetService")
 -- Image
 local ei = AS:CreateEditableImage({ Size = Vector2.new(8, 8) })
 ei:DrawRectangle(Vector2.zero, Vector2.new(8, 8), Color3.new(0.2, 0.7, 0.9), 0, Enum.ImageCombineType.Overwrite)
-local rImg, idImg = AS:CreateAssetAsync(ei, Enum.AssetType.Image, { Name = "studbench_live_img", Description = "live test" })
+local rImg, idImg = AS:CreateAssetAsync(ei, Enum.AssetType.Image, { Name = "bloxstudio_live_img", Description = "live test" })
 print("LIVE_IMAGE", tostring(rImg), tostring(idImg))
 
 -- Mesh
@@ -1635,7 +1635,7 @@ em:AddTriangle(v1, v2, v3)
 em:AddTriangle(v1, v2, v4)
 em:AddTriangle(v2, v3, v4)
 em:AddTriangle(v3, v1, v4)
-local rMesh, idMesh = AS:CreateAssetAsync(em, Enum.AssetType.Mesh, { Name = "studbench_live_mesh", Description = "live test" })
+local rMesh, idMesh = AS:CreateAssetAsync(em, Enum.AssetType.Mesh, { Name = "bloxstudio_live_mesh", Description = "live test" })
 print("LIVE_MESH", tostring(rMesh), tostring(idMesh))
 if rMesh == Enum.CreateAssetResult.Success then
     local mp = AS:CreateMeshPartAsync(Content.fromAssetId(idMesh), { CollisionFidelity = Enum.CollisionFidelity.PreciseConvexDecomposition })
@@ -1646,9 +1646,9 @@ end
 
 -- Model + Version
 local mdl = Instance.new("Model")
-mdl.Name = "studbench_live_luau_model"
+mdl.Name = "bloxstudio_live_luau_model"
 Instance.new("Part", mdl)
-local rMod, idMod = AS:CreateAssetAsync(mdl, Enum.AssetType.Model, { Name = "studbench_live_luau_model", Description = "live test" })
+local rMod, idMod = AS:CreateAssetAsync(mdl, Enum.AssetType.Model, { Name = "bloxstudio_live_luau_model", Description = "live test" })
 print("LIVE_MODEL", tostring(rMod), tostring(idMod))
 if rMod == Enum.CreateAssetResult.Success then
     local rVer, ver = AS:CreateAssetVersionAsync(mdl, Enum.AssetType.Model, idMod, { Description = "live test v2" })
@@ -1667,7 +1667,7 @@ print("LIVE_ALL_DONE")
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(90);
         while std::time::Instant::now() < deadline {
             rt.step(1.0 / 60.0);
-            let done = studbench_engine::runtime::world(&rt.lua)
+            let done = bloxstudio_engine::runtime::world(&rt.lua)
                 .map(|w| w.output.iter().any(|(_, s)| s.contains("LIVE_ALL_DONE")))
                 .unwrap_or(false);
             if done {
@@ -1691,7 +1691,7 @@ print("LIVE_ALL_DONE")
             Some(rbx_dom_weak::types::Variant::SharedString(s)) => s,
             other => panic!("expected PhysicalConfigData SharedString, got {other:?}"),
         };
-        let decoded = studbench_physics::physics_mesh::decode(ss.data()).expect("decode CSGPHS v8");
+        let decoded = bloxstudio_physics::physics_mesh::decode(ss.data()).expect("decode CSGPHS v8");
         eprintln!("[live] LiveMeshPart PhysicalConfigData decoded OK: {:?}", std::mem::discriminant(&decoded));
         assert!(inst.properties.get(&rbx_dom_weak::ustr("MeshContent")).is_some());
         assert!(
@@ -1749,7 +1749,7 @@ print("LIVE_ALL_DONE")
         assert_eq!((img.width(), img.height()), (8, 8));
 
         let (mesh_bytes, _) = api.download(86516990059495, None).expect("download live Mesh");
-        let parsed_mesh = studbench_core::mesh::parse(&mesh_bytes).expect("parse downloaded Mesh");
+        let parsed_mesh = bloxstudio_core::mesh::parse(&mesh_bytes).expect("parse downloaded Mesh");
         eprintln!(
             "[cdn] Mesh 86516990059495: {} bytes, tris={}, bounds={:?}..{:?}",
             mesh_bytes.len(),
@@ -1758,12 +1758,12 @@ print("LIVE_ALL_DONE")
             parsed_mesh.max
         );
         assert_eq!(parsed_mesh.positions.len(), 12); // 4 triangles * 3 verts
-        let phys = studbench_physics::physics_mesh::build_physical_config(
+        let phys = bloxstudio_physics::physics_mesh::build_physical_config(
             &parsed_mesh.positions,
             parsed_mesh.max - parsed_mesh.min,
-            studbench_physics::physics_mesh::FIDELITY_PRECISE,
+            bloxstudio_physics::physics_mesh::FIDELITY_PRECISE,
         );
-        let decoded = studbench_physics::physics_mesh::decode(&phys.data).expect("decode CSGPHS v8 from live CDN mesh");
+        let decoded = bloxstudio_physics::physics_mesh::decode(&phys.data).expect("decode CSGPHS v8 from live CDN mesh");
         eprintln!("[cdn] CSGPHS v8 encoded & decoded from live CDN mesh OK (vol={:.3}): {:?}", phys.unscaled_volume, std::mem::discriminant(&decoded));
         assert!(phys.unscaled_volume > 1.0);
     }
@@ -1777,7 +1777,7 @@ print("LIVE_ALL_DONE")
 
         let mut doc = Document::new_place();
         let ws = doc.workspace().unwrap();
-        let m = doc.dom.insert(ws, InstanceBuilder::new("Model").with_name("studbench_nonpkg_test"));
+        let m = doc.dom.insert(ws, InstanceBuilder::new("Model").with_name("bloxstudio_nonpkg_test"));
         doc.dom.insert(m, InstanceBuilder::new("Part").with_name("Part"));
         let (model_bytes, stripped) =
             encode_selection_for_upload(&doc, &[m], SaveAssetKind::Model).expect("encode");
@@ -1787,7 +1787,7 @@ print("LIVE_ALL_DONE")
             &api,
             &UploadJob {
                 kind: SaveAssetKind::Model,
-                title: "studbench_nonpkg_test".into(),
+                title: "bloxstudio_nonpkg_test".into(),
                 description: "Live check for PublishAsPackage=false".into(),
                 group_id: None,
                 overwrite_asset_id: None,

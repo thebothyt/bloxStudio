@@ -3,7 +3,7 @@
 //! Built-in addons are pre-trusted. User, CLI, and imported programmable addons
 //! requesting any Phase 2A capability must be explicitly approved before their
 //! Luau VM activates. Grants are persisted per `(addon_id, capability_set)` in
-//! `<config>/studbench/addon-permissions.json` (Desktop) or `localStorage` (Web).
+//! `<config>/bloxstudio/addon-permissions.json` (Desktop) or `localStorage` (Web).
 //! Updating an addon manifest to request new capabilities automatically
 //! requires a fresh user approval before activation.
 
@@ -13,14 +13,14 @@ use std::path::PathBuf;
 use std::sync::{OnceLock, RwLock};
 
 use egui::{Align, CornerRadius, Layout, Margin, RichText, Stroke, Vec2};
-use studbench_addons::Capability;
-use studbench_engine::{theme, ti};
+use bloxstudio_addons::Capability;
+use bloxstudio_engine::{theme, ti};
 use serde::{Deserialize, Serialize};
 
 const STORE_VERSION: u32 = 1;
 
 #[cfg(target_arch = "wasm32")]
-const WEB_STORAGE_KEY: &str = "studbench.addons.permissions.v1";
+const WEB_STORAGE_KEY: &str = "bloxstudio.addons.permissions.v1";
 
 /// User decision persisted for a specific addon capability set.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -167,18 +167,18 @@ impl PermissionStore {
 
 #[cfg(not(target_arch = "wasm32"))]
 pub fn permissions_file() -> PathBuf {
-    if let Some(p) = std::env::var_os("STUDBENCH_ADDON_PERMISSIONS").filter(|v| !v.is_empty()) {
+    if let Some(p) = std::env::var_os("BLOXSTUDIO_ADDON_PERMISSIONS").filter(|v| !v.is_empty()) {
         return PathBuf::from(p);
     }
-    studbench_core::paths::config()
-        .join("studbench")
+    bloxstudio_core::paths::config()
+        .join("bloxstudio")
         .join("addon-permissions.json")
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 fn load_store() -> PermissionStore {
-    if studbench_core::deterministic()
-        && std::env::var_os("STUDBENCH_ADDON_PERMISSIONS").is_none()
+    if bloxstudio_core::deterministic()
+        && std::env::var_os("BLOXSTUDIO_ADDON_PERMISSIONS").is_none()
     {
         return PermissionStore::default();
     }
@@ -199,8 +199,8 @@ fn load_store() -> PermissionStore {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn save_store(store: &PermissionStore) {
-    if studbench_core::deterministic()
-        && std::env::var_os("STUDBENCH_ADDON_PERMISSIONS").is_none()
+    if bloxstudio_core::deterministic()
+        && std::env::var_os("BLOXSTUDIO_ADDON_PERMISSIONS").is_none()
     {
         return;
     }
@@ -511,7 +511,7 @@ mod tests {
         let store = PermissionStore::default();
         let all = caps(Capability::ALL);
         assert_eq!(
-            store.check("studbench.builtin", true, &all),
+            store.check("bloxstudio.builtin", true, &all),
             PermissionStatus::Granted(all.clone())
         );
         assert_eq!(

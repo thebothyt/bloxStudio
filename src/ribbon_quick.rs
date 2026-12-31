@@ -14,7 +14,7 @@ use rbx_dom_weak::types::{Color3uint8, Enum, Variant};
 use rbx_dom_weak::ustr;
 
 use crate::app::Editor;
-use studbench_engine::{theme, ti};
+use bloxstudio_engine::{theme, ti};
 
 const GRID_COLS: usize = 4;
 const TILE_W: f32 = 74.0;
@@ -38,12 +38,12 @@ const MAX_RECENTS: usize = 16;
 /// Part materials, in Studio's enum order (no terrain-only ones, no Air /
 /// Water).
 pub(crate) fn part_materials() -> Vec<(String, u32)> {
-    let mut v: Vec<(String, u32)> = studbench_core::doc::db()
+    let mut v: Vec<(String, u32)> = bloxstudio_core::doc::db()
         .enums
         .get("Material")
         .map(|e| e.items.iter().map(|(k, v)| (k.to_string(), *v)).collect())
         .unwrap_or_default();
-    v.retain(|(k, n)| studbench_render::matpack::entry(*n, false).is_some() && !matches!(k.as_str(), "Air" | "Water"));
+    v.retain(|(k, n)| bloxstudio_render::matpack::entry(*n, false).is_some() && !matches!(k.as_str(), "Air" | "Water"));
     v.sort_by_key(|(_, n)| *n);
     v
 }
@@ -145,16 +145,16 @@ fn surface_profile(raw: &str) -> SurfaceProfile {
 /// A material's tile image: its pack's colour map scaled down (cached in
 /// egui's memory), or None while the pack loads / when it has none.
 pub(crate) fn thumb(ctx: &egui::Context, material: u32, use2022: bool) -> Option<egui::TextureHandle> {
-    let key = egui::Id::new(("mat_thumb", material, use2022, studbench_render::matpack::generation()));
+    let key = egui::Id::new(("mat_thumb", material, use2022, bloxstudio_render::matpack::generation()));
     if let Some(t) = ctx.data(|d| d.get_temp::<egui::TextureHandle>(key)) {
         return Some(t);
     }
-    let e = studbench_render::matpack::entry(material, use2022)?;
+    let e = bloxstudio_render::matpack::entry(material, use2022)?;
     // (the preview only: the full maps are not kept for a tile image)
-    let studbench_render::matpack::Lookup::Ready(m) = studbench_render::matpack::pack_preview(e.pack, e.color) else {
+    let bloxstudio_render::matpack::Lookup::Ready(m) = bloxstudio_render::matpack::pack_preview(e.pack, e.color) else {
         return None;
     };
-    let src = studbench_render::matpack::PREVIEW_SIZE as usize;
+    let src = bloxstudio_render::matpack::PREVIEW_SIZE as usize;
     if m.preview.len() < src * src * 4 {
         return None;
     }
@@ -198,7 +198,7 @@ fn render_sphere_image(raw_name: &str, preview: Option<&[u8]>, px: usize) -> egu
     ];
     let profile = surface_profile(raw_name);
 
-    let levels = studbench_render::matpack::preview_levels();
+    let levels = bloxstudio_render::matpack::preview_levels();
     let want = (px as u32).max(1);
     let (mip_off, mip_size) = levels
         .iter()
@@ -417,16 +417,16 @@ fn sphere_thumb(
     use2022: bool,
     loading: &mut bool,
 ) -> egui::TextureHandle {
-    let entry = studbench_render::matpack::entry(material, use2022);
+    let entry = bloxstudio_render::matpack::entry(material, use2022);
     let pack_maps = match entry {
-        Some(e) if e.pack != 0 => match studbench_render::matpack::pack_preview(e.pack, e.color) {
-            studbench_render::matpack::Lookup::Ready(m)
-                if m.preview.len() >= (studbench_render::matpack::PREVIEW_SIZE as usize).pow(2) * 4 =>
+        Some(e) if e.pack != 0 => match bloxstudio_render::matpack::pack_preview(e.pack, e.color) {
+            bloxstudio_render::matpack::Lookup::Ready(m)
+                if m.preview.len() >= (bloxstudio_render::matpack::PREVIEW_SIZE as usize).pow(2) * 4 =>
             {
                 Some(m)
             }
-            studbench_render::matpack::Lookup::Pending => {
-                if studbench_render::matpack::enabled() {
+            bloxstudio_render::matpack::Lookup::Pending => {
+                if bloxstudio_render::matpack::enabled() {
                     *loading = true;
                 }
                 None
@@ -437,7 +437,7 @@ fn sphere_thumb(
     };
     let has_pack = pack_maps.is_some();
     let gen_id = if has_pack {
-        studbench_render::matpack::generation()
+        bloxstudio_render::matpack::generation()
     } else {
         0
     };
@@ -726,7 +726,7 @@ impl Editor {
             return applied;
         };
         for inst in self.game.doc.dom.descendants_of(ws) {
-            if !studbench_core::doc::is_a(&inst.class, "BasePart") {
+            if !bloxstudio_core::doc::is_a(&inst.class, "BasePart") {
                 continue;
             }
             let mat = match self.game.doc.prop(inst.referent(), "Material") {
@@ -743,7 +743,7 @@ impl Editor {
     }
 
     /// Ribbon "Material": Roblox's built-in MaterialPicker plugin when chosen,
-    /// otherwise studbench's native drop-down matching Roblox Studio's Material
+    /// otherwise bloxstudio's native drop-down matching Roblox Studio's Material
     /// Picker.
     pub fn material_quick_button(&mut self, ui: &mut egui::Ui, act: &mut Option<String>) {
         self.in_front_view(|ed| ed.material_quick_button_here(ui, act));
@@ -808,7 +808,7 @@ impl Editor {
                     state.focus_search_next = true;
                 }
 
-                let use2022 = studbench_render::scene::use_2022_materials(&self.game.doc);
+                let use2022 = bloxstudio_render::scene::use_2022_materials(&self.game.doc);
                 let cur_key = self.selection_material_key();
                 let all_items = self.collect_picker_materials();
                 let applied_set = if state.filter_applied {
@@ -1309,7 +1309,7 @@ impl Editor {
                     .show(ui, |ui| {
                         ui.horizontal(|ui| {
                             let gap = 6.0;
-                            let hide_ai = studbench_core::studbench_settings::hide_ai_features();
+                            let hide_ai = bloxstudio_core::bloxstudio_settings::hide_ai_features();
                             let button_w = if hide_ai { POPUP_INNER_W } else { (POPUP_INNER_W - gap) * 0.5 };
                             ui.spacing_mut().item_spacing.x = gap;
                             for (icon, text, tip, is_gen) in [
@@ -1457,7 +1457,7 @@ impl Editor {
             BrickPick::None => self.props.ribbon_brick = Some(pop),
             BrickPick::Close => {}
             BrickPick::Picked(b) => {
-                let rgb = studbench_render::scene::brick_rgb(b);
+                let rgb = bloxstudio_render::scene::brick_rgb(b);
                 let edits = parts
                     .into_iter()
                     .map(|r| (r, ustr("Color"), Variant::Color3uint8(Color3uint8::new(rgb[0], rgb[1], rgb[2]))))
@@ -1466,7 +1466,7 @@ impl Editor {
                 self.show_mobile_toast("palette", "Color updated", crate::mobile_ui::ActionToastTone::Neutral);
             }
             BrickPick::MoreColors => {
-                let rgb = current.map(studbench_render::scene::brick_rgb).unwrap_or([163, 162, 165]);
+                let rgb = current.map(bloxstudio_render::scene::brick_rgb).unwrap_or([163, 162, 165]);
                 self.open_color_dialog("Color", rgb);
             }
         }

@@ -19,15 +19,15 @@ LUACODEGEN_API void luau_codegen_create(lua_State* L);
 // build target function and all inner functions
 LUACODEGEN_API void luau_codegen_compile(lua_State* L, int idx);
 
-// studbench: build target function and its inner functions only when its
+// bloxstudio: build target function and its inner functions only when its
 // module is marked --!native or the function @native, as Roblox does
 // (CodeGen_OnlyNativeModules); a no-op for any other chunk
 LUACODEGEN_API void luau_codegen_compile_native(lua_State* L, int idx);
 
-// studbench: optional C callback to annotate each bytecode instruction inside IR / native assembly.
+// bloxstudio: optional C callback to annotate each bytecode instruction inside IR / native assembly.
 typedef const char* (*lua_CodegenAnnotatorFn)(void* context, int fid, int instpos, size_t* outlen);
 
-// studbench: generate Luau CodeGen IR and/or native assembly text for the Lua
+// bloxstudio: generate Luau CodeGen IR and/or native assembly text for the Lua
 // function at `idx` (including inner functions). Free with `luau_codegen_free`.
 LUACODEGEN_API char* luau_codegen_get_assembly(
     lua_State* L,

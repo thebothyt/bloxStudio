@@ -1,5 +1,5 @@
 -- Fidelity capture: the same code runs on the client in real Studio
--- (offline Studio, run_luau) and in studbench (--luau client). It prints the place's
+-- (offline Studio, run_luau) and in bloxstudio (--luau client). It prints the place's
 -- state as JSON in short lines (Studio's log cuts lines at ~950 chars):
 --   FIDCAP|<i>|<n>|<chunk>
 -- tools/fidelity/fidelity.py reassembles and compares them.
@@ -99,7 +99,7 @@ out.frame = { frames = #deltas, mean_ms = #deltas > 0 and r3(sum / #deltas * 100
 
 -- Both engines read the camera at the same game time (time() since Play):
 -- a camera driven by the clock (Place A's menu sways on os.clock, put in phase
--- by STUDBENCH_CLOCK_BASE) is then compared at the same moment. Round 13's
+-- by BLOXSTUDIO_CLOCK_BASE) is then compared at the same moment. Round 13's
 -- camera_controls drop (look 2.18° apart) was the two captures reading it
 -- whenever they happened to run.
 -- (A corpus place can move it: corpus.json "camera_at".)
@@ -107,7 +107,7 @@ local CAMERA_AT = FID_CAMERA_AT or 12.5
 while time() < CAMERA_AT do game:GetService("RunService").Heartbeat:Wait() end
 
 -- The game clocks at this moment: os.clock (each engine's own origin) and
--- time() (since Play), so the harness can put studbench's os.clock in phase.
+-- time() (since Play), so the harness can put bloxstudio's os.clock in phase.
 out.clock = os.clock()
 out.gameTime = time()
 local cam = workspace.CurrentCamera

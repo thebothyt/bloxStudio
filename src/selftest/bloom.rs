@@ -10,7 +10,7 @@ use rbx_dom_weak::InstanceBuilder;
 
 use super::{R6Test, SelfTest, Step};
 use crate::app::Editor;
-use studbench_core::doc::{new_part, Document};
+use bloxstudio_core::doc::{new_part, Document};
 
 const CAM: Vec3 = Vec3::new(0.0, 50.0, 0.0);
 const BALL: Vec3 = Vec3::new(0.0, 50.0, -30.0);
@@ -55,7 +55,7 @@ fn build(ed: &mut Editor) {
         .filter(|c| {
             ed.game.doc
                 .class_of(*c)
-                .is_some_and(|k| studbench_core::doc::is_a(&k, "BasePart"))
+                .is_some_and(|k| bloxstudio_core::doc::is_a(&k, "BasePart"))
         })
         .collect();
     ed.game.doc.remove(&parts);
@@ -112,7 +112,7 @@ fn build(ed: &mut Editor) {
 /// camera orbiting or a key that flies it).
 fn place_camera(ed: &mut Editor) {
     ed.game.view_render_size = Some(STUDIO_VIEW);
-    ed.game.cam.mode = studbench_render::camera::CameraMode::Fly;
+    ed.game.cam.mode = bloxstudio_render::camera::CameraMode::Fly;
     ed.game.cam.basis = None;
     ed.game.cam.pos = CAM;
     ed.game.cam.yaw = 0.0;
@@ -225,7 +225,7 @@ impl SelfTest {
             .as_ref()
             .zip(ed.game.render_state.as_ref())
             .and_then(|(r, rs)| r.read_frame(rs));
-        if let (Some(dir), Some((w, h, px))) = (std::env::var_os("STUDBENCH_LIGHT_DUMP"), &frame) {
+        if let (Some(dir), Some((w, h, px))) = (std::env::var_os("BLOXSTUDIO_LIGHT_DUMP"), &frame) {
             let _ = image::save_buffer(
                 std::path::Path::new(&dir).join("bloom-smooth.png"),
                 px,

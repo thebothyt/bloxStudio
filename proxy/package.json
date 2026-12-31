@@ -1,5 +1,5 @@
 {
-  "name": "studbench-rbx-proxy",
+  "name": "bloxstudio-rbx-proxy",
   "private": true,
   "type": "module",
   "scripts": {

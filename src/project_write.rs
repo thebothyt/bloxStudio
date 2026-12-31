@@ -1,4 +1,4 @@
-//! Write-back: edits made in studbench to synced instances go to the file
+//! Write-back: edits made in bloxstudio to synced instances go to the file
 //! each one came from (src/project_sync.rs keeps the map). Only changed bytes
 //! are written, in place, with the file's own line endings; new instances
 //! get new files in the folder their parent maps to; removed ones move to
@@ -11,9 +11,9 @@ use std::path::{Path, PathBuf};
 use rbx_dom_weak::types::{Ref, Variant};
 
 use super::ProjectState;
-use studbench_core::doc::{self, Document, Marks};
+use bloxstudio_core::doc::{self, Document, Marks};
 use crate::project::{self, data_path_for_file, FileKind, Origin};
-use studbench_core::project_values::to_json;
+use bloxstudio_core::project_values::to_json;
 
 /// The line endings to write over a file's bytes: the project's setting,
 /// else the file's own (CRLF when it has any).
@@ -176,10 +176,10 @@ impl ProjectState {
             }
             return;
         }
-        // STUDBENCH_TRASH_DIR: an XDG-layout trash folder used on every
+        // BLOXSTUDIO_TRASH_DIR: an XDG-layout trash folder used on every
         // system instead of the desktop's own (tests).
-        let own = std::env::var_os("STUDBENCH_TRASH_DIR").filter(|d| !d.is_empty()).map(PathBuf::from);
-        if let Some(r) = own.is_none().then(|| studbench_core::platform::native_trash(path)).flatten() {
+        let own = std::env::var_os("BLOXSTUDIO_TRASH_DIR").filter(|d| !d.is_empty()).map(PathBuf::from);
+        if let Some(r) = own.is_none().then(|| bloxstudio_core::platform::native_trash(path)).flatten() {
             match r {
                 Ok(()) => {
                     self.log.push(format!("moved to trash: {}", path.display()));
@@ -191,7 +191,7 @@ impl ProjectState {
             return;
         }
         let base = own.unwrap_or_else(|| {
-            std::env::var_os("XDG_DATA_HOME").map(PathBuf::from).unwrap_or_else(studbench_core::paths::data).join("Trash")
+            std::env::var_os("XDG_DATA_HOME").map(PathBuf::from).unwrap_or_else(bloxstudio_core::paths::data).join("Trash")
         });
         let (files, info) = (base.join("files"), base.join("info"));
         let _ = std::fs::create_dir_all(&files);
@@ -659,7 +659,7 @@ impl ProjectState {
         };
         // A case-only rename finds `to` already there on a case-insensitive
         // disk: it is the same file, and renaming it changes the case.
-        if from == to || (to.exists() && !studbench_core::platform::same_file(&from, &to)) || !self.writable(&from) || !self.writable(&to.parent().unwrap_or(Path::new("/")).join("")) {
+        if from == to || (to.exists() && !bloxstudio_core::platform::same_file(&from, &to)) || !self.writable(&from) || !self.writable(&to.parent().unwrap_or(Path::new("/")).join("")) {
             return;
         }
         if std::fs::rename(&from, &to).is_err() {
@@ -847,7 +847,7 @@ mod tests {
     /// properties and classes newer than the reflection database.
     #[test]
     fn an_edit_in_a_synced_xml_model_keeps_what_the_database_does_not_know() {
-        let dir = std::env::temp_dir().join(format!("studbench-test-rbxmx-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bloxstudio-test-rbxmx-{}", std::process::id()));
         std::fs::create_dir_all(dir.join("src")).unwrap();
         std::fs::write(
             dir.join("default.project.json"),
@@ -878,7 +878,7 @@ mod tests {
     #[test]
     fn an_edit_in_a_synced_model_keeps_what_is_not_archivable() {
         for (ext, model) in ["rbxm", "rbxmx"].into_iter().flat_map(|e| ["Folder", "Hidden"].map(|m| (e, m))) {
-            let dir = std::env::temp_dir().join(format!("studbench-test-arch-{ext}-{model}-{}", std::process::id()));
+            let dir = std::env::temp_dir().join(format!("bloxstudio-test-arch-{ext}-{model}-{}", std::process::id()));
             std::fs::create_dir_all(dir.join("src")).unwrap();
             std::fs::write(
                 dir.join("default.project.json"),

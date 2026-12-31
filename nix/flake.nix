@@ -1,5 +1,5 @@
 {
-  description = "Development shell for studbench with fast linker (mold / lld)";
+  description = "Development shell for bloxstudio with fast linker (mold / lld)";
 
   inputs = {
     nixpkgs.url = "nixpkgs";

@@ -16,7 +16,7 @@ use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy}
 use winit::keyboard::{Key, KeyCode, ModifiersState, NamedKey, PhysicalKey};
 use winit::window::WindowId;
 
-use crate::app::StudbenchApp;
+use crate::app::BloxStudioApp;
 
 #[cfg(any(test, target_os = "android"))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -43,7 +43,7 @@ impl AndroidGraphicsPref {
 
 #[cfg(target_os = "android")]
 pub(crate) fn android_graphics_startup_path() -> std::path::PathBuf {
-    studbench_core::paths::cache().join(format!(
+    bloxstudio_core::paths::cache().join(format!(
         "graphics-{}-{}.state",
         std::env::consts::ARCH,
         env!("CARGO_PKG_VERSION"),
@@ -52,7 +52,7 @@ pub(crate) fn android_graphics_startup_path() -> std::path::PathBuf {
 
 #[cfg(target_os = "android")]
 fn android_vulkan_crash_tracker_path() -> std::path::PathBuf {
-    studbench_core::paths::cache().join(format!(
+    bloxstudio_core::paths::cache().join(format!(
         "graphics-vk-crashes-{}-{}.state",
         std::env::consts::ARCH,
         env!("CARGO_PKG_VERSION"),
@@ -111,7 +111,7 @@ fn should_fallback_after_vulkan_crashes(
         let _ = std::fs::write(tracker_path, format!("{next_count}\n{newest_crash}"));
         if next_count >= ANDROID_VULKAN_CRASH_FALLBACK_THRESHOLD {
             log::warn!(
-                target: "studbench::gpu",
+                target: "bloxstudio::gpu",
                 "Android Vulkan recorded {next_count} consecutive crash reports (latest: {newest_crash}); falling back to OpenGL ES"
             );
             return true;
@@ -184,7 +184,7 @@ impl GraphicsStartup {
         let state = if gles { "starting-gles" } else { "starting-vulkan" };
         let _ = std::fs::write(&path, state);
         log::info!(
-            target: "studbench::gpu",
+            target: "bloxstudio::gpu",
             "Android graphics startup: {state} (pref: {pref:?}, fell_back: {fell_back}, previous: {prev})"
         );
         Self { path, gles, fell_back }
@@ -219,7 +219,7 @@ impl GraphicsStartup {
             _ => return,
         };
         if let Err(error) = std::fs::write(path, state) {
-            log::warn!(target: "studbench::gpu", "Could not record {state}: {error}");
+            log::warn!(target: "bloxstudio::gpu", "Could not record {state}: {error}");
         }
     }
 
@@ -240,7 +240,7 @@ impl GraphicsStartup {
 }
 
 // Both eframe and the deadline callback access the app on the event-loop thread.
-struct SharedApp(Rc<RefCell<StudbenchApp>>);
+struct SharedApp(Rc<RefCell<BloxStudioApp>>);
 
 impl App for SharedApp {
     fn raw_input_hook(&mut self, ctx: &egui::Context, raw: &mut egui::RawInput) {
@@ -284,7 +284,7 @@ pub fn run(
     mut options: NativeOptions,
     create: impl FnOnce(
         &CreationContext<'_>,
-    ) -> Result<Box<StudbenchApp>, Box<dyn std::error::Error + Send + Sync>>,
+    ) -> Result<Box<BloxStudioApp>, Box<dyn std::error::Error + Send + Sync>>,
 ) -> eframe::Result {
     let mut builder = EventLoop::<UserEvent>::with_user_event();
     if let Some(hook) = options.event_loop_builder.take() {
@@ -332,11 +332,11 @@ pub fn run(
                     android_graphics_startup_path(),
                     pref,
                     &android_vulkan_crash_tracker_path(),
-                    &studbench_core::crash::dir(),
+                    &bloxstudio_core::crash::dir(),
                 );
                 if pref == AndroidGraphicsPref::Automatic {
                     setup.android_device_probe = Some(std::sync::Arc::new(
-                        studbench_render::gpu_caps::probe_gles_3d_render,
+                        bloxstudio_render::gpu_caps::probe_gles_3d_render,
                     ));
                 }
                 if startup.check_mali_driver(pref, usize::BITS) {
@@ -355,7 +355,7 @@ pub fn run(
                         }));
                     }
                 }
-                studbench_render::gpu_health::on_android_device_loss(|backend| {
+                bloxstudio_render::gpu_health::on_android_device_loss(|backend| {
                     GraphicsStartup::device_lost(&android_graphics_startup_path(), backend);
                 });
                 setup.instance_descriptor.backends = if startup.gles { Backends::GL } else { Backends::VULKAN };
@@ -401,7 +401,7 @@ pub fn run(
         deferred_child: None,
         modifiers: ModifiersState::empty(),
         frame_start: None,
-        redraw_ms: VecDeque::with_capacity(studbench_core::mech::PRESENT_CHAIN_SAMPLES),
+        redraw_ms: VecDeque::with_capacity(bloxstudio_core::mech::PRESENT_CHAIN_SAMPLES),
         deferred_redraw: None,
         suspended: false,
     })?;
@@ -421,7 +421,7 @@ struct NativeLoop<'a> {
     graphics_startup: Option<GraphicsStartup>,
     #[cfg(target_os = "android")]
     awaiting_surface: bool,
-    app_handle: &'a RefCell<Option<Weak<RefCell<StudbenchApp>>>>,
+    app_handle: &'a RefCell<Option<Weak<RefCell<BloxStudioApp>>>>,
     /// The editor's egui context (eframe's pass count: which repaint requests it keeps).
     egui_ctx: &'a RefCell<Option<egui::Context>>,
     /// True once `eframe` has run `resumed()` and created the app.
@@ -594,8 +594,8 @@ impl Shown {
 /// a refresh, so that the painted window's redraw comes first.
 fn child_frame_due(last: Option<Instant>, now: Instant, refresh: Duration) -> Instant {
     match last {
-        Some(last) if now < last + refresh.mul_f32(studbench_core::mech::CHILD_FRAME_EARLIEST) => {
-            last + refresh.mul_f32(studbench_core::mech::CHILD_FRAME_FALLBACK)
+        Some(last) if now < last + refresh.mul_f32(bloxstudio_core::mech::CHILD_FRAME_EARLIEST) => {
+            last + refresh.mul_f32(bloxstudio_core::mech::CHILD_FRAME_FALLBACK)
         }
         _ => now,
     }
@@ -621,12 +621,12 @@ impl ApplicationHandler<UserEvent> for NativeLoop<'_> {
         self.deferred_redraw = None;
         #[cfg(any(target_os = "ios", target_os = "android"))]
         {
-            studbench_account::quick_login::set_app_suspended(false);
-            studbench_core::android_telemetry::reset_perf_window();
-            studbench_core::android_telemetry::push("lifecycle", "resumed");
-            studbench_core::thermal::on_resumed();
+            bloxstudio_account::quick_login::set_app_suspended(false);
+            bloxstudio_core::android_telemetry::reset_perf_window();
+            bloxstudio_core::android_telemetry::push("lifecycle", "resumed");
+            bloxstudio_core::thermal::on_resumed();
             #[cfg(target_os = "android")]
-            studbench_core::android_ffi::refresh_window_metrics();
+            bloxstudio_core::android_ffi::refresh_window_metrics();
         }
         self.eframe.resumed(event_loop);
         if let Some(app) = self.app_handle.borrow().as_ref().and_then(Weak::upgrade) {
@@ -639,7 +639,7 @@ impl ApplicationHandler<UserEvent> for NativeLoop<'_> {
     fn suspended(&mut self, event_loop: &ActiveEventLoop) {
         // Wait for any in-flight background 3D render submission before eframe
         // destroys the native window surface (prevents Android/iOS GPU races).
-        studbench_render::render_thread::wait();
+        bloxstudio_render::render_thread::wait();
         self.suspended = true;
         self.pace_next = None;
         self.root_window = None;
@@ -650,16 +650,16 @@ impl ApplicationHandler<UserEvent> for NativeLoop<'_> {
         self.deferred_redraw = None;
         #[cfg(any(target_os = "ios", target_os = "android"))]
         {
-            studbench_account::quick_login::set_app_suspended(true);
+            bloxstudio_account::quick_login::set_app_suspended(true);
             if let Some(app) = self.app_handle.borrow().as_ref().and_then(Weak::upgrade) {
                 if let Ok(mut app) = app.try_borrow_mut() {
                     app.ed.app_suspended = true;
-                    app.ed.app_suspended_at = Some(studbench_core::time::Instant::now());
+                    app.ed.app_suspended_at = Some(bloxstudio_core::time::Instant::now());
                     app.ed.autosave_on_suspend();
                 }
             }
         }
-        studbench_core::studbench_settings::flush();
+        bloxstudio_core::bloxstudio_settings::flush();
         crate::plugin_host::widgets_ui::on_exit();
         #[cfg(any(target_os = "android", target_os = "ios"))]
         {
@@ -668,8 +668,8 @@ impl ApplicationHandler<UserEvent> for NativeLoop<'_> {
             // memory pressure so 4 GB+ iPhones keep instant resume without
             // re-uploading textures.
             let should_trim = cfg!(target_os = "android")
-                || studbench_core::platform::ios_is_low_ram()
-                || studbench_core::platform::low_memory();
+                || bloxstudio_core::platform::ios_is_low_ram()
+                || bloxstudio_core::platform::low_memory();
             if should_trim {
                 if let Some(app) = self.app_handle.borrow().as_ref().and_then(Weak::upgrade) {
                     if let Ok(mut app) = app.try_borrow_mut() {
@@ -677,21 +677,21 @@ impl ApplicationHandler<UserEvent> for NativeLoop<'_> {
                         app.ed.game.textures.evict_all_loose();
                     }
                 }
-                studbench_core::assets::clear_mesh_triangles_cache();
-                studbench_core::mesh_bvh::clear_cache();
-                studbench_physics::physics::clear_caches();
-                studbench_engine::gui::clear_measured_cache();
-                studbench_engine::bytecode_cache::clear_memory();
-                studbench_core::core_scripts::clear_cache();
-                studbench_engine::runtime::domains::media::clear_pcm_cache();
-                studbench_core::heap::trim();
+                bloxstudio_core::assets::clear_mesh_triangles_cache();
+                bloxstudio_core::mesh_bvh::clear_cache();
+                bloxstudio_physics::physics::clear_caches();
+                bloxstudio_engine::gui::clear_measured_cache();
+                bloxstudio_engine::bytecode_cache::clear_memory();
+                bloxstudio_core::core_scripts::clear_cache();
+                bloxstudio_engine::runtime::domains::media::clear_pcm_cache();
+                bloxstudio_core::heap::trim();
             }
         }
         #[cfg(any(target_os = "ios", target_os = "android"))]
         {
-            studbench_core::thermal::on_suspended();
-            studbench_core::android_telemetry::push("lifecycle", "suspended");
-            studbench_core::android_telemetry::flush_now();
+            bloxstudio_core::thermal::on_suspended();
+            bloxstudio_core::android_telemetry::push("lifecycle", "suspended");
+            bloxstudio_core::android_telemetry::flush_now();
         }
         self.eframe.suspended(event_loop);
     }
@@ -705,7 +705,7 @@ impl ApplicationHandler<UserEvent> for NativeLoop<'_> {
         // deadline it set itself (the frame limit) rather than events.
         if let Some(at) = self.idle_since.take() {
             let ms = at.elapsed().as_secs_f64() * 1000.0;
-            studbench_core::bench::add(
+            bloxstudio_core::bench::add(
                 if matches!(cause, StartCause::ResumeTimeReached { .. }) { "loop_sleep_deadline" } else { "loop_sleep_events" },
                 ms,
                 1,
@@ -750,7 +750,7 @@ impl ApplicationHandler<UserEvent> for NativeLoop<'_> {
             #[cfg(target_os = "android")]
             if !self.initialized.get() {
                 log::info!(
-                    target: "studbench::android",
+                    target: "bloxstudio::android",
                     "Ignoring pre-resumed WindowEvent before eframe initialization: {event:?}"
                 );
             }
@@ -824,7 +824,7 @@ impl ApplicationHandler<UserEvent> for NativeLoop<'_> {
             self.set_root_occluded(event_loop, id, false);
             self.frame_begins(event_loop);
         }
-        let _redraw = studbench_core::bench::scope(if redraw { "native_redraw" } else { "loop_window_event" });
+        let _redraw = bloxstudio_core::bench::scope(if redraw { "native_redraw" } else { "loop_window_event" });
         let started = (root && redraw).then(|| {
             crate::present_trace::redraw_begin();
             Instant::now()
@@ -837,7 +837,7 @@ impl ApplicationHandler<UserEvent> for NativeLoop<'_> {
         }
         #[cfg(target_os = "android")]
         if root && redraw && self.awaiting_surface && !event_loop.exiting()
-            && studbench_render::gpu_health::lost().is_none()
+            && bloxstudio_render::gpu_health::lost().is_none()
         {
             if let Some(app) = self.app_handle.borrow().as_ref().and_then(Weak::upgrade) {
                 self.awaiting_surface = false;
@@ -862,12 +862,12 @@ impl ApplicationHandler<UserEvent> for NativeLoop<'_> {
     }
 
     fn device_event(&mut self, event_loop: &ActiveEventLoop, id: DeviceId, event: DeviceEvent) {
-        let _s = studbench_core::bench::scope("loop_device_event");
+        let _s = bloxstudio_core::bench::scope("loop_device_event");
         self.eframe.device_event(event_loop, id, event);
     }
 
     fn user_event(&mut self, event_loop: &ActiveEventLoop, mut event: UserEvent) {
-        let _s = studbench_core::bench::scope("loop_user_event");
+        let _s = bloxstudio_core::bench::scope("loop_user_event");
         #[allow(irrefutable_let_patterns)]
         if cfg!(any(target_os = "ios", target_os = "android"))
             && self.suspended
@@ -934,7 +934,7 @@ impl ApplicationHandler<UserEvent> for NativeLoop<'_> {
             event_loop.set_control_flow(ControlFlow::Wait);
             return;
         }
-        let s = studbench_core::bench::scope("loop_about_to_wait");
+        let s = bloxstudio_core::bench::scope("loop_about_to_wait");
         self.eframe.about_to_wait(event_loop);
         if event_loop.exiting() {
             return;
@@ -967,7 +967,7 @@ impl ApplicationHandler<UserEvent> for NativeLoop<'_> {
             }
         }
         self.idle_since = Some(Instant::now());
-        let _s = studbench_core::bench::scope("loop_plugins_idle");
+        let _s = bloxstudio_core::bench::scope("loop_plugins_idle");
         // A redraw dispatched in this iteration has already ticked plugins.
         // If the compositor paused redraws, work from the deadline directly.
         let Some(app) = self.app_handle.borrow().as_ref().and_then(Weak::upgrade) else {
@@ -1019,7 +1019,7 @@ impl NativeLoop<'_> {
         // The display frame starts with the redraw (UI, paint, present);
         // app.rs leaves the boundary to this loop when it runs.
         NATIVE_FRAMES.store(true, std::sync::atomic::Ordering::Relaxed);
-        studbench_core::profiler::frame(studbench_core::profiler::FrameKind::Render);
+        bloxstudio_core::profiler::frame(bloxstudio_core::profiler::FrameKind::Render);
     }
 
     fn complete_frame_watchdog(&self) {
@@ -1055,7 +1055,7 @@ impl NativeLoop<'_> {
     fn child_frame(&mut self, event_loop: &ActiveEventLoop, id: WindowId) {
         self.deferred_child = None;
         let before = self.last_ui_frame();
-        let _redraw = studbench_core::bench::scope("native_redraw");
+        let _redraw = bloxstudio_core::bench::scope("native_redraw");
         self.eframe.window_event(event_loop, id, WindowEvent::RedrawRequested);
         if !self.shown.root_hidden || event_loop.exiting() {
             return;
@@ -1096,14 +1096,14 @@ impl NativeLoop<'_> {
     }
 
     fn pace_period(&mut self, event_loop: &ActiveEventLoop) -> Option<Duration> {
-        let limit = studbench_core::studbench_settings::fps_limit_mode();
-        let unlimited = matches!(limit, studbench_core::studbench_settings::FpsLimit::Unlimited);
+        let limit = bloxstudio_core::bloxstudio_settings::fps_limit_mode();
+        let unlimited = matches!(limit, bloxstudio_core::bloxstudio_settings::FpsLimit::Unlimited);
         let cap_mhz = match limit {
-            studbench_core::studbench_settings::FpsLimit::Cap(f) => (f * 1000.0).round() as u32,
+            bloxstudio_core::bloxstudio_settings::FpsLimit::Cap(f) => (f * 1000.0).round() as u32,
             _ => 0,
         };
         let (unlimited, cap_mhz) =
-            apply_thermal_fps_cap(unlimited, cap_mhz, studbench_core::thermal::fps_cap());
+            apply_thermal_fps_cap(unlimited, cap_mhz, bloxstudio_core::thermal::fps_cap());
         let mailbox = eframe::egui_wgpu::winit::root_surface_uses_mailbox();
         let refresh = if self.wayland {
             crate::present_pacing::refresh_mhz().unwrap_or_else(|| self.refresh_mhz(event_loop))
@@ -1152,16 +1152,16 @@ impl NativeLoop<'_> {
             return None;
         }
         let (vblank, period) = crate::present_pacing::vblank()?;
-        let redraw_ms = quantile(&self.redraw_ms, studbench_core::mech::PRESENT_CHAIN_QUANTILE)?;
-        let chain = Duration::from_secs_f32((redraw_ms + studbench_core::mech::PRESENT_GPU_MARGIN_MS) / 1000.0);
-        next_frame_start(vblank, period, chain, self.frame_start?, studbench_core::mech::PRESENT_READY_PHASE)
+        let redraw_ms = quantile(&self.redraw_ms, bloxstudio_core::mech::PRESENT_CHAIN_QUANTILE)?;
+        let chain = Duration::from_secs_f32((redraw_ms + bloxstudio_core::mech::PRESENT_GPU_MARGIN_MS) / 1000.0);
+        next_frame_start(vblank, period, chain, self.frame_start?, bloxstudio_core::mech::PRESENT_READY_PHASE)
     }
 
     /// A root redraw that began at `started` has returned.
     fn redrawn(&mut self, started: Instant) {
         self.frame_start = Some(started);
         self.deferred_redraw = None;
-        if self.redraw_ms.len() >= studbench_core::mech::PRESENT_CHAIN_SAMPLES {
+        if self.redraw_ms.len() >= bloxstudio_core::mech::PRESENT_CHAIN_SAMPLES {
             self.redraw_ms.pop_front();
         }
         self.redraw_ms.push_back(started.elapsed().as_secs_f32() * 1000.0);
@@ -1288,7 +1288,7 @@ fn next_frame_start(vblank: Instant, period: Duration, chain: Duration, last: In
 
 /// How early a paced redraw may run before its frame start.
 fn slot_early() -> Duration {
-    Duration::from_secs_f32(studbench_core::mech::PRESENT_SLOT_EARLY_MS / 1000.0)
+    Duration::from_secs_f32(bloxstudio_core::mech::PRESENT_SLOT_EARLY_MS / 1000.0)
 }
 
 fn quantile(samples: &VecDeque<f32>, q: f32) -> Option<f32> {
@@ -1300,7 +1300,7 @@ fn quantile(samples: &VecDeque<f32>, q: f32) -> Option<f32> {
 
 fn wheel_trace_enabled() -> bool {
     static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ENABLED.get_or_init(|| std::env::var_os("STUDBENCH_INPUT_TRACE").is_some())
+    *ENABLED.get_or_init(|| std::env::var_os("BLOXSTUDIO_INPUT_TRACE").is_some())
 }
 
 /// Whether `NativeLoop::window_event` should forward an event to `eframe`.
@@ -1368,7 +1368,7 @@ mod tests {
     #[test]
     fn android_gles_probe_rejection_returns_to_vulkan_without_trapping_user() {
         use eframe::egui_wgpu::wgpu::Backend;
-        let path = std::env::temp_dir().join(format!("studbench-gles-probe-{}.state", std::process::id()));
+        let path = std::env::temp_dir().join(format!("bloxstudio-gles-probe-{}.state", std::process::id()));
         let _ = std::fs::remove_file(&path);
         let launch = || GraphicsStartup::begin_with_pref(path.clone(), AndroidGraphicsPref::Automatic);
 
@@ -1405,7 +1405,7 @@ mod tests {
         assert!(!affected("Mali-G57", "Mali-G57", "v1.r50p0-01rel0"));
         assert!(!affected("Mali-G52", "Mali-G52", driver));
 
-        let path = std::env::temp_dir().join(format!("studbench-mali-{}.state", std::process::id()));
+        let path = std::env::temp_dir().join(format!("bloxstudio-mali-{}.state", std::process::id()));
         let _ = std::fs::remove_file(&path);
         let launch = || GraphicsStartup::begin_for_abi(path.clone(), Automatic, 32);
         let mut startup = launch();
@@ -1434,7 +1434,7 @@ mod tests {
 
     #[test]
     fn android_recovers_from_interrupted_graphics_startup() {
-        let path = std::env::temp_dir().join(format!("studbench-graphics-{}.state", std::process::id()));
+        let path = std::env::temp_dir().join(format!("bloxstudio-graphics-{}.state", std::process::id()));
         let _ = std::fs::remove_file(&path);
         let launch = || GraphicsStartup::begin(path.clone());
         let normal = launch();
@@ -1464,7 +1464,7 @@ mod tests {
     #[test]
     fn android_switches_backends_after_runtime_device_loss() {
         use eframe::egui_wgpu::wgpu::Backend;
-        let path = std::env::temp_dir().join(format!("studbench-runtime-loss-{}.state", std::process::id()));
+        let path = std::env::temp_dir().join(format!("bloxstudio-runtime-loss-{}.state", std::process::id()));
         let _ = std::fs::remove_file(&path);
         let launch = || GraphicsStartup::begin(path.clone());
         launch().first_redraw();
@@ -1496,7 +1496,7 @@ mod tests {
         assert_eq!(AndroidGraphicsPref::from_graphics_mode(GRAPHICS_MODE_METAL), AndroidGraphicsPref::Automatic);
         assert_eq!(AndroidGraphicsPref::from_graphics_mode(GRAPHICS_MODE_NO_GRAPHICS), AndroidGraphicsPref::Automatic);
 
-        let path = std::env::temp_dir().join(format!("studbench-graphics-gl-{}.state", std::process::id()));
+        let path = std::env::temp_dir().join(format!("bloxstudio-graphics-gl-{}.state", std::process::id()));
         let _ = std::fs::remove_file(&path);
         let launch = |pref| GraphicsStartup::begin_with_pref(path.clone(), pref);
 
@@ -1548,7 +1548,7 @@ mod tests {
 
     #[test]
     fn android_repeated_post_startup_vulkan_crashes_auto_switch_to_gles() {
-        let dir = std::env::temp_dir().join(format!("studbench-vk-crash-fallback-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bloxstudio-vk-crash-fallback-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let crash_dir = dir.join("crash");
         std::fs::create_dir_all(&crash_dir).unwrap();

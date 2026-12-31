@@ -201,7 +201,7 @@ impl From<&str> for CompileConstant {
 #[cfg(any(feature = "luau", doc))]
 type LibraryMemberConstantMap = HashMap<(String, String), CompileConstant>;
 
-/// studbench: the bytecode of sources compiled before, shared by every clone of
+/// bloxstudio: the bytecode of sources compiled before, shared by every clone of
 /// the [`Compiler`] it was given to ([`Compiler::set_memo`]) and so by every VM
 /// that compiler is set on. Keyed by the whole source; it never grows past the
 /// byte limit it was made with.
@@ -432,7 +432,7 @@ impl Compiler {
         self
     }
 
-    /// studbench: looks sources up in `memo` before compiling them. Set it last:
+    /// bloxstudio: looks sources up in `memo` before compiling them. Set it last:
     /// it must only be shared by compilers with the same options.
     #[must_use]
     pub fn set_memo(mut self, memo: BytecodeMemo) -> Self {

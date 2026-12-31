@@ -19,7 +19,7 @@
           await registration.unregister();
         }
         for (const key of await caches.keys()) {
-          if (key.startsWith("studbench-offline-shell-v1-")) await caches.delete(key);
+          if (key.startsWith("bloxstudio-offline-shell-v1-")) await caches.delete(key);
         }
         notice.textContent = "Offline editor removed.";
       } else {

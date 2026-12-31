@@ -1,6 +1,6 @@
 # Device Play
 
-Use a native Studbench build from this branch on both devices. The desktop runs
+Use a native BloxStudio build from this branch on both devices. The desktop runs
 the server, and the second device runs client scripts, input and rendering.
 No publishing or sign-in is required to pair. Cloud assets may require access.
 
@@ -36,7 +36,7 @@ code on that PC.
   isolates devices can prevent pairing. Install the updated builds on both
   ends. On iPhone and iPad, the PC always initiates the pairing and game
   connections; on Android and desktop guests, direct UDP is tried first and
-  automatically falls back to host-initiated pairing (`_studbench-join._udp`)
+  automatically falls back to host-initiated pairing (`_bloxstudio-join._udp`)
   if a firewall on the host drops unsolicited inbound UDP. A host firewall
   that permits outbound UDP, replies, and local multicast discovery therefore
   needs no extra inbound game port rules. Both devices must be on the same
@@ -57,9 +57,9 @@ code on that PC.
 
 ## Implementation and verification
 
-The editor advertises a public lobby via `_studbench._udp`. Selecting it
+The editor advertises a public lobby via `_bloxstudio._udp`. Selecting it
 on iOS (or after a direct-connect timeout/failure on Android or desktop)
-publishes a temporary `_studbench-join._udp` DNS-SD request for
+publishes a temporary `_bloxstudio-join._udp` DNS-SD request for
 that lobby. The editor connects back to the device and still runs the game
 server. Both sides display a code derived from the connection's TLS exporter.
 Only after the editor accepts can the paired connection request a test or
@@ -68,14 +68,14 @@ the approved connection. The PC connects to the paired address again
 and uses the same networked Play code as the standalone player.
 
 Run the editor and transfer tests with
-`cargo test --locked -p studbench --lib device_play:: -- --test-threads=1`.
+`cargo test --locked -p bloxstudio --lib device_play:: -- --test-threads=1`.
 Add `--include-ignored` after the separator to test multicast discovery
 and, on Linux, run the firewall regression. The Linux test needs unprivileged
 user and network namespaces, iproute2, nft and util-linux. It creates
 a disposable network with two endpoints and drops unsolicited incoming
 unicast packets at the editor. The host machine's rules stay unchanged.
 
-To verify an existing place, set `STUDBENCH_TEST_MEDIA_PLACE` to the place
-path for a local media round trip, or `STUDBENCH_TEST_DEVICE_PLACE` for two
+To verify an existing place, set `BLOXSTUDIO_TEST_MEDIA_PLACE` to the place
+path for a local media round trip, or `BLOXSTUDIO_TEST_DEVICE_PLACE` for two
 muted Play runs inside the Linux test network. The latter runs the game's
 scripts, so use a trusted place. The tests leave the place file unchanged.

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="io.github.studbench.app"
+    package="com.thebothyt.studbench"
     android:versionCode="@VERSION_CODE@"
     android:versionName="@VERSION_NAME@">
 
@@ -24,7 +24,7 @@
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
     <application
-        android:label="Studbench"
+        android:label="BloxStudio"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:hasCode="true"
@@ -37,8 +37,8 @@
         android:dataExtractionRules="@xml/data_extraction_rules">
 
         <activity
-            android:name="io.github.studbench.app.StudbenchActivity"
-            android:label="Studbench"
+            android:name="com.thebothyt.studbench.BloxStudioActivity"
+            android:label="BloxStudio"
             android:exported="true"
             android:launchMode="singleTask"
             android:screenOrientation="fullUser"
@@ -49,7 +49,7 @@
 
             <meta-data
                 android:name="android.app.lib_name"
-                android:value="studbench_android" />
+                android:value="bloxstudio_android" />
 
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -79,8 +79,8 @@
         </activity>
 
         <provider
-            android:name="io.github.studbench.app.StudbenchDocumentsProvider"
-            android:authorities="io.github.studbench.app.documents"
+            android:name="com.thebothyt.studbench.BloxStudioDocumentsProvider"
+            android:authorities="com.thebothyt.studbench.documents"
             android:exported="true"
             android:grantUriPermissions="true"
             android:permission="android.permission.MANAGE_DOCUMENTS">
@@ -90,13 +90,13 @@
         </provider>
 
         <service
-            android:name="io.github.studbench.app.KeepAliveService"
+            android:name="com.thebothyt.studbench.KeepAliveService"
             android:exported="false"
             android:stopWithTask="true"
             android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Keeps the active Studbench 3D editor session, unsaved place state, and Team Create connection alive while switching between apps." />
+                android:value="Keeps the active BloxStudio 3D editor session, unsaved place state, and Team Create connection alive while switching between apps." />
         </service>
     </application>
 </manifest>

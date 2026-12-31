@@ -7,8 +7,8 @@
 //! an animated segmented progress indicator.
 
 use egui::{Align, Align2, Color32, CornerRadius, Layout, Pos2, Rect, RichText, Sense, Stroke, Vec2};
-use studbench_core::time::Instant;
-use studbench_engine::theme;
+use bloxstudio_core::time::Instant;
+use bloxstudio_engine::theme;
 
 use crate::android_bridge::{self, HapticKind};
 use crate::app::Editor;
@@ -49,7 +49,7 @@ fn ease_out_cubic(t: f32) -> f32 {
     1.0 - u * u * u
 }
 
-/// Active graphics preset inferred from `studbench_settings`.
+/// Active graphics preset inferred from `bloxstudio_settings`.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum PerfPreset {
     Auto,
@@ -59,9 +59,9 @@ enum PerfPreset {
 
 impl PerfPreset {
     fn current() -> Self {
-        let q = studbench_core::studbench_settings::performance_value("quality");
-        let detail = studbench_core::studbench_settings::performance_value("detail");
-        let res = studbench_core::studbench_settings::performance_value("resolution");
+        let q = bloxstudio_core::bloxstudio_settings::performance_value("quality");
+        let detail = bloxstudio_core::bloxstudio_settings::performance_value("detail");
+        let res = bloxstudio_core::bloxstudio_settings::performance_value("resolution");
         if q == "automatic" {
             Self::Auto
         } else if detail == "low" || res == "50" {
@@ -74,7 +74,7 @@ impl PerfPreset {
     fn apply(self) {
         let q_def = if cfg!(target_os = "ios") {
             "manual"
-        } else if studbench_core::studbench_settings::weak_gpu() {
+        } else if bloxstudio_core::bloxstudio_settings::weak_gpu() {
             "automatic"
         } else {
             "manual"
@@ -91,30 +91,30 @@ impl PerfPreset {
         };
         match self {
             Self::Auto => {
-                studbench_core::studbench_settings::set_choice("quality", "automatic", q_def);
-                studbench_core::studbench_settings::set_choice("resolution", res_def, res_def);
-                studbench_core::studbench_settings::set_choice("shadows", sh_def, sh_def);
-                studbench_core::studbench_settings::set_choice("ssao", ssao_def, ssao_def);
-                studbench_core::studbench_settings::set_choice("grass", gr_def, gr_def);
+                bloxstudio_core::bloxstudio_settings::set_choice("quality", "automatic", q_def);
+                bloxstudio_core::bloxstudio_settings::set_choice("resolution", res_def, res_def);
+                bloxstudio_core::bloxstudio_settings::set_choice("shadows", sh_def, sh_def);
+                bloxstudio_core::bloxstudio_settings::set_choice("ssao", ssao_def, ssao_def);
+                bloxstudio_core::bloxstudio_settings::set_choice("grass", gr_def, gr_def);
             }
             Self::Battery => {
-                studbench_core::studbench_settings::set_choice("quality", "manual", q_def);
-                studbench_core::studbench_settings::set_choice("detail", "low", "high");
-                studbench_core::studbench_settings::set_choice("resolution", "50", res_def);
-                studbench_core::studbench_settings::set_choice("shadows", "off", sh_def);
-                studbench_core::studbench_settings::set_choice("ssao", "off", ssao_def);
-                studbench_core::studbench_settings::set_choice("grass", "off", gr_def);
+                bloxstudio_core::bloxstudio_settings::set_choice("quality", "manual", q_def);
+                bloxstudio_core::bloxstudio_settings::set_choice("detail", "low", "high");
+                bloxstudio_core::bloxstudio_settings::set_choice("resolution", "50", res_def);
+                bloxstudio_core::bloxstudio_settings::set_choice("shadows", "off", sh_def);
+                bloxstudio_core::bloxstudio_settings::set_choice("ssao", "off", ssao_def);
+                bloxstudio_core::bloxstudio_settings::set_choice("grass", "off", gr_def);
             }
             Self::High => {
-                studbench_core::studbench_settings::set_choice("quality", "manual", q_def);
-                studbench_core::studbench_settings::set_choice("detail", "high", "high");
-                studbench_core::studbench_settings::set_choice("resolution", "100", res_def);
-                studbench_core::studbench_settings::set_choice("shadows", "reduced", sh_def);
-                studbench_core::studbench_settings::set_choice("ssao", "off", ssao_def);
-                studbench_core::studbench_settings::set_choice("grass", "reduced", gr_def);
+                bloxstudio_core::bloxstudio_settings::set_choice("quality", "manual", q_def);
+                bloxstudio_core::bloxstudio_settings::set_choice("detail", "high", "high");
+                bloxstudio_core::bloxstudio_settings::set_choice("resolution", "100", res_def);
+                bloxstudio_core::bloxstudio_settings::set_choice("shadows", "reduced", sh_def);
+                bloxstudio_core::bloxstudio_settings::set_choice("ssao", "off", ssao_def);
+                bloxstudio_core::bloxstudio_settings::set_choice("grass", "reduced", gr_def);
             }
         }
-        studbench_core::studbench_settings::flush();
+        bloxstudio_core::bloxstudio_settings::flush();
     }
 }
 
@@ -126,7 +126,7 @@ impl Editor {
             return false;
         }
         let ctx = ui.ctx().clone();
-        let state_id = egui::Id::new("studbench_setup_wizard_anim");
+        let state_id = egui::Id::new("bloxstudio_setup_wizard_anim");
         let mut anim = ctx
             .data(|d| d.get_temp::<WizardAnim>(state_id))
             .unwrap_or_default();
@@ -171,7 +171,7 @@ impl Editor {
         }
 
         let screen = ctx.content_rect();
-        let touch = studbench_core::studbench_settings::touch_device()
+        let touch = bloxstudio_core::bloxstudio_settings::touch_device()
             || cfg!(any(target_os = "android", target_os = "ios"));
         let insets = if touch {
             android_bridge::safe_insets_for(&ctx)
@@ -385,7 +385,7 @@ impl Editor {
         if finish {
             self.ui.setup_open = false;
             ctx.data_mut(|d| d.remove::<WizardAnim>(state_id));
-            studbench_core::studbench_settings::set_setup_done(true);
+            bloxstudio_core::bloxstudio_settings::set_setup_done(true);
             ctx.request_repaint();
         } else {
             ctx.data_mut(|d| d.insert_temp(state_id, anim));
@@ -422,7 +422,7 @@ impl Editor {
                         android_bridge::haptic(HapticKind::Tick);
                         if crate::addons::select_ui_theme(&sw.id) {
                             theme::apply(ctx);
-                            studbench_core::studbench_settings::flush();
+                            bloxstudio_core::bloxstudio_settings::flush();
                         }
                     }
                 }
@@ -441,8 +441,8 @@ impl Editor {
         );
         ui.add_space(4.0);
 
-        let is_mobile_ui = studbench_core::studbench_settings::mobile_ui();
-        let default_mobile = studbench_core::studbench_settings::default_mobile_ui();
+        let is_mobile_ui = bloxstudio_core::bloxstudio_settings::mobile_ui();
+        let default_mobile = bloxstudio_core::bloxstudio_settings::default_mobile_ui();
         let gap = 10.0;
         let layout_w = ((inner_w - gap) * 0.5).floor();
         let layout_h = if compact { 140.0 } else { 148.0 };
@@ -459,7 +459,7 @@ impl Editor {
                 is_mobile_ui,
             ) {
                 android_bridge::haptic(HapticKind::Click);
-                studbench_core::studbench_settings::set_mobile_ui(true);
+                bloxstudio_core::bloxstudio_settings::set_mobile_ui(true);
             }
             if layout_card(
                 ui,
@@ -472,7 +472,7 @@ impl Editor {
                 !is_mobile_ui,
             ) {
                 android_bridge::haptic(HapticKind::Click);
-                studbench_core::studbench_settings::set_mobile_ui(false);
+                bloxstudio_core::bloxstudio_settings::set_mobile_ui(false);
             }
         });
 
@@ -588,7 +588,7 @@ impl Editor {
                         ui.horizontal(|ui| {
                             ui.spacing_mut().item_spacing.x = 5.0;
                             let (ir, _) = ui.allocate_exact_size(Vec2::splat(13.0), Sense::hover());
-                            studbench_engine::ti::paint(ui.painter(), ir, icon, theme::accent());
+                            bloxstudio_engine::ti::paint(ui.painter(), ir, icon, theme::accent());
                             ui.label(RichText::new(label).size(11.5).color(theme::text_dim()));
                         });
                     });
@@ -655,9 +655,9 @@ impl Editor {
                                         android_bridge::clipboard_set(c);
                                         ui.ctx().copy_text(c.clone());
                                         if cfg!(any(target_os = "android", target_os = "ios")) || cfg!(target_arch = "wasm32") {
-                                            android_bridge::open_url(studbench_account::quick_login::CONFIRM_URL);
+                                            android_bridge::open_url(bloxstudio_account::quick_login::CONFIRM_URL);
                                         } else {
-                                            ui.ctx().open_url(egui::OpenUrl::new_tab(studbench_account::quick_login::CONFIRM_URL));
+                                            ui.ctx().open_url(egui::OpenUrl::new_tab(bloxstudio_account::quick_login::CONFIRM_URL));
                                         }
                                     }
                                 });
@@ -685,7 +685,7 @@ impl Editor {
                     if touch || cfg!(target_arch = "wasm32") {
                         android_bridge::clipboard_set(c);
                     } else {
-                        ui.ctx().open_url(egui::OpenUrl::new_tab(studbench_account::quick_login::CONFIRM_URL));
+                        ui.ctx().open_url(egui::OpenUrl::new_tab(bloxstudio_account::quick_login::CONFIRM_URL));
                     }
                 }
             }
@@ -710,7 +710,7 @@ impl Editor {
             ui.vertical_centered(|ui| {
                 ui.add_space(2.0);
                 ui.label(
-                    RichText::new("Quick 6-digit code in your browser — no password typed in Studbench.")
+                    RichText::new("Quick 6-digit code in your browser — no password typed in BloxStudio.")
                         .size(11.5)
                         .color(theme::text_dim()),
                 );
@@ -796,7 +796,7 @@ fn step_hero(ui: &mut egui::Ui, inner_w: f32, icon: HeroIcon, title: &str, subti
                     });
                 }
                 HeroIcon::Glyph(g) => {
-                    studbench_engine::ti::paint(p, plate.shrink(11.0), g, theme::accent());
+                    bloxstudio_engine::ti::paint(p, plate.shrink(11.0), g, theme::accent());
                 }
             }
             ui.add_space(6.0);
@@ -909,7 +909,7 @@ fn theme_swatch_card(
     if sel_t > 0.05 {
         let chk = Rect::from_center_size(Pos2::new(rect.max.x - 14.0, rect.max.y - 15.0), Vec2::splat(14.0 * sel_t));
         p.circle_filled(chk.center(), 7.0 * sel_t, theme::accent());
-        studbench_engine::ti::paint(p, chk.shrink(2.0), "check", Color32::WHITE);
+        bloxstudio_engine::ti::paint(p, chk.shrink(2.0), "check", Color32::WHITE);
     }
     resp.clicked()
 }
@@ -1052,7 +1052,7 @@ fn layout_card(
     if sel_t > 0.05 {
         let chk = Rect::from_center_size(Pos2::new(rect.max.x - 16.0, wf.max.y + 18.0), Vec2::splat(15.0 * sel_t));
         p.circle_filled(chk.center(), 7.5 * sel_t, theme::accent());
-        studbench_engine::ti::paint(p, chk.shrink(2.0), "check", Color32::WHITE);
+        bloxstudio_engine::ti::paint(p, chk.shrink(2.0), "check", Color32::WHITE);
     }
     resp.clicked()
 }
@@ -1185,7 +1185,7 @@ fn wizard_button(
 
     if let Some(ic) = leading_icon {
         let ir = Rect::from_center_size(Pos2::new(x + icon_sz * 0.5, cy), Vec2::splat(icon_sz));
-        studbench_engine::ti::paint(p, ir, ic, fg);
+        bloxstudio_engine::ti::paint(p, ir, ic, fg);
         x += icon_sz + gap;
     }
     p.galley(Pos2::new(x, cy - galley.size().y * 0.5), galley.clone(), fg);
@@ -1193,7 +1193,7 @@ fn wizard_button(
     if let Some(ic) = trailing_icon {
         x += gap;
         let ir = Rect::from_center_size(Pos2::new(x + icon_sz * 0.5, cy), Vec2::splat(icon_sz));
-        studbench_engine::ti::paint(p, ir, ic, fg);
+        bloxstudio_engine::ti::paint(p, ir, ic, fg);
     }
 
     enabled && resp.clicked()

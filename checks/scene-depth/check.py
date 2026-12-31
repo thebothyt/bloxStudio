@@ -1,4 +1,4 @@
-"""Run with Python 3 and Pillow, e.g. python3 checks/scene-depth/check.py target/release/studbench /tmp/depth.
+"""Run with Python 3 and Pillow, e.g. python3 checks/scene-depth/check.py target/release/bloxstudio /tmp/depth.
 
 Uses the installed Studio sky and particle textures. Place settings match the
 Studio 0.750 Play probes. The separate renderer test clouds_depth_test_matches_studio_composite
@@ -41,18 +41,18 @@ def capture(binary, out, name):
     script.write_text(source)
     screenshot = out / f"{name}-2s.png"
     screenshot.unlink(missing_ok=True)
-    env = dict(os.environ, STUDBENCH_NO_AUDIO="1", STUDBENCH_CORE_SCRIPTS="0",
-               STUDBENCH_PERF_QUALITY="manual", STUDBENCH_PERF_DETAIL="high",
-               STUDBENCH_CULL_OFF="", STUDBENCH_CLOUDS_TIME="1")
-    env.pop("STUDBENCH_CULL_OFF_FILE", None)
-    env.pop("STUDBENCH_CAPTURE_WATER_TIME", None)
+    env = dict(os.environ, BLOXSTUDIO_NO_AUDIO="1", BLOXSTUDIO_CORE_SCRIPTS="0",
+               BLOXSTUDIO_PERF_QUALITY="manual", BLOXSTUDIO_PERF_DETAIL="high",
+               BLOXSTUDIO_CULL_OFF="", BLOXSTUDIO_CLOUDS_TIME="1")
+    env.pop("BLOXSTUDIO_CULL_OFF_FILE", None)
+    env.pop("BLOXSTUDIO_CAPTURE_WATER_TIME", None)
     if name == "ao":
-        env["STUDBENCH_PERF_SSAO"] = "on"
-        env.pop("STUDBENCH_TERRAIN_CAPTURE_NO_AO", None)
-        env.pop("STUDBENCH_TERRAIN_CAPTURE_ID", None)
+        env["BLOXSTUDIO_PERF_SSAO"] = "on"
+        env.pop("BLOXSTUDIO_TERRAIN_CAPTURE_NO_AO", None)
+        env.pop("BLOXSTUDIO_TERRAIN_CAPTURE_ID", None)
     if name == "water-still":
         # The Studio control has speed zero before Play, before any travel.
-        env["STUDBENCH_CAPTURE_WATER_TIME"] = "0"
+        env["BLOXSTUDIO_CAPTURE_WATER_TIME"] = "0"
     subprocess.run([binary, out / "probe.rbxlx", "--play-only", "--headless", "--window", "1736x852", "--from-play",
                     "--luau", "client", f"{script}@0.25", "--shots", "2",
                     "--screenshot", out / f"{name}.png", "--log", out / f"{name}.log"],

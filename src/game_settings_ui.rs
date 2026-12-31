@@ -32,21 +32,21 @@ use std::path::PathBuf;
 use std::sync::mpsc::{channel, Receiver, Sender};
 
 #[cfg(any(target_os = "ios", target_os = "android"))]
-use studbench_core::ios_dialog as rfd;
+use bloxstudio_core::ios_dialog as rfd;
 
 use egui::{Color32, CornerRadius, FontId, Pos2, Rect, RichText, Sense, Stroke, Vec2};
 use rbx_dom_weak::types::{Ref, Variant};
 #[cfg(not(target_arch = "wasm32"))]
-use studbench_account::game_settings::ExperienceBadge;
-use studbench_account::game_settings::{
+use bloxstudio_account::game_settings::ExperienceBadge;
+use bloxstudio_account::game_settings::{
     creator_hub, format_genre_slug, ConfigurationPatch, CreateDevProductRequest,
     CreateGamePassRequest, DeveloperProduct, ExperienceThumbnail, GamePass, GameSettingsSnapshot,
     MeshTextureAmpStatus, MonetizationImageUpload, Playability, UpdateDevProductRequest,
     UpdateGamePassRequest, LEGACY_GENRES, PLAYABLE_DEVICES,
 };
-use studbench_account::questionnaire::{is_unrated_label, AutoFillQuestionnaireResult};
-use studbench_account::VersionType;
-use studbench_engine::theme;
+use bloxstudio_account::questionnaire::{is_unrated_label, AutoFillQuestionnaireResult};
+use bloxstudio_account::VersionType;
+use bloxstudio_engine::theme;
 
 use crate::app::Editor;
 use crate::file_dialog::{Kind, Purpose};
@@ -64,7 +64,7 @@ const STUDIO_BLUE_HOVER: Color32 = Color32::from_rgb(38, 178, 255);
 const STUDIO_GREEN: Color32 = Color32::from_rgb(52, 199, 89);
 
 /// Sidebar pages in Studio order (with Permissions, Monetization & World
-/// integrated natively so users don't have to leave Studbench).
+/// integrated natively so users don't have to leave BloxStudio).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum SettingsPage {
     BasicInfo,
@@ -468,14 +468,14 @@ impl Default for GameSettingsState {
 
 /// Loads Studio-compatible `StudioService.Secrets` JSON (`{ "name": ["base64", "domain"] }`).
 pub fn load_local_secrets() -> Vec<SecretRow> {
-    let text = studbench_core::experience_security::load_local_secrets_json();
+    let text = bloxstudio_core::experience_security::load_local_secrets_json();
     parse_secrets_json(&text)
 }
 
 /// Saves Studio-compatible `StudioService.Secrets` JSON (`{ "name": ["base64", "domain"] }`).
 pub fn save_local_secrets(rows: &[SecretRow]) -> Result<(), String> {
     let text = encode_secrets_json(rows);
-    studbench_core::experience_security::save_local_secrets_json(&text)
+    bloxstudio_core::experience_security::save_local_secrets_json(&text)
 }
 
 pub fn parse_secrets_json(text: &str) -> Vec<SecretRow> {
@@ -855,7 +855,7 @@ impl GameSettingsState {
     }
 
     pub fn reset_for_new_place(&mut self) {
-        studbench_core::experience_security::clear_security();
+        bloxstudio_core::experience_security::clear_security();
         self.loaded_universe = None;
         self.loading = false;
         self.load_error = None;
@@ -889,8 +889,8 @@ impl GameSettingsState {
 
 impl Editor {
     fn sync_runtime_experience_security(snap: &GameSettingsSnapshot) {
-        studbench_core::experience_security::set_security(
-            studbench_core::experience_security::ExperienceSecurity {
+        bloxstudio_core::experience_security::set_security(
+            bloxstudio_core::experience_security::ExperienceSecurity {
                 universe_id: snap.config.universe_id,
                 studio_access_to_apis_allowed: snap.config.studio_access_to_apis_allowed,
                 allow_third_party_sales: snap.config.allow_third_party_sales,
@@ -901,8 +901,8 @@ impl Editor {
     }
 
     fn sync_runtime_experience_security_from_draft(universe_id: u64, draft: &CloudDraft) {
-        studbench_core::experience_security::set_security(
-            studbench_core::experience_security::ExperienceSecurity {
+        bloxstudio_core::experience_security::set_security(
+            bloxstudio_core::experience_security::ExperienceSecurity {
                 universe_id,
                 studio_access_to_apis_allowed: draft.studio_access_to_apis_allowed,
                 allow_third_party_sales: draft.allow_third_party_sales,
@@ -2277,8 +2277,8 @@ impl Editor {
             .map(|s| s.config.creator_type)
             .unwrap_or_default();
         let payment_source = match creator_type {
-            studbench_account::CreatorKind::Group => studbench_account::badges::PaymentSourceType::Group,
-            studbench_account::CreatorKind::User => studbench_account::badges::PaymentSourceType::User,
+            bloxstudio_account::CreatorKind::Group => bloxstudio_account::badges::PaymentSourceType::Group,
+            bloxstudio_account::CreatorKind::User => bloxstudio_account::badges::PaymentSourceType::User,
         };
         if let Some(cur) = self.game_settings.badge_draft.as_mut() {
             cur.busy = true;
@@ -2300,7 +2300,7 @@ impl Editor {
                 });
                 return;
             };
-            let badges_api = studbench_account::badges::BadgesApi::new(session);
+            let badges_api = bloxstudio_account::badges::BadgesApi::new(session);
             let name = bd.name.trim();
             let desc = bd.description.trim();
             let res = match bd.badge_id {
@@ -2311,7 +2311,7 @@ impl Editor {
                             badges_api
                                 .upload_badge_icon(
                                     badge_id,
-                                    &studbench_account::badges::BadgeIconUpload {
+                                    &bloxstudio_account::badges::BadgeIconUpload {
                                         filename: icon.filename.as_str(),
                                         mime: icon.mime,
                                         bytes: icon.bytes.as_slice(),
@@ -2323,13 +2323,13 @@ impl Editor {
                         }
                     }),
                 None => {
-                    let icon = bd.icon.as_ref().map(|i| studbench_account::badges::BadgeIconUpload {
+                    let icon = bd.icon.as_ref().map(|i| bloxstudio_account::badges::BadgeIconUpload {
                         filename: i.filename.as_str(),
                         mime: i.mime,
                         bytes: i.bytes.as_slice(),
                     });
                     badges_api
-                        .create_badge(&studbench_account::badges::CreateBadgeRequest {
+                        .create_badge(&bloxstudio_account::badges::CreateBadgeRequest {
                             universe_id,
                             name,
                             description: desc,
@@ -2472,7 +2472,7 @@ impl Editor {
                 theme::text_dim()
             };
             let icon_r = Rect::from_center_size(Pos2::new(r.min.x + 22.0, r.center().y), Vec2::splat(16.0));
-            studbench_engine::ti::paint(p, icon_r, page.icon(), icon_col);
+            bloxstudio_engine::ti::paint(p, icon_r, page.icon(), icon_col);
 
             let text_col = if selected { Color32::WHITE } else { theme::text() };
             p.text(
@@ -2569,7 +2569,7 @@ impl Editor {
                                 ui.horizontal(|ui| {
                                     ui.spacing_mut().item_spacing.x = 5.0;
                                     let (ir, _) = ui.allocate_exact_size(Vec2::splat(14.0), Sense::hover());
-                                    studbench_engine::ti::paint(
+                                    bloxstudio_engine::ti::paint(
                                         ui.painter(),
                                         ir,
                                         page.icon(),
@@ -2833,7 +2833,7 @@ impl Editor {
                 ui.set_width(ui.available_width());
                 ui.horizontal(|ui| {
                     let (ir, _) = ui.allocate_exact_size(Vec2::splat(16.0), Sense::hover());
-                    studbench_engine::ti::paint(ui.painter(), ir, "alert-triangle", theme::warn());
+                    bloxstudio_engine::ti::paint(ui.painter(), ir, "alert-triangle", theme::warn());
                     ui.add_space(4.0);
                     ui.label(RichText::new(text).size(12.0).color(theme::warn()));
                 });
@@ -2955,7 +2955,7 @@ impl Editor {
                                 ui.image(egui::load::SizedTexture::new(t.id(), Vec2::splat(96.0)));
                             } else {
                                 let (r, _) = ui.allocate_exact_size(Vec2::splat(96.0), Sense::hover());
-                                studbench_engine::ti::paint(ui.painter(), r.shrink(30.0), "photo", theme::text_dim());
+                                bloxstudio_engine::ti::paint(ui.painter(), r.shrink(30.0), "photo", theme::text_dim());
                             }
                         });
                     ui.add_space(10.0);
@@ -3031,7 +3031,7 @@ impl Editor {
                                 } else {
                                     let (r, _) = ui.allocate_exact_size(preview_size, Sense::hover());
                                     ui.painter().rect_filled(r, 3.0, theme::panel());
-                                    studbench_engine::ti::paint(ui.painter(), r.shrink(18.0), "photo", theme::text_dim());
+                                    bloxstudio_engine::ti::paint(ui.painter(), r.shrink(18.0), "photo", theme::text_dim());
                                 }
                                 ui.add_space(6.0);
                                 ui.vertical(|ui| {
@@ -3278,7 +3278,7 @@ impl Editor {
                     ui.horizontal(|ui| {
                         ui.checkbox(&mut checked, "");
                         let (ir, _) = ui.allocate_exact_size(Vec2::splat(15.0), Sense::hover());
-                        studbench_engine::ti::paint(ui.painter(), ir, icon, theme::text_dim());
+                        bloxstudio_engine::ti::paint(ui.painter(), ir, icon, theme::text_dim());
                         ui.label(dev);
                     });
                     if checked != was {
@@ -5273,7 +5273,7 @@ impl Editor {
                         });
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             let (ir, _) = ui.allocate_exact_size(Vec2::splat(16.0), Sense::hover());
-                            studbench_engine::ti::paint(ui.painter(), ir, "external-link", theme::text_dim());
+                            bloxstudio_engine::ti::paint(ui.painter(), ir, "external-link", theme::text_dim());
                         });
                     });
                 })
@@ -5525,7 +5525,7 @@ fn draw_monetization_icon(
             Color32::WHITE,
         );
     } else {
-        studbench_engine::ti::paint(ui.painter(), r.shrink(6.0), fallback_icon, theme::text_dim());
+        bloxstudio_engine::ti::paint(ui.painter(), r.shrink(6.0), fallback_icon, theme::text_dim());
     }
     ui.painter().rect_stroke(
         r,
@@ -5571,7 +5571,7 @@ fn draw_copyable_id(
         } else {
             theme::text_dim()
         };
-        studbench_engine::ti::paint(ui.painter(), ir, icon_name, icon_col);
+        bloxstudio_engine::ti::paint(ui.painter(), ir, icon_name, icon_col);
         if btn.clicked() || icon_resp.clicked() {
             ui.ctx().copy_text(id.to_string());
             *copied_id = Some((id.to_string(), now));
@@ -5635,9 +5635,9 @@ mod tests {
         let mut harness = crate::app::Harness::test_empty();
         harness.no_plugins = true;
         harness.no_addons = true;
-        let mut app = crate::app::StudbenchApp::new_in(&ctx, None, None, None, harness, false);
+        let mut app = crate::app::BloxStudioApp::new_in(&ctx, None, None, None, harness, false);
         let ed = &mut app.ed;
-        ed.game.doc.cloud = Some(studbench_account::CloudOrigin { universe_id: 55, ..Default::default() });
+        ed.game.doc.cloud = Some(bloxstudio_account::CloudOrigin { universe_id: 55, ..Default::default() });
         ed.cloud.settings_open = true;
         let mut snap = GameSettingsSnapshot::default();
         snap.config.universe_id = 55;
@@ -5704,9 +5704,9 @@ mod tests {
         let mut harness = crate::app::Harness::test_empty();
         harness.no_plugins = true;
         harness.no_addons = true;
-        let mut app = crate::app::StudbenchApp::new_in(&ctx, None, None, None, harness, false);
+        let mut app = crate::app::BloxStudioApp::new_in(&ctx, None, None, None, harness, false);
         let ed = &mut app.ed;
-        ed.game.doc.cloud = Some(studbench_account::CloudOrigin {
+        ed.game.doc.cloud = Some(bloxstudio_account::CloudOrigin {
             universe_id: 77,
             ..Default::default()
         });
@@ -5768,7 +5768,7 @@ mod tests {
                 result: Ok(AutoFillQuestionnaireResult {
                     questionnaires_submitted: 2,
                     questions_answered: 14,
-                    guidelines: Some(studbench_account::game_settings::AgeGuidelines {
+                    guidelines: Some(bloxstudio_account::game_settings::AgeGuidelines {
                         content_maturity: "minimal".into(),
                         display_name: "Minimal".into(),
                     }),
@@ -5887,9 +5887,9 @@ mod tests {
         let mut harness = crate::app::Harness::test_empty();
         harness.no_plugins = true;
         harness.no_addons = true;
-        let mut app = crate::app::StudbenchApp::new_in(&ctx, None, None, None, harness, false);
+        let mut app = crate::app::BloxStudioApp::new_in(&ctx, None, None, None, harness, false);
         let ed = &mut app.ed;
-        ed.game.doc.cloud = Some(studbench_account::CloudOrigin {
+        ed.game.doc.cloud = Some(bloxstudio_account::CloudOrigin {
             universe_id: 99,
             ..Default::default()
         });
@@ -5925,7 +5925,7 @@ mod tests {
             is_regional_pricing_enabled: false,
             store_page_enabled: true,
         }];
-        snap.monetization.subscriptions = vec![studbench_account::game_settings::ExperienceSubscription {
+        snap.monetization.subscriptions = vec![bloxstudio_account::game_settings::ExperienceSubscription {
             id: "EXP-SUB-1".into(),
             name: "Creator Club".into(),
             description: "Monthly rewards".into(),

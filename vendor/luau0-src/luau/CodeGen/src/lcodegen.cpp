@@ -24,7 +24,7 @@ void luau_codegen_compile(lua_State* L, int idx)
     Luau::CodeGen::compile(L, idx, options);
 }
 
-// studbench: see luacodegen.h
+// bloxstudio: see luacodegen.h
 void luau_codegen_compile_native(lua_State* L, int idx)
 {
     Luau::CodeGen::CompilationOptions options;
@@ -32,7 +32,7 @@ void luau_codegen_compile_native(lua_State* L, int idx)
     Luau::CodeGen::compile(L, idx, options);
 }
 
-// studbench: bridge C annotator callback into Luau::CodeGen::AssemblyOptions::annotator
+// bloxstudio: bridge C annotator callback into Luau::CodeGen::AssemblyOptions::annotator
 struct CodegenAnnotatorBridge
 {
     lua_CodegenAnnotatorFn fn;
@@ -50,7 +50,7 @@ static void codegenAnnotateBridge(void* context, std::string& result, int fid, i
         result.append(text, len);
 }
 
-// studbench: see luacodegen.h
+// bloxstudio: see luacodegen.h
 char* luau_codegen_get_assembly(
     lua_State* L,
     int idx,

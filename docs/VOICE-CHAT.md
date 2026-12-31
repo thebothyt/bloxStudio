@@ -1,32 +1,32 @@
 # Voice chat
 
-Players in the same studbench session can talk to each other: in a networked
+Players in the same bloxstudio session can talk to each other: in a networked
 playtest, on a paired device, and between the client windows of a local test
 with several players. A place uses it with Roblox's own API
 ([AudioDeviceInput](https://create.roblox.com/docs/reference/engine/classes/AudioDeviceInput),
 [VoiceChatService](https://create.roblox.com/docs/reference/engine/classes/VoiceChatService)).
 
-**studbench can't join Roblox's voice chat.** Roblox's voice servers only accept
-Roblox's own client. In studbench you never hear players who are in Roblox, and
+**bloxstudio can't join Roblox's voice chat.** Roblox's voice servers only accept
+Roblox's own client. In bloxstudio you never hear players who are in Roblox, and
 they never hear you. `VoiceChatService:IsVoiceEnabledForUserIdAsync` still
-asks Roblox about the account and says nothing about studbench's voice chat.
+asks Roblox about the account and says nothing about bloxstudio's voice chat.
 
 ## Your microphone
 
 - You start muted. Click Roblox's microphone button in the top bar to speak,
   and again to mute. If the CoreScripts are off, the microphone is on from the
   start, once you allowed it.
-- studbench asks the first time you unmute, or without the CoreScripts the first
-  time a place could use your microphone. Until you allow it, it stays off. The answer is kept: **Studio Settings > studbench >
-  Privacy > Microphone** changes it. The standalone `studbench-player` doesn't
+- bloxstudio asks the first time you unmute, or without the CoreScripts the first
+  time a place could use your microphone. Until you allow it, it stays off. The answer is kept: **Studio Settings > bloxstudio >
+  Privacy > Microphone** changes it. The standalone `bloxstudio-player` doesn't
   save settings, so it asks in each run.
 - It is on only during Play, while the place has a voice for your player that
   isn't muted and that somebody or something can hear: another player, or an
   audio object of the place such as an AudioSpeechToText. Playing alone with
   the default voice leaves it off.
-- While it is on, a button says so: Roblox's in the top bar, or studbench's own
+- While it is on, a button says so: Roblox's in the top bar, or bloxstudio's own
   at the top of the game whenever Roblox's isn't on the screen. Both do the
-  same. A place can't cover studbench's and can't turn the microphone on by
+  same. A place can't cover bloxstudio's and can't turn the microphone on by
   itself.
 - Roblox's button is there while you have a voice in the session. If you don't
   allow the microphone, it goes away. In the Esc menu, People can mute the
@@ -34,7 +34,7 @@ asks Roblox about the account and says nothing about studbench's voice chat.
 - It closes when you stop Play, mute it, take the permission back or pause
   the game for a second.
 - It is never used while editing, in headless runs, screenshots, tests and
-  benchmarks, or in a playtest that a program (`studbench mcp`) or the
+  benchmarks, or in a playtest that a program (`bloxstudio mcp`) or the
   `--play` option started.
 - With several client windows on one computer, the focused one has it. The other
   windows play what you say, and stay silent otherwise.
@@ -48,7 +48,7 @@ question: whether its sound may go to Roblox to be turned into text. The
 two questions never show at the same time. If you say no to either one, nothing
 is sent to Roblox, and the microphone isn't opened for speech-to-text.
 
-Use headphones: studbench doesn't remove the echo of your speakers, and with
+Use headphones: bloxstudio doesn't remove the echo of your speakers, and with
 several clients on one computer your voice comes out of the others.
 
 ## What a place can do

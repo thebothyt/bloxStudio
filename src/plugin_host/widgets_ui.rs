@@ -31,7 +31,7 @@
 //! widget that was docked, restores it next session: HostWidgetWasRestored
 //! true and Enabled = the saved state unless InitialEnabledShouldOverride
 //! Restore (F54). Here: `plugin_widgets.json` beside layout.json (plain
-//! interactive runs), or `STUDBENCH_PLUGIN_LAYOUT=FILE` (tests), written at
+//! interactive runs), or `BLOXSTUDIO_PLUGIN_LAYOUT=FILE` (tests), written at
 //! exit.
 //!
 //! **Play.** Studio loads every plugin again in the Play server and client
@@ -61,18 +61,18 @@ use serde::{Deserialize, Serialize};
 
 use crate::app::{Editor, Tab};
 use crate::game::Game;
-use studbench_core::doc::Document;
-use studbench_engine::gui::{Gui, GuiBox, GuiEvent, Roots};
+use bloxstudio_core::doc::Document;
+use bloxstudio_engine::gui::{Gui, GuiBox, GuiEvent, Roots};
 
 use super::ui_ribbon::Where;
 use super::{PluginId, UiKind};
 use crate::plugin_host::api::widgets as W;
-use studbench_engine::runtime::Side;
+use bloxstudio_engine::runtime::Side;
 
 pub const KEY_PREFIX: &str = "plugin:";
 
 /// A DataModel's prefix in widget keys (`edit_<plugin>_<id>` as Studio's
-/// dock layout; the Play ones are studbench's, after the loader's names).
+/// dock layout; the Play ones are bloxstudio's, after the loader's names).
 pub fn context_prefix(at: Where) -> &'static str {
     match at {
         Where::Edit => "edit",
@@ -114,7 +114,7 @@ pub fn note_play_laid(r: Ref) {
 
 /// The client's game GUI laid out anew (`new`): the plugin widgets' boxes
 /// of the last layout (`old`) stay in it.
-pub fn keep_play_layout(old: &studbench_engine::gui::GuiLayoutMap, new: &mut studbench_engine::gui::GuiLayoutMap) {
+pub fn keep_play_layout(old: &bloxstudio_engine::gui::GuiLayoutMap, new: &mut bloxstudio_engine::gui::GuiLayoutMap) {
     let g = play_laid();
     let Some(set) = g.as_ref() else { return };
     for r in set {
@@ -247,26 +247,26 @@ pub fn float_size(tab: &Tab) -> Option<[f32; 2]> {
         })
 }
 
-/// Maps a Studbench bundled Studio plugin (`studbench_<Name>`) to its exact row
+/// Maps a BloxStudio bundled Studio plugin (`bloxstudio_<Name>`) to its exact row
 /// in `crate::panels::PLACEMENTS` (from `STUDIO-PANELS.md`) so it docks in the
 /// same slot/side as real Roblox Studio rather than the generic third-party
 /// plugin strip. Returns `None` for plugins that should float via their own
 /// `DockWidgetPluginGuiInfo` (e.g. `WindControl`, `PivotEditor`).
 pub(crate) fn studio_plugin_placement_key(plugin_name: &str) -> Option<&'static str> {
     match plugin_name {
-        "studbench_TagEditor" => Some("tag_editor"),
-        "studbench_CollisionGroups" => Some("collision_groups"),
-        "studbench_StyleEditor" => Some("style_editor"),
-        "studbench_PathEditor" => Some("path_editor"),
-        "studbench_EventEmulator" => Some("event_emulator"),
-        "studbench_AlignmentTool" => Some("align"),
-        "studbench_FindInPlace" => Some("find_in_place"),
-        "studbench_LocalizationTools" => Some("localization_tools"),
-        "studbench_PlayerEmulator" => Some("player_emulator"),
-        "studbench_MaterialManager" => Some("material_manager"),
-        "studbench_AudioDiscovery" => Some("audio_discovery"),
-        "studbench_TextureViewer" => Some("texture_viewer"),
-        "studbench_ObjectBrowser" => Some("object_browser"),
+        "bloxstudio_TagEditor" => Some("tag_editor"),
+        "bloxstudio_CollisionGroups" => Some("collision_groups"),
+        "bloxstudio_StyleEditor" => Some("style_editor"),
+        "bloxstudio_PathEditor" => Some("path_editor"),
+        "bloxstudio_EventEmulator" => Some("event_emulator"),
+        "bloxstudio_AlignmentTool" => Some("align"),
+        "bloxstudio_FindInPlace" => Some("find_in_place"),
+        "bloxstudio_LocalizationTools" => Some("localization_tools"),
+        "bloxstudio_PlayerEmulator" => Some("player_emulator"),
+        "bloxstudio_MaterialManager" => Some("material_manager"),
+        "bloxstudio_AudioDiscovery" => Some("audio_discovery"),
+        "bloxstudio_TextureViewer" => Some("texture_viewer"),
+        "bloxstudio_ObjectBrowser" => Some("object_browser"),
         _ => None,
     }
 }
@@ -281,15 +281,15 @@ pub fn live(r: Ref) -> Live {
 /// saved Enabled) when a docked panel of it was saved last session (or updated
 /// earlier in this session before switching places).
 pub fn restored(key: &str) -> Option<bool> {
-    restored_for_ui(key, studbench_core::studbench_settings::mobile_ui())
+    restored_for_ui(key, bloxstudio_core::bloxstudio_settings::mobile_ui())
 }
 
 fn restored_for_ui(key: &str, mobile_ui: bool) -> Option<bool> {
     // Mobile UI has no dock — plugin widgets render as stacked floating windows
-    // over the 3D viewport, and bundled Studio panels (`studbench_*`) are hidden
+    // over the 3D viewport, and bundled Studio panels (`bloxstudio_*`) are hidden
     // from Mobile's Plugins drawer. Never auto-restore desktop bundled Studio
     // panels on Mobile UI (also self-heals previously poisoned widget layouts).
-    if mobile_ui && key.starts_with("edit_studbench_") {
+    if mobile_ui && key.starts_with("edit_bloxstudio_") {
         return None;
     }
     let mut r = reg();
@@ -325,7 +325,7 @@ pub fn initial_size(state: &str, fx: f64, fy: f64) -> [f32; 2] {
 }
 
 fn layout_path() -> Option<PathBuf> {
-    if let Some(p) = std::env::var_os("STUDBENCH_PLUGIN_LAYOUT") {
+    if let Some(p) = std::env::var_os("BLOXSTUDIO_PLUGIN_LAYOUT") {
         return Some(PathBuf::from(p));
     }
     None
@@ -334,7 +334,7 @@ fn layout_path() -> Option<PathBuf> {
 fn load_saved() -> HashMap<String, Saved> {
     #[cfg(target_arch = "wasm32")]
     {
-        return crate::plugin_store::web_fs::local_storage_get("studbench.plugin_layout.v1")
+        return crate::plugin_store::web_fs::local_storage_get("bloxstudio.plugin_layout.v1")
             .and_then(|s| serde_json::from_str(&s).ok())
             .unwrap_or_default();
     }
@@ -364,7 +364,7 @@ pub fn save_layout() {
             all.insert(k.clone(), v.clone());
         }
         if let Ok(s) = serde_json::to_string(&all) {
-            let _ = crate::plugin_store::web_fs::local_storage_set("studbench.plugin_layout.v1", &s);
+            let _ = crate::plugin_store::web_fs::local_storage_set("bloxstudio.plugin_layout.v1", &s);
         }
         return;
     }
@@ -488,7 +488,7 @@ pub struct PluginUi {
     queue: Vec<In>,
     play_q: [Vec<In>; 2],
     /// The Play widgets' boxes last given to the server / client world.
-    play_sent: [studbench_engine::gui::GuiLayoutMap; 2],
+    play_sent: [bloxstudio_engine::gui::GuiLayoutMap; 2],
     view: ViewIn,
     frame: u64,
     /// The widget the keyboard is in (a TextBox in it has focus).
@@ -509,14 +509,14 @@ pub struct PluginUi {
     uis_left_held: bool,
     keys_down: HashSet<String>,
     keys_sent: HashSet<String>,
-    layout_sent: studbench_engine::gui::GuiLayoutMap,
+    layout_sent: bloxstudio_engine::gui::GuiLayoutMap,
     ui_rev_seen: u64,
     had_play: bool,
     /// workspace.CurrentCamera as last written from the editor's view
     /// (CFrame, Focus position, FieldOfView): a plugin's write since moves
     /// the view.
     cam_document: Option<u64>,
-    cam_sent: Option<(studbench_core::math::Xform, glam::Vec3, f32)>,
+    cam_sent: Option<(bloxstudio_core::math::Xform, glam::Vec3, f32)>,
     /// `--action plugin-widget:…:shot:FILE`: (widget key, file) waiting for
     /// the frame's picture.
     shots: Vec<(String, PathBuf)>,
@@ -578,8 +578,8 @@ impl PluginUi {
     pub fn core_adornment_at(&self, p: Pos2, slop: f32) -> bool {
         let touch = slop > 12.0
             || cfg!(any(target_os = "android", target_os = "ios"))
-            || studbench_core::studbench_settings::mobile_ui()
-            || studbench_core::studbench_settings::touch_device();
+            || bloxstudio_core::bloxstudio_settings::mobile_ui()
+            || bloxstudio_core::bloxstudio_settings::touch_device();
         self.core.adornment_at(p, slop) || self.core.hit_test_handle_adorn(p, touch)
     }
 
@@ -616,7 +616,7 @@ impl PluginUi {
     pub fn collect_vf_requests(
         &self,
         doc: &Document,
-        out: &mut HashMap<Ref, studbench_render::render::vf::Request>,
+        out: &mut HashMap<Ref, bloxstudio_render::render::vf::Request>,
     ) {
         out.extend(self.core.vf_requests(doc));
         for s in &self.slots {
@@ -994,7 +994,7 @@ impl Editor {
         let play_now = self.game.play.is_some();
         let ui_rev = self.plugins.ui_rev();
         static PLUGIN_DEBUG: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-        let debug_on = *PLUGIN_DEBUG.get_or_init(|| std::env::var_os("STUDBENCH_PLUGIN_DEBUG").is_some());
+        let debug_on = *PLUGIN_DEBUG.get_or_init(|| std::env::var_os("BLOXSTUDIO_PLUGIN_DEBUG").is_some());
         if !play_now
             && !self.plugin_ui.had_play
             && self.plugin_ui.slots.is_empty()
@@ -1005,7 +1005,7 @@ impl Editor {
             let doc: *mut Document = edit_doc(self);
             // SAFETY: as in plugin_widget_ui.
             let doc = unsafe { &mut *doc };
-            let marks = doc.marks_for(studbench_core::doc::Reader::PluginGui);
+            let marks = doc.marks_for(bloxstudio_core::doc::Reader::PluginGui);
             self.plugin_ui.core.input_inset = Some(0.0);
             self.plugin_ui.core.sync_plugin(doc, &marks);
             return;
@@ -1013,7 +1013,7 @@ impl Editor {
         self.plugin_ui.ui_rev_seen = ui_rev;
         self.plugin_ui.had_play = play_now;
         let items = self.plugins.ui_items();
-        // STUDBENCH_PLUGIN_DEBUG: the plugins' toolbar buttons (for --action plugin-button:…)
+        // BLOXSTUDIO_PLUGIN_DEBUG: the plugins' toolbar buttons (for --action plugin-button:…)
         if debug_on {
             for it in &items {
                 if let UiKind::Button { id, text, .. } = &it.kind {
@@ -1126,7 +1126,7 @@ impl Editor {
             // SAFETY: the document stays put while this runs (the editor's
             // own, or one Play holds; nothing here moves either).
             let doc = unsafe { &mut *doc };
-            let marks = doc.marks_for(studbench_core::doc::Reader::PluginGui);
+            let marks = doc.marks_for(bloxstudio_core::doc::Reader::PluginGui);
             for (i, s) in self.plugin_ui.slots.iter_mut().enumerate() {
                 if s.native_id.is_some() || s.at != at {
                     continue;
@@ -1145,7 +1145,7 @@ impl Editor {
                     if s.synced_visible {
                         s.gui.sync_widget(doc, &marks);
                     } else {
-                        s.gui.sync_widget(doc, &studbench_core::doc::Marks::All);
+                        s.gui.sync_widget(doc, &bloxstudio_core::doc::Marks::All);
                         s.synced_visible = true;
                     }
                 } else {
@@ -1212,7 +1212,7 @@ impl Editor {
         // Panels to open / close (the dock does it at the end of the frame).
         // On Mobile UI, plugin widgets are rendered as floating windows by
         // `mobile_plugin_widgets_ui` rather than desktop `egui_dock` tabs.
-        let mobile_on = studbench_core::studbench_settings::mobile_ui();
+        let mobile_on = bloxstudio_core::bloxstudio_settings::mobile_ui();
         let cur_frame = self.plugin_ui.frame;
         for (i, s) in self.plugin_ui.slots.iter_mut().enumerate() {
             if s.focused && cur_frame.saturating_sub(s.drawn) > 1 {
@@ -1251,7 +1251,7 @@ impl Editor {
             let c = float_client(rs.float[0], rs.float[1]);
             let want = egui::vec2(c[0], c[1]);
             let d = want - rect.size();
-            if std::env::var_os("STUDBENCH_PLUGIN_DEBUG").is_some() {
+            if std::env::var_os("BLOXSTUDIO_PLUGIN_DEBUG").is_some() {
                 eprintln!("[plugin-float] {} content {:?} want {want:?} win {:?} area {:?}", s.key, rect.size(), s.win, r.dock_area);
             }
             // (the last correction changed nothing: the window is held by the
@@ -1354,7 +1354,7 @@ impl Editor {
         let painter = ui.painter_at(rect);
         let doc_dir = self.game.doc.path.as_ref().and_then(|p| p.parent()).map(|p| p.to_path_buf());
         let at = self.plugin_ui.slots[n].at;
-        let _ch = studbench_engine::gui::share_channel(channel(at));
+        let _ch = bloxstudio_engine::gui::share_channel(channel(at));
         let state = self.plugin_ui.slots[n].state.clone();
         // Match Gui::input_pointer on touch-only presses and on release frames
         // where PointerGone already cleared the hover position.
@@ -1406,7 +1406,7 @@ impl Editor {
         slot.gui.draw(
             &ctx,
             &painter,
-            studbench_engine::gui::DrawIn {
+            bloxstudio_engine::gui::DrawIn {
                 render_state: render_state.as_ref(),
                 doc,
                 cam,
@@ -1545,7 +1545,7 @@ impl Editor {
             return false;
         }
         reg().view = [rect.width(), rect.height()];
-        let _ch = studbench_engine::gui::share_channel(1);
+        let _ch = bloxstudio_engine::gui::share_channel(1);
         let doc_dir = self.game.doc.path.as_ref().and_then(|p| p.parent()).map(|p| p.to_path_buf());
         // (a Toolbox card dragged in and inserted: the plugin drags it, so
         // its mouse follows the pointer though egui's drag owns it;
@@ -1626,7 +1626,7 @@ impl Editor {
             ray: ray.as_ref().map(|r| (r.origin, r.dir)).unwrap_or_default(),
             hit,
         };
-        if studbench_core::studbench_settings::mobile_ui()
+        if bloxstudio_core::bloxstudio_settings::mobile_ui()
             && !self.plugin_ui.uis_left_held
             && !mouse_buttons[0]
         {
@@ -1639,11 +1639,11 @@ impl Editor {
             ..
         } = self;
         plugin_ui.core.defer_screen_shapes = true;
-        if std::env::var_os("STUDBENCH_NO_GUI").is_none() {
+        if std::env::var_os("BLOXSTUDIO_NO_GUI").is_none() {
             plugin_ui.core.draw(
                 ctx,
                 painter,
-                studbench_engine::gui::DrawIn {
+                bloxstudio_engine::gui::DrawIn {
                     render_state: render_state.as_ref(),
                     doc,
                     cam,
@@ -1665,8 +1665,8 @@ impl Editor {
         }
         let over_gui = pointer.is_some_and(|p| plugin_ui.core.core_hit_at(p).is_some());
         let is_touch = cfg!(any(target_os = "android", target_os = "ios"))
-            || studbench_core::studbench_settings::mobile_ui()
-            || studbench_core::studbench_settings::touch_device()
+            || bloxstudio_core::bloxstudio_settings::mobile_ui()
+            || bloxstudio_core::bloxstudio_settings::touch_device()
             || ctx.input(|i| {
                 i.any_touches()
                     || i.events
@@ -1682,7 +1682,7 @@ impl Editor {
         // The active plugin's PluginMouse (F57: not over CoreGui GUI).
         let active = self.plugins.active_plugin().is_some();
         let (mut adorn_hot, mut adorn_handles) = {
-            let s = studbench_engine::gui::share();
+            let s = bloxstudio_engine::gui::share();
             (s.adorn_hot, s.adorn_handles)
         };
         let (primary_pressed, primary_down) = ctx.input(|i| (i.pointer.primary_pressed(), i.pointer.primary_down()));
@@ -2084,7 +2084,7 @@ impl Editor {
                 None
             }
         } else {
-            let mut l: studbench_engine::gui::GuiLayoutMap = if world { self.game.gui.layout.clone() } else { Default::default() };
+            let mut l: bloxstudio_engine::gui::GuiLayoutMap = if world { self.game.gui.layout.clone() } else { Default::default() };
             l.extend(self.plugin_ui.core.layout.iter().map(|(k, v)| (*k, *v)));
             for s in self.plugin_ui.slots.iter().filter(|s| s.at == Where::Edit) {
                 if s.drawn + 2 >= frame || s.open || s.enabled {
@@ -2147,7 +2147,7 @@ impl Editor {
         let cam_now = (self.game.play.is_none()).then(|| {
             let c = &self.game.cam;
             let rot = glam::Mat3::from_cols(c.right(), c.up(), -c.forward());
-            (studbench_core::math::Xform { pos: c.pos, rot }, c.focus, c.fov_deg)
+            (bloxstudio_core::math::Xform { pos: c.pos, rot }, c.focus, c.fov_deg)
         });
         // Identical views in two documents still need separate initial
         // writes. Otherwise the new Camera's default pose looks like a
@@ -2173,7 +2173,7 @@ impl Editor {
         }
     }
 
-    pub(super) fn finish_plugin_ui_flush(&mut self, cam_sent: Option<(studbench_core::math::Xform, glam::Vec3, f32)>) {
+    pub(super) fn finish_plugin_ui_flush(&mut self, cam_sent: Option<(bloxstudio_core::math::Xform, glam::Vec3, f32)>) {
         self.plugin_ui.cam_sent = cam_sent;
         if self.game.play.is_some() {
             self.plugin_play_flush();
@@ -2189,7 +2189,7 @@ impl Editor {
         for side in self.game.play_sides() {
             let at = Where::Play(side);
             let ix = side_ix(side);
-            let mut layout: studbench_engine::gui::GuiLayoutMap = Default::default();
+            let mut layout: bloxstudio_engine::gui::GuiLayoutMap = Default::default();
             let mut live = false;
             for s in self.plugin_ui.slots.iter().filter(|s| s.at == at) {
                 live |= s.r.is_some();
@@ -2217,18 +2217,18 @@ impl Editor {
                 set.extend(layout.keys().copied());
             }
             self.game.queue_play_side(side, move |rt, _, _| {
-                let _ch = studbench_engine::gui::share_channel(channel(at));
+                let _ch = bloxstudio_engine::gui::share_channel(channel(at));
                 let lua = &rt.lua;
                 if changed {
-                    if let Ok(mut w) = studbench_engine::runtime::world(lua) {
+                    if let Ok(mut w) = bloxstudio_engine::runtime::world(lua) {
                         for k in old.keys().filter(|k| !layout.contains_key(k)) {
                             w.input.gui_layout.remove(k);
                         }
                         w.input.gui_layout.extend(layout.iter().map(|(k, v)| (*k, *v)));
                     }
-                    let _ = studbench_engine::runtime::ext::fire_layout_changes(lua);
+                    let _ = bloxstudio_engine::runtime::ext::fire_layout_changes(lua);
                 }
-                let gui_service = studbench_engine::runtime::world(lua).ok().and_then(|w| {
+                let gui_service = bloxstudio_engine::runtime::world(lua).ok().and_then(|w| {
                     let d = w.d();
                     d.find_child(d.dom.root_ref(), "GuiService")
                 });
@@ -2264,24 +2264,24 @@ impl Editor {
 }
 
 pub(super) struct PluginUiFlush {
-    layout: Option<studbench_engine::gui::GuiLayoutMap>,
+    layout: Option<bloxstudio_engine::gui::GuiLayoutMap>,
     queue: Vec<In>,
     view: ViewIn,
     active_mouse: Option<Ref>,
     keys: Option<HashSet<String>>,
-    cam_now: Option<(studbench_core::math::Xform, glam::Vec3, f32)>,
-    pub(super) cam_sent: Option<(studbench_core::math::Xform, glam::Vec3, f32)>,
+    cam_now: Option<(bloxstudio_core::math::Xform, glam::Vec3, f32)>,
+    pub(super) cam_sent: Option<(bloxstudio_core::math::Xform, glam::Vec3, f32)>,
     dt: f32,
     vp_rect: Option<Rect>,
     /// The simulated device: edit-mode scripts and plugins see its input
     /// flags too (measured: a phone makes TouchEnabled true in edit mode).
-    device: studbench_engine::runtime::ext::DeviceInput,
+    device: bloxstudio_engine::runtime::ext::DeviceInput,
 }
 
 pub(super) fn apply_plugin_ui_flush(
-    rt: &studbench_engine::runtime::Runtime,
+    rt: &bloxstudio_engine::runtime::Runtime,
     flush: PluginUiFlush,
-    cam_sent: &mut Option<(studbench_core::math::Xform, glam::Vec3, f32)>,
+    cam_sent: &mut Option<(bloxstudio_core::math::Xform, glam::Vec3, f32)>,
 ) {
     let lua = &rt.lua;
     let layout_changed = flush.layout.is_some();
@@ -2289,7 +2289,7 @@ pub(super) fn apply_plugin_ui_flush(
     let had_queue = !flush.queue.is_empty();
     let view = flush.view;
     let mut mouse_changed = false;
-    if let Ok(mut w) = studbench_engine::runtime::world(lua) {
+    if let Ok(mut w) = bloxstudio_engine::runtime::world(lua) {
         if let Some(rect) = view.rect.or(flush.vp_rect) {
             w.input.view_size = [rect.width(), rect.height()];
         }
@@ -2300,12 +2300,12 @@ pub(super) fn apply_plugin_ui_flush(
         w.input.mouse_buttons = view.mouse_buttons;
         w.input.mouse_ray = view.ray;
         w.input.mouse_target = view.hit.map(|h| h.0);
-        w.input.mouse_hit = view.hit.map(|h| studbench_core::math::Xform {
+        w.input.mouse_hit = view.hit.map(|h| bloxstudio_core::math::Xform {
             pos: h.1,
             rot: glam::Mat3::IDENTITY,
         });
         if view.hit.is_none() && view.xy.is_some() {
-            w.input.mouse_hit = Some(studbench_core::math::Xform {
+            w.input.mouse_hit = Some(bloxstudio_core::math::Xform {
                 pos: view.ray.0 + view.ray.1 * 10000.0,
                 rot: glam::Mat3::IDENTITY,
             });
@@ -2324,12 +2324,12 @@ pub(super) fn apply_plugin_ui_flush(
             *cam_sent = Some(now);
         }
     }
-    let _ = studbench_engine::runtime::ext::fire_device_changes(lua);
+    let _ = bloxstudio_engine::runtime::ext::fire_device_changes(lua);
     if layout_changed {
-        let _ = studbench_engine::runtime::ext::fire_layout_changes(lua);
+        let _ = bloxstudio_engine::runtime::ext::fire_layout_changes(lua);
     }
     if had_queue {
-        let gui_service = studbench_engine::runtime::world(lua).ok().and_then(|w| {
+        let gui_service = bloxstudio_engine::runtime::world(lua).ok().and_then(|w| {
             let d = w.d();
             d.find_child(d.dom.root_ref(), "GuiService")
         });
@@ -2349,14 +2349,14 @@ fn camera_of(d: &Document) -> Option<Ref> {
     }
 }
 
-fn read_camera(d: &Document) -> Option<(studbench_core::math::Xform, glam::Vec3, f32)> {
+fn read_camera(d: &Document) -> Option<(bloxstudio_core::math::Xform, glam::Vec3, f32)> {
     let c = camera_of(d)?;
     let xf = match d.prop(c, "CFrame")? {
-        Variant::CFrame(cf) => studbench_core::math::Xform::from_cframe(&cf),
+        Variant::CFrame(cf) => bloxstudio_core::math::Xform::from_cframe(&cf),
         _ => return None,
     };
     let focus = match d.prop(c, "Focus") {
-        Some(Variant::CFrame(f)) => studbench_core::math::v3(f.position),
+        Some(Variant::CFrame(f)) => bloxstudio_core::math::v3(f.position),
         _ => xf.pos - xf.rot.z_axis * 20.0,
     };
     let fov = match d.prop(c, "FieldOfView") {
@@ -2367,7 +2367,7 @@ fn read_camera(d: &Document) -> Option<(studbench_core::math::Xform, glam::Vec3,
     Some((xf, focus, fov))
 }
 
-fn same_cam(a: &(studbench_core::math::Xform, glam::Vec3, f32), b: &(studbench_core::math::Xform, glam::Vec3, f32)) -> bool {
+fn same_cam(a: &(bloxstudio_core::math::Xform, glam::Vec3, f32), b: &(bloxstudio_core::math::Xform, glam::Vec3, f32)) -> bool {
     a.0.pos.distance(b.0.pos) < 1e-3
         && (a.0.rot.x_axis - b.0.rot.x_axis).length() < 1e-4
         && (a.0.rot.y_axis - b.0.rot.y_axis).length() < 1e-4
@@ -2377,8 +2377,8 @@ fn same_cam(a: &(studbench_core::math::Xform, glam::Vec3, f32), b: &(studbench_c
 
 /// The editor's view into the edit VM's Camera (its properties change as
 /// when Studio's camera moves: Changed fires; the place stays saved).
-fn write_camera(rt: &studbench_engine::runtime::Runtime, now: &(studbench_core::math::Xform, glam::Vec3, f32)) {
-    let Ok(mut w) = studbench_engine::runtime::world(&rt.lua) else { return };
+fn write_camera(rt: &bloxstudio_engine::runtime::Runtime, now: &(bloxstudio_core::math::Xform, glam::Vec3, f32)) {
+    let Ok(mut w) = bloxstudio_engine::runtime::world(&rt.lua) else { return };
     let Some(c) = camera_of(w.d()) else { return };
     let old = read_camera(w.d());
     let mut changed: Vec<&str> = Vec::new();
@@ -2392,7 +2392,7 @@ fn write_camera(rt: &studbench_engine::runtime::Runtime, now: &(studbench_core::
             changed.push("CFrame");
         }
         if old.is_none_or(|o| o.1.distance(now.1) > 1e-4) {
-            studbench_player::game::set_camera_focus_position(i, now.1);
+            bloxstudio_player::game::set_camera_focus_position(i, now.1);
             changed.push("Focus");
         }
         if old.is_none_or(|o| (o.2 - now.2).abs() > 1e-4) {
@@ -2409,7 +2409,7 @@ fn write_camera(rt: &studbench_engine::runtime::Runtime, now: &(studbench_core::
 }
 
 /// Fires queued input in the entered edit VM, in order.
-fn fire_inputs(rt: &studbench_engine::runtime::Runtime, queue: Vec<In>, active_mouse: Option<Ref>, gui_service: Option<Ref>) {
+fn fire_inputs(rt: &bloxstudio_engine::runtime::Runtime, queue: Vec<In>, active_mouse: Option<Ref>, gui_service: Option<Ref>) {
     let lua = &rt.lua;
     for ev in queue {
         match ev {
@@ -2489,7 +2489,7 @@ fn fire_inputs(rt: &studbench_engine::runtime::Runtime, queue: Vec<In>, active_m
                     };
                     let list = lua.create_table().and_then(|t| {
                         for r in &alive {
-                            t.push(studbench_engine::runtime::inst_value(lua, *r)?)?;
+                            t.push(bloxstudio_engine::runtime::inst_value(lua, *r)?)?;
                         }
                         Ok(t)
                     });
@@ -2661,7 +2661,7 @@ fn push_buttons(ctx: &egui::Context, q: &mut Vec<In>, gp: bool, xy: [f32; 2]) {
 fn skip_mobile_core_gui_container(name: &str) -> bool {
     name.starts_with("Roblox")
         || name.starts_with("UIEditor")
-        || name.starts_with("Studbench")
+        || name.starts_with("BloxStudio")
         || matches!(
             name,
             "TopBarApp" | "ExperienceChat" | "PlayerList" | "PurchasePrompt" | "DevConsoleMaster"
@@ -2716,7 +2716,7 @@ fn clamp_core_gui_windows_to_safe_area(doc: &mut Document, vp: Rect, safe: Rect)
                     stack.push(kid);
                     continue;
                 }
-                if ignore_inset || !studbench_core::doc::is_a(kcls, "GuiObject") {
+                if ignore_inset || !bloxstudio_core::doc::is_a(kcls, "GuiObject") {
                     continue;
                 }
                 if matches!(doc.prop(kid, "Visible"), Some(Variant::Bool(false))) {
@@ -2790,8 +2790,8 @@ fn clamp_core_gui_windows_to_safe_area(doc: &mut Document, vp: Rect, safe: Rect)
                     }
                 }
             }
-        } else if !studbench_core::doc::is_a(class, "LayerCollector")
-            && !studbench_core::doc::is_a(class, "GuiObject")
+        } else if !bloxstudio_core::doc::is_a(class, "LayerCollector")
+            && !bloxstudio_core::doc::is_a(class, "GuiObject")
         {
             stack.extend(inst.children().iter().copied());
         }
@@ -2818,7 +2818,7 @@ pub fn set_persist_dir(dir: Option<PathBuf>) {
 impl Editor {
     /// The nearest part along a ray, locked ones too (Mouse.Target: Studio
     /// reports the locked Baseplate, F57).
-    fn plugin_pick(&self, ray: &studbench_core::math::Ray) -> Option<(Ref, f32)> {
+    fn plugin_pick(&self, ray: &bloxstudio_core::math::Ray) -> Option<(Ref, f32)> {
         let mut best: Option<(f32, Ref)> = None;
         for (sp, b) in self.game.scene.parts.iter().zip(&self.game.scene.bounds) {
             let oc = b.truncate() - ray.origin;
@@ -3091,7 +3091,7 @@ impl Editor {
                 .show(ctx, |ui| {
                     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect));
                     child.set_clip_rect(rect);
-                    child.painter().rect_filled(rect, 0.0, studbench_engine::theme::bg());
+                    child.painter().rect_filled(rect, 0.0, bloxstudio_engine::theme::bg());
                     self.plugin_widget_ui(&mut child, i as u32);
                 });
         }
@@ -3204,7 +3204,7 @@ mod tests {
     use crate::plugin_host::{PluginHost, PluginSource};
 
     fn host_with(src: &str) -> (PluginHost, Document) {
-        // (the plugin tests' one folder: STUDBENCH_PLUGIN_DATA is process-wide)
+        // (the plugin tests' one folder: BLOXSTUDIO_PLUGIN_DATA is process-wide)
         crate::plugin_host::tests::temp_data();
         let mut dom = WeakDom::new(InstanceBuilder::new("DataModel"));
         let root = dom.root_ref();
@@ -3230,7 +3230,7 @@ mod tests {
         let mut harness = crate::app::Harness::test_empty();
         harness.no_plugins = true;
         harness.no_addons = true;
-        let mut app = crate::app::StudbenchApp::new_in(&ctx, None, None, None, harness, false);
+        let mut app = crate::app::BloxStudioApp::new_in(&ctx, None, None, None, harness, false);
         let ed = &mut app.ed;
         ed.game.doc = Document::new_place();
         let doc = &mut ed.game.doc;
@@ -3239,7 +3239,7 @@ mod tests {
         let vf = doc.insert(widget, InstanceBuilder::new("ViewportFrame").with_property("Size", size));
         let part = doc.insert(vf, InstanceBuilder::new("Part").with_property("Size", Vector3::new(2.0, 2.0, 2.0)));
         let mut gui = plugin_gui();
-        gui.sync_widget(doc, &studbench_core::doc::Marks::All);
+        gui.sync_widget(doc, &bloxstudio_core::doc::Marks::All);
         let index = ed.plugin_ui.slots.len();
         ed.plugin_ui.slots.push(Slot {
             key: "preview".into(), at: Where::Edit, r: widget, native_id: None, plugin: None,
@@ -3275,7 +3275,7 @@ mod tests {
     #[test]
     fn unchanged_view_is_sent_again_for_a_new_document() {
         let ctx = egui::Context::default();
-        let mut app = crate::app::StudbenchApp::new_in(
+        let mut app = crate::app::BloxStudioApp::new_in(
             &ctx, None, None, None, crate::app::Harness::test_empty(), false,
         );
         let ed = &mut app.ed;
@@ -3311,8 +3311,8 @@ mod tests {
         let (w, game) = (Ref::new(), Ref::new());
         note_play_laid(w);
         let b = GuiBox { size: [10.0, 20.0], ..Default::default() };
-        let old: studbench_engine::gui::GuiLayoutMap = [(w, b), (game, b)].into_iter().collect();
-        let mut new: studbench_engine::gui::GuiLayoutMap = Default::default();
+        let old: bloxstudio_engine::gui::GuiLayoutMap = [(w, b), (game, b)].into_iter().collect();
+        let mut new: bloxstudio_engine::gui::GuiLayoutMap = Default::default();
         keep_play_layout(&old, &mut new);
         assert!(new.contains_key(&w) && !new.contains_key(&game));
     }
@@ -3476,7 +3476,7 @@ mod tests {
         let w = items.iter().find(|u| matches!(&u.kind, UiKind::DockWidget { id, .. } if id == "C")).map(|u| u.r).unwrap();
         h.with_edit(&mut doc, |rt| W::close(rt, w));
         let log = h.take_log();
-        assert!(!log.iter().any(|(l, _)| *l == studbench_core::log::Level::Error), "{log:#?}");
+        assert!(!log.iter().any(|(l, _)| *l == bloxstudio_core::log::Level::Error), "{log:#?}");
         assert!(log.iter().any(|(_, t)| t.starts_with("[T] id 5")), "{log:#?}");
         assert!(log.iter().any(|(_, t)| t.starts_with("[T] done nil")), "{log:#?}");
     }
@@ -3499,7 +3499,7 @@ mod tests {
 
     #[test]
     fn restored_prefers_in_session_state_and_skips_bundled_on_mobile() {
-        let bundled = "edit_studbench___test_StyleEditor_StyleEditor";
+        let bundled = "edit_bloxstudio___test_StyleEditor_StyleEditor";
         let user = "edit_user___test_Plug_Panel";
         {
             let mut r = reg();

@@ -3,15 +3,15 @@
 //!
 //! No proprietary Studio icons are embedded in the repository; all textures and
 //! metadata are read lazily at runtime from the user's local Studio content
-//! directory via `studbench_core::assets::read_studio_file` / `read_studio_text`.
+//! directory via `bloxstudio_core::assets::read_studio_file` / `read_studio_text`.
 //! When local Studio assets are unavailable (e.g. on Web or without a local
-//! install), every resolver returns `None` and Studbench falls back cleanly to
+//! install), every resolver returns `None` and BloxStudio falls back cleanly to
 //! its bundled Tabler icon set.
 
 use std::collections::HashMap;
 use std::sync::{Arc, OnceLock, RwLock};
 
-use studbench_addons::StudioIconSource;
+use bloxstudio_addons::StudioIconSource;
 
 static MODERN_CLASS_CACHE: OnceLock<RwLock<HashMap<(bool, String), Option<Arc<[u8]>>>>> =
     OnceLock::new();
@@ -24,7 +24,7 @@ static CLASSIC_INDICES: OnceLock<HashMap<String, u32>> = OnceLock::new();
 static MODERN_AVAILABLE: OnceLock<bool> = OnceLock::new();
 
 fn read_studio_arc(rel: &str) -> Option<Arc<[u8]>> {
-    let v = studbench_core::assets::read_studio_file(rel)?;
+    let v = bloxstudio_core::assets::read_studio_file(rel)?;
     Some(Arc::from(v.as_slice()))
 }
 
@@ -36,7 +36,7 @@ fn theme_dir(dark: bool) -> &'static str {
 /// loaded API dump when available.
 fn class_chain(class: &str) -> Vec<String> {
     let mut out = vec![class.to_string()];
-    if let Some(api) = studbench_core::api::get() {
+    if let Some(api) = bloxstudio_core::api::get() {
         let mut cur = class;
         for _ in 0..16 {
             let Some(k) = api.classes.get(cur) else {
@@ -87,7 +87,7 @@ pub fn resolve_modern_class_icon(class: &str, dark: bool) -> Option<Arc<[u8]>> {
     found
 }
 
-/// Maps a Studbench ribbon action ID to its relative path stem under
+/// Maps a BloxStudio ribbon action ID to its relative path stem under
 /// `content/studio_svg_textures/Shared/` (using `{THEME}` placeholder for
 /// `Dark` / `Light`).
 fn ribbon_stem_for_action(action: &str) -> Option<&'static str> {
@@ -211,7 +211,7 @@ fn classic_sheet() -> Option<Arc<[u8]>> {
 
 fn classic_indices() -> &'static HashMap<String, u32> {
     CLASSIC_INDICES.get_or_init(|| {
-        let Some(xml) = studbench_core::assets::read_studio_text("ReflectionMetadata.xml") else {
+        let Some(xml) = bloxstudio_core::assets::read_studio_text("ReflectionMetadata.xml") else {
             return HashMap::new();
         };
         parse_reflection_metadata_indices(&xml)
@@ -278,7 +278,7 @@ pub fn resolve_classic_class_icon(class: &str) -> Option<(Arc<[u8]>, u32)> {
 pub fn studio_source_available(source: StudioIconSource) -> bool {
     match source {
         StudioIconSource::Modern => *MODERN_AVAILABLE.get_or_init(|| {
-            studbench_core::assets::read_studio_file(
+            bloxstudio_core::assets::read_studio_file(
                 "content/studio_svg_textures/Shared/InsertableObjects/Dark/Standard/Part.png",
             )
             .is_some()

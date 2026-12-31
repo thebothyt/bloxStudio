@@ -201,7 +201,7 @@ pub struct TabBarStyle {
     /// Show a scroll bar when tab bar overflows. By `Default` it's `true`.
     pub show_scroll_bar_on_overflow: bool,
 
-    /// studbench: show a pinned `▾` tab-picker dropdown at the right end of the
+    /// bloxstudio: show a pinned `▾` tab-picker dropdown at the right end of the
     /// tab bar when a multi-tab leaf overflows its width. By `Default` it's `false`.
     pub show_overflow_menu: bool,
 
@@ -263,7 +263,7 @@ pub struct TabStyle {
     /// wider than this but never shorter.
     pub minimum_width: Option<f32>,
 
-    /// studbench: only render per-tab action buttons (close × and pop-out) on
+    /// bloxstudio: only render per-tab action buttons (close × and pop-out) on
     /// the active tab in a leaf. Inactive tabs remain clickable labels and
     /// still expose Close/Pop Out via right-click or middle-click.
     pub buttons_on_active_only: bool,

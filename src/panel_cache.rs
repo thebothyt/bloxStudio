@@ -6,8 +6,8 @@ use std::sync::Arc;
 
 use egui::{Context, Event, Id, Rect, Style, Ui, UiSnapshot, Vec2};
 use rbx_dom_weak::types::Ref;
-use studbench_core::doc::Mark;
-use studbench_engine::runtime::{RunMode, Side};
+use bloxstudio_core::doc::Mark;
+use bloxstudio_engine::runtime::{RunMode, Side};
 
 use crate::app::{Editor, Tab};
 
@@ -127,9 +127,9 @@ impl Editor {
         if !editing_text && self.panel_inactive(&ctx, area, tab) {
             let fonts = Fonts::current(&ctx);
             let visual_rev = (
-                studbench_engine::theme::rev(),
+                bloxstudio_engine::theme::rev(),
                 crate::icons::rev(),
-                studbench_engine::ti::font_pack_rev(),
+                bloxstudio_engine::ti::font_pack_rev(),
                 crate::addons::explorer_decor_rev(),
             );
             if let Some(panel) = saved.as_mut() {
@@ -139,7 +139,7 @@ impl Editor {
                     && (Arc::ptr_eq(&panel.style, ui.style()) || panel.style == *ui.style())
                     && self.panel_unchanged(&mut panel.state)
                 {
-                    let _p = studbench_core::bench::scope("panel_replay");
+                    let _p = bloxstudio_core::bench::scope("panel_replay");
                     ctx.replay_ui_snapshot(&panel.paint);
                     ui.expand_to_include_rect(panel.content);
                     *self.panel_rows(tab) = panel.rows;
@@ -252,7 +252,7 @@ impl Editor {
                 // (AbsolutePosition, AbsoluteSize, TextBounds…) from its
                 // ancestors and the view, which no journal mark on the
                 // selection covers: draw it fresh.
-                if doc.class_of(first).is_some_and(|class| studbench_core::doc::is_a(&class, "GuiBase2d")) {
+                if doc.class_of(first).is_some_and(|class| bloxstudio_core::doc::is_a(&class, "GuiBase2d")) {
                     return false;
                 }
                 let now = doc.journal_end();

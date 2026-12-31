@@ -23,11 +23,11 @@ use rbx_dom_weak::{
     ustr, InstanceBuilder, WeakDom,
 };
 use rules::RULES;
-use studbench_core::{
+use bloxstudio_core::{
     doc::{self, Document},
     math::{cf_mul, rv3, Xform},
 };
-use studbench_engine::{avatar, rig};
+use bloxstudio_engine::{avatar, rig};
 
 const MAPS: [&str; 4] = ["ColorMap", "NormalMap", "RoughnessMap", "MetalnessMap"];
 const SCALE_TYPES: [&str; 3] = ["Classic", "ProportionsNormal", "ProportionsSlender"];

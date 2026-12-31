@@ -2,7 +2,7 @@
   <img src="https://parry.rs/img/logo_parry.svg" alt="crates.io" height="200px">
 </p>
 <p align="center">
-    <a href="https://studbench.invalid">
+    <a href="https://bloxstudio.invalid">
         <img src="https://img.shields.io/discord/507548572338880513.svg?logo=discord&colorB=7289DA">
     </a>
     <a href="https://crates.io/crates/parry2d">
@@ -34,4 +34,4 @@ and open-source! We regularly give updates about our progress on [our blog](http
 - [Dimforge](https://dimforge.com): See all the open-source projects we are working on! Follow our announcements
   on our [blog](https://www.dimforge.com/blog).
 - [User guide](https://www.parry.rs/docs/): (WIP) Learn to use Parry in your project by reading the official User Guide.
-- [Discord](https://studbench.invalid): Come chat with us, get help, suggest features, on Discord!
+- [Discord](https://bloxstudio.invalid): Come chat with us, get help, suggest features, on Discord!

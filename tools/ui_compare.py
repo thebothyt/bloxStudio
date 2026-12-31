@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
-"""Side-by-side pictures of Studio's chrome and studbench's (checks/ui).
+"""Side-by-side pictures of Studio's chrome and bloxstudio's (checks/ui).
 
 Studio's side is a local reference capture directory (captured from an offline Studio,
 hidden, 1280x891, over its a Studio MCP bridge MCP: the window, each ribbon tab, each
-menu popup, the test drop-down, the account menu, the Explorer). studbench's
-side comes from `studbench PLACE --window 1280x891 --ui-shots DIR`.
+menu popup, the test drop-down, the account menu, the Explorer). bloxstudio's
+side comes from `bloxstudio PLACE --window 1280x891 --ui-shots DIR`.
 
-    python3 tools/ui_compare.py STUDBENCH_SHOTS_DIR [--props DIR] [--output DIR]
+    python3 tools/ui_compare.py BLOXSTUDIO_SHOTS_DIR [--props DIR] [--output DIR]
 
-writes checks/ui/side-<name>.png (Studio left, studbench right) and
-checks/ui/index.md. --props takes `STUDBENCH_UI_SHOTS=props studbench PLACE
+writes checks/ui/side-<name>.png (Studio left, bloxstudio right) and
+checks/ui/index.md. --props takes `BLOXSTUDIO_UI_SHOTS=props bloxstudio PLACE
 --window 1280x1500 --ui-shots DIR` (the Properties of Studio's reference
 Part, Model, Script, ScreenGui and Lighting; Studio's pages are its panel
-scrolled top to bottom), --output takes `STUDBENCH_UI_SHOTS=output ...
+scrolled top to bottom), --output takes `BLOXSTUDIO_UI_SHOTS=output ...
 --window 1280x891` (the Output after print / warn / error with timestamps on).
---editors takes `STUDBENCH_UI_SHOTS=editors ... --window 1280x891` (the
+--editors takes `BLOXSTUDIO_UI_SHOTS=editors ... --window 1280x891` (the
 BrickColor palette popup, the Select Color dialog and the Transparency
 slider on Studio's RefPart).
 """
@@ -29,7 +29,7 @@ UI = os.path.join(os.path.dirname(os.path.dirname(HERE)), "checks", "ui")
 STUDIO = os.path.join(UI, "studio")
 
 
-def side(a, b, name, label_a="Studio", label_b="studbench"):
+def side(a, b, name, label_a="Studio", label_b="bloxstudio"):
     h = max(a.height, b.height) + 20
     out = Image.new("RGB", (a.width + b.width + 12, h), (60, 60, 60))
     out.paste(a, (0, 20))
@@ -64,7 +64,7 @@ def props_sides(d):
             bottom -= 1
         many = "s" if len(ims) > 1 else ""
         made.append(side(studio, ours.crop((0, 0, ours.width, min(ours.height, bottom + 8))), f"props-{n}",
-                         f"Studio ({len(ims)} page{many}, scrolled)", "studbench"))
+                         f"Studio ({len(ims)} page{many}, scrolled)", "bloxstudio"))
     return made
 
 
@@ -90,7 +90,7 @@ def editor_sides(d):
     spin = rects["edit-slider"]["props.spin"]
     cy = (spin[1] + spin[3]) / 2
     ours = rs("edit-slider").crop((int(panel[0]) - 8, int(cy - 31), int(panel[2]) + 4, int(cy + 14)))
-    made.append(side(st("props-slider"), ours, "props-slider", "Studio (Transparency row picked)", "studbench (Transparency hovered)"))
+    made.append(side(st("props-slider"), ours, "props-slider", "Studio (Transparency row picked)", "bloxstudio (Transparency hovered)"))
     return made
 
 
@@ -132,8 +132,8 @@ def main():
         made.append(side(a, b, n))
     made.append(side(st("window-output"), rs("explorer"), "window"))
     made += extra
-    lines = ["# Studio | studbench, side by side", "",
-             "Left: an offline Studio (hidden, 1280x891, captured over a Studio MCP bridge). Right: studbench "
+    lines = ["# Studio | bloxstudio, side by side", "",
+             "Left: an offline Studio (hidden, 1280x891, captured over a Studio MCP bridge). Right: bloxstudio "
              "(`--ui-shots`, same size, the control place). Made by `tools/ui_compare.py`; the checklist "
              "is app/UI-PARITY.md.", ""]
     for p in made:

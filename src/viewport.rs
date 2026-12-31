@@ -7,11 +7,11 @@ use rbx_dom_weak::types::{Ref, Variant};
 use rbx_dom_weak::ustr;
 
 use crate::app::{Editor, Tool};
-use studbench_core::math::{snap, Xform};
-use studbench_core::mech;
-use studbench_render::render::LineVertex;
-use studbench_render::scene::{self, ScenePart};
-use studbench_engine::theme;
+use bloxstudio_core::math::{snap, Xform};
+use bloxstudio_core::mech;
+use bloxstudio_render::render::LineVertex;
+use bloxstudio_render::scene::{self, ScenePart};
+use bloxstudio_engine::theme;
 
 pub const AXIS_COLORS: [Color32; 3] = [
     Color32::from_rgb(232, 76, 61),
@@ -511,7 +511,7 @@ impl AdornPick {
         }
     }
 
-    fn ray_hit(self, ray: &studbench_core::math::Ray) -> Option<f32> {
+    fn ray_hit(self, ray: &bloxstudio_core::math::Ray) -> Option<f32> {
         match self {
             AdornPick::Sphere { center, radius, .. } => {
                 let oc = center - ray.origin;
@@ -600,7 +600,7 @@ struct HoverKey {
 }
 
 fn enter_obb_normal(
-    ray: &studbench_core::math::Ray,
+    ray: &bloxstudio_core::math::Ray,
     xf: &Xform,
     size: Vec3,
 ) -> Option<(f32, Vec3)> {
@@ -619,9 +619,9 @@ fn enter_obb_normal(
 /// picking: exact Wedge, CornerWedge, Ball, Cylinder, and loaded MeshPart/Union BVH
 /// instead of a full bounding box). Returns `(distance, world_normal)`.
 pub(crate) fn ray_scene_part(
-    doc: &studbench_core::doc::Document,
-    ray: &studbench_core::math::Ray,
-    sp: &studbench_render::scene::ScenePart,
+    doc: &bloxstudio_core::doc::Document,
+    ray: &bloxstudio_core::math::Ray,
+    sp: &bloxstudio_render::scene::ScenePart,
 ) -> Option<(f32, Vec3)> {
     ray_scene_part_for_pick(doc, ray, sp, None)
 }
@@ -631,8 +631,8 @@ pub(crate) fn ray_scene_part(
 /// worker. Until a tree is ready use the usual unloaded-mesh box for hover.
 /// Clicks and draggers still resolve the exact surface synchronously.
 #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
-fn hover_mesh(id: &str, ctx: &egui::Context) -> Option<std::sync::Arc<studbench_core::mesh_bvh::MeshBvh>> {
-    use studbench_core::mesh_bvh;
+fn hover_mesh(id: &str, ctx: &egui::Context) -> Option<std::sync::Arc<bloxstudio_core::mesh_bvh::MeshBvh>> {
+    use bloxstudio_core::mesh_bvh;
     use std::sync::{mpsc, Mutex, OnceLock};
     if let Some(tree) = mesh_bvh::cached(id) {
         return Some(tree);
@@ -647,7 +647,7 @@ fn hover_mesh(id: &str, ctx: &egui::Context) -> Option<std::sync::Arc<studbench_
                 let ready = mesh_bvh::for_mesh(&id).is_some();
                 PENDING.lock().unwrap().retain(|item| *item != id);
                 if ready {
-                    studbench_core::assets::bump_mesh_generation();
+                    bloxstudio_core::assets::bump_mesh_generation();
                     ctx.request_repaint();
                 }
             }
@@ -662,9 +662,9 @@ fn hover_mesh(id: &str, ctx: &egui::Context) -> Option<std::sync::Arc<studbench_
 }
 
 fn ray_scene_part_for_pick(
-    doc: &studbench_core::doc::Document,
-    ray: &studbench_core::math::Ray,
-    sp: &studbench_render::scene::ScenePart,
+    doc: &bloxstudio_core::doc::Document,
+    ray: &bloxstudio_core::math::Ray,
+    sp: &bloxstudio_render::scene::ScenePart,
     _hover: Option<&egui::Context>,
 ) -> Option<(f32, Vec3)> {
     let Some(class) = doc.class_of(sp.r) else {
@@ -685,14 +685,14 @@ fn ray_scene_part_for_pick(
                 if let Some(ctx) = _hover {
                     return hover_mesh(&a.id, ctx);
                 }
-                studbench_core::mesh_bvh::for_mesh(&a.id)
+                bloxstudio_core::mesh_bvh::for_mesh(&a.id)
             })
         {
             let inv = gxf.rot.transpose();
             // Match the renderer's Size / InitialSize scaling of mesh units.
             let mut size = sp.size;
             if sp.mesh_asset.as_ref().is_some_and(|a| a.fit_to_part) {
-                if let Some(initial) = studbench_render::skin::initial_size_of(doc, sp.r) {
+                if let Some(initial) = bloxstudio_render::skin::initial_size_of(doc, sp.r) {
                     size *= bvh.extent / initial;
                 }
             }
@@ -705,9 +705,9 @@ fn ray_scene_part_for_pick(
         }
         return enter_obb_normal(ray, &gxf, sp.size);
     }
-    let kind = studbench_physics::query_shapes::kind_of(doc, sp.r, &class);
-    if kind != studbench_physics::query_shapes::BOX {
-        return studbench_physics::query_shapes::ray_part(&sp.xf, sp.size, kind, ray.origin, ray.dir);
+    let kind = bloxstudio_physics::query_shapes::kind_of(doc, sp.r, &class);
+    if kind != bloxstudio_physics::query_shapes::BOX {
+        return bloxstudio_physics::query_shapes::ray_part(&sp.xf, sp.size, kind, ray.origin, ray.dir);
     }
     enter_obb_normal(ray, &sp.xf, sp.size)
 }
@@ -772,14 +772,14 @@ impl Editor {
     /// Wedge, CornerWedge, or loaded MeshPart/Union BVH), returning `(distance, world_normal)`.
     pub(crate) fn ray_part(
         &self,
-        ray: &studbench_core::math::Ray,
-        sp: &studbench_render::scene::ScenePart,
+        ray: &bloxstudio_core::math::Ray,
+        sp: &bloxstudio_render::scene::ScenePart,
     ) -> Option<(f32, Vec3)> {
         ray_scene_part(&self.game.doc, ray, sp)
     }
 
     /// Distance along a ray to the nearest visible part (locked ones count).
-    pub fn ray_distance(&self, ray: &studbench_core::math::Ray) -> Option<f32> {
+    pub fn ray_distance(&self, ray: &bloxstudio_core::math::Ray) -> Option<f32> {
         let mut best = f32::INFINITY;
         self.game.scene.raycast_candidates(ray.origin, ray.dir, best, |_idx, sp, max_t| {
             if sp.draw.alpha <= 0.02 {
@@ -798,7 +798,7 @@ impl Editor {
 
     /// Closest hit among currently drawn 3D adornment markers matching `filter`.
     /// Returns `(ray_t, always_on_top, target_ref)`.
-    fn pick_adorn(&self, ray: &studbench_core::math::Ray, filter: impl Fn(Ref) -> bool) -> Option<(f32, bool, Ref)> {
+    fn pick_adorn(&self, ray: &bloxstudio_core::math::Ray, filter: impl Fn(Ref) -> bool) -> Option<(f32, bool, Ref)> {
         let mut best_top: Option<(f32, Ref)> = None;
         let mut best_depth: Option<(f32, Ref)> = None;
         for &marker in &self.adorn_picks {
@@ -826,7 +826,7 @@ impl Editor {
     }
 
     fn pick_impl(&self, rect: Rect, p: Pos2, raw: bool, lock_tool: bool, hover: Option<&egui::Context>) -> Option<Ref> {
-        let _p = studbench_core::bench::scope("viewport_pick");
+        let _p = bloxstudio_core::bench::scope("viewport_pick");
         let ray = self.game.cam.ray(rect, p);
         let adorn = if lock_tool { None } else { self.pick_adorn(&ray, |_| true) };
         let mut best: Option<(f32, Ref)> = None;
@@ -893,11 +893,11 @@ impl Editor {
             return Vec::new();
         }
         let mut parts = Vec::new();
-        if self.game.doc.class_of(target).is_some_and(|c| studbench_core::doc::is_a(&c, "BasePart")) {
+        if self.game.doc.class_of(target).is_some_and(|c| bloxstudio_core::doc::is_a(&c, "BasePart")) {
             parts.push(target);
         }
         for inst in self.game.doc.dom.descendants_of(target) {
-            if studbench_core::doc::is_a(inst.class.as_str(), "BasePart") {
+            if bloxstudio_core::doc::is_a(inst.class.as_str(), "BasePart") {
                 parts.push(inst.referent());
             }
         }
@@ -936,7 +936,7 @@ impl Editor {
     pub(crate) fn hover_pick(&mut self, ctx: &egui::Context, rect: Rect, point: Pos2, raw: bool) -> Option<Ref> {
         let lock_tool = self.tool == Tool::Lock;
         let key = HoverKey {
-            mesh_generation: studbench_core::assets::mesh_generation(),
+            mesh_generation: bloxstudio_core::assets::mesh_generation(),
             doc: self.game.doc.id,
             journal: self.game.doc.journal_end(),
             rect,
@@ -995,7 +995,7 @@ impl Editor {
         let doc = &self.game.doc;
         let mut out = Vec::new();
         for &r in &doc.selection {
-            if doc.class_of(r).is_some_and(|c| studbench_core::doc::is_a(&c, "Attachment"))
+            if doc.class_of(r).is_some_and(|c| bloxstudio_core::doc::is_a(&c, "Attachment"))
                 && !out.contains(&r)
             {
                 out.push(r);
@@ -1013,7 +1013,7 @@ impl Editor {
             let frames: Vec<Xform> = self
                 .selected_attachments()
                 .iter()
-                .filter_map(|&r| studbench_core::attachment::world(&self.game.doc, r, true))
+                .filter_map(|&r| bloxstudio_core::attachment::world(&self.game.doc, r, true))
                 .collect();
             let first = *frames.first()?;
             let mut lo = Vec3::splat(f32::INFINITY);
@@ -1152,8 +1152,8 @@ impl Editor {
         exclude: Option<Handle>,
     ) -> Option<Handle> {
         let touch = cfg!(any(target_os = "android", target_os = "ios"))
-            || studbench_core::studbench_settings::mobile_ui()
-            || studbench_core::studbench_settings::touch_device();
+            || bloxstudio_core::bloxstudio_settings::mobile_ui()
+            || bloxstudio_core::bloxstudio_settings::touch_device();
         let size = gizmo_size();
         let thickness = gizmo_thickness();
         let hit_px = if touch {
@@ -1305,8 +1305,8 @@ impl Editor {
             })
             .filter_map(|r| {
                 let doc = &self.game.doc;
-                let world = studbench_core::attachment::world(doc, r, true)?;
-                let parent = studbench_core::attachment::parent(doc, r, true)
+                let world = bloxstudio_core::attachment::world(doc, r, true)?;
+                let parent = bloxstudio_core::attachment::parent(doc, r, true)
                     .unwrap_or(Xform { pos: Vec3::ZERO, rot: Mat3::IDENTITY });
                 Some((r, world, parent))
             })
@@ -1324,7 +1324,7 @@ impl Editor {
         let prepared_joints = self.prepare_drag_joints(&part_refs_vec, !use_ik);
         let ik = if use_ik {
             Some(crate::part_drag::IkSession::new(
-                studbench_physics::ik::IkDragger::new(&self.game.doc, &part_refs_vec, origin),
+                bloxstudio_physics::ik::IkDragger::new(&self.game.doc, &part_refs_vec, origin),
             ))
         } else {
             None
@@ -1398,15 +1398,15 @@ impl Editor {
                     *xf = Xform::from_cframe(cf);
                 }
                 if let Some(Variant::Vector3(v)) = inst.properties.get(&ustr("Size")) {
-                    *size = studbench_core::math::v3(*v);
+                    *size = bloxstudio_core::math::v3(*v);
                 }
             }
         }
         for (r, world, parent) in &mut drag.attachments {
-            if let Some(w) = studbench_core::attachment::world(&self.game.doc, *r, true) {
+            if let Some(w) = bloxstudio_core::attachment::world(&self.game.doc, *r, true) {
                 *world = w;
             }
-            if let Some(p) = studbench_core::attachment::parent(&self.game.doc, *r, true) {
+            if let Some(p) = bloxstudio_core::attachment::parent(&self.game.doc, *r, true) {
                 *parent = p;
             }
         }
@@ -1658,7 +1658,7 @@ impl Editor {
         for (r, xf, size) in updates {
             self.game.doc.set_prop_live(r, ustr("CFrame"), Variant::CFrame(xf.to_cframe()));
             if any_scale {
-                self.game.doc.set_prop_live(r, ustr("Size"), Variant::Vector3(studbench_core::math::rv3(size)));
+                self.game.doc.set_prop_live(r, ustr("Size"), Variant::Vector3(bloxstudio_core::math::rv3(size)));
             }
         }
         for (r, world) in gizmo_attachment_updates_pair(&drag_snap, h2, amount1, amount2) {
@@ -1685,7 +1685,7 @@ impl Editor {
         }
         let start_dist = (t2.1 - t1.1).length().max(24.0);
         let start_center = Pos2::new((t1.1.x + t2.1.x) * 0.5, (t1.1.y + t2.1.y) * 0.5);
-        let base_extent = (half * 2.0).max_element().max(studbench_core::mech::MIN_PART_SIZE);
+        let base_extent = (half * 2.0).max_element().max(bloxstudio_core::mech::MIN_PART_SIZE);
         self.pinch_scale = Some(PinchScaleDrag {
             touches: (t1.0, t2.0),
             pos: (t1.1, t2.1),
@@ -1777,7 +1777,7 @@ impl Editor {
         }
         for (r, xf, size) in make(factor) {
             self.game.doc.set_prop_live(r, ustr("CFrame"), Variant::CFrame(xf.to_cframe()));
-            self.game.doc.set_prop_live(r, ustr("Size"), Variant::Vector3(studbench_core::math::rv3(size)));
+            self.game.doc.set_prop_live(r, ustr("Size"), Variant::Vector3(bloxstudio_core::math::rv3(size)));
         }
     }
 
@@ -1809,7 +1809,7 @@ impl Editor {
                 changes.push((
                     *r,
                     ustr("Size"),
-                    Some(Variant::Vector3(studbench_core::math::rv3(*size))),
+                    Some(Variant::Vector3(bloxstudio_core::math::rv3(*size))),
                     new_size,
                 ));
             }
@@ -1838,7 +1838,7 @@ impl Editor {
                     *xf = Xform::from_cframe(cf);
                 }
                 if let Some(Variant::Vector3(v)) = inst.properties.get(&ustr("Size")) {
-                    *size = studbench_core::math::v3(*v);
+                    *size = bloxstudio_core::math::v3(*v);
                 }
             }
         }
@@ -2182,7 +2182,7 @@ impl Editor {
                 .set_prop_live(r, ustr("CFrame"), Variant::CFrame(xf.to_cframe()));
             if h.tool == Tool::Scale {
                 self.game.doc
-                    .set_prop_live(r, ustr("Size"), Variant::Vector3(studbench_core::math::rv3(size)));
+                    .set_prop_live(r, ustr("Size"), Variant::Vector3(bloxstudio_core::math::rv3(size)));
             }
         }
         // Attachments use the same amount; their world frame turns back into
@@ -2232,7 +2232,7 @@ impl Editor {
             let props = &self.game.doc.dom.get_by_ref(*r)?.properties;
             let Variant::CFrame(cf) = props.get(&ustr("CFrame"))? else { return None };
             let Variant::Vector3(size) = props.get(&ustr("Size"))? else { return None };
-            Some((*r, Xform::from_cframe(cf), studbench_core::math::v3(*size)))
+            Some((*r, Xform::from_cframe(cf), bloxstudio_core::math::v3(*size)))
         }).collect());
         d.prepared_joints = crate::part_drag::PreparedDragJoints::default();
         d.joint_highlights.clear();
@@ -2259,7 +2259,7 @@ impl Editor {
         });
         if let Some((part_refs, origin)) = rebuild_ik {
             let new_ik = crate::part_drag::IkSession::new(
-                studbench_physics::ik::IkDragger::new(&self.game.doc, &part_refs, origin),
+                bloxstudio_physics::ik::IkDragger::new(&self.game.doc, &part_refs, origin),
             );
             if let Some(d) = self.drag.as_mut() {
                 d.ik = Some(new_ik);
@@ -2296,7 +2296,7 @@ impl Editor {
                     changes.push((
                         *r,
                         ustr("Size"),
-                        Some(Variant::Vector3(studbench_core::math::rv3(*size))),
+                        Some(Variant::Vector3(bloxstudio_core::math::rv3(*size))),
                         new_size,
                     ));
                 }
@@ -2361,15 +2361,15 @@ impl Editor {
 struct DeviceSimFrame {
     panel: Rect,
     rect: Rect,
-    device: Option<studbench_player::device_view::DeviceView>,
-    frame_art: Option<studbench_core::devices::FrameArt>,
+    device: Option<bloxstudio_player::device_view::DeviceView>,
+    frame_art: Option<bloxstudio_core::devices::FrameArt>,
     sim_actions: Vec<String>,
     mobile: bool,
 }
 
 impl Editor {
     fn begin_device_sim_frame(&mut self, ui: &mut egui::Ui, full: Rect, enabled: bool) -> DeviceSimFrame {
-        let mobile = studbench_core::studbench_settings::mobile_ui();
+        let mobile = bloxstudio_core::bloxstudio_settings::mobile_ui();
         let mut sim_actions = Vec::new();
         let panel = if enabled && self.device_sim.shown {
             if mobile {
@@ -2395,7 +2395,7 @@ impl Editor {
         };
         let frame_art = device
             .as_ref()
-            .and_then(|v| studbench_core::devices::frame_art(&v.device.id));
+            .and_then(|v| bloxstudio_core::devices::frame_art(&v.device.id));
         let rect = match &device {
             Some(v) => {
                 // (a device bigger than the panel: its scroll bar and the
@@ -2538,7 +2538,7 @@ impl Editor {
         let full = ui.available_rect_before_wrap();
         if self.game.renderer.as_ref().is_some_and(|r| r.texture_id.is_none())
             && (self.harness.plain()
-                || (self.harness.run.screenshot.is_some() && std::env::var_os("STUDBENCH_PREVIEW_WARMUP").is_some()))
+                || (self.harness.run.screenshot.is_some() && std::env::var_os("BLOXSTUDIO_PREVIEW_WARMUP").is_some()))
             && self.game.preparing_editor_viewport()
         {
             let painter = ui.painter_at(full);
@@ -2579,13 +2579,13 @@ impl Editor {
             }
             self.prune_play_selection();
         }
-        studbench_render::grass_temporal::tick(&mut self.game.cam, ui.ctx());
+        bloxstudio_render::grass_temporal::tick(&mut self.game.cam, ui.ctx());
         let selector = self.view_selector_rect(ui.ctx(), rect);
         let native_view_selector = !immersive
             && !self.mobile_chrome_hidden()
             && self.native_tool_loaded(crate::plugin_host::builtin_suite::VIEW_SELECTOR_ID)
             && self.ui.show_view_selector;
-        let inspecting_pixel = studbench_core::profiler::pixel_inspect::armed();
+        let inspecting_pixel = bloxstudio_core::profiler::pixel_inspect::armed();
         let driving_play = self.game.play_game_input() && !inspecting_pixel;
         let ctx = ui.ctx().clone();
         let vp_layer = ui.layer_id();
@@ -2602,7 +2602,7 @@ impl Editor {
             || self.ui.insert_popup.is_some()
             || self.ui.studio_settings.open
             || self.ui.beta_features.is_some()
-            || (studbench_core::studbench_settings::mobile_ui()
+            || (bloxstudio_core::bloxstudio_settings::mobile_ui()
                 && (self.props.number_seq_editor.is_some() || self.props.color_seq_editor.is_some()))
             || game_settings_open
             || self.game.account.open
@@ -2617,7 +2617,7 @@ impl Editor {
                 && self.mobile_ui.wide_drawer_fullscreen));
         let joy_layer = egui::LayerId::new(egui::Order::Middle, egui::Id::new("edit_fly_joystick_area"));
         let alt_layer = egui::LayerId::new(egui::Order::Middle, egui::Id::new("edit_fly_altitude_area"));
-        let mobile_ui_on = studbench_core::studbench_settings::mobile_ui();
+        let mobile_ui_on = bloxstudio_core::bloxstudio_settings::mobile_ui();
         let dock_sep_dragging = egui_dock::is_dragging_separator(&ctx);
         let is_viewport_layer = |ed: &Editor, p: Pos2| -> bool {
             if modal_open && !immersive {
@@ -2750,7 +2750,7 @@ impl Editor {
                 let ray = self.game.cam.ray(rect, p);
                 let hit = self.ray_distance(&ray);
                 let prefs = crate::studio_settings::camera_prefs();
-                if self.game.cam.mode == studbench_render::camera::CameraMode::Orbit {
+                if self.game.cam.mode == bloxstudio_render::camera::CameraMode::Orbit {
                     self.game.cam.orbit_wheel(notches, shift, &prefs);
                 } else {
                     self.game.cam.zoom_toward(ray.dir, notches, shift, &prefs);
@@ -2768,7 +2768,7 @@ impl Editor {
             }
             if resp.dragged_by(PointerButton::Middle) {
                 if delta != egui::Vec2::ZERO {
-                    self.game.cam.mode = studbench_render::camera::CameraMode::Fly;
+                    self.game.cam.mode = bloxstudio_render::camera::CameraMode::Fly;
                 }
                 self.game.cam.pan(delta.x, delta.y, &prefs);
             }
@@ -2807,7 +2807,7 @@ impl Editor {
         // while a text field or the script editor has the keyboard, a game
         // TextBox is focused, the game has the input (Play), an in-app Client
         // window is focused, or Ctrl is held. Optional arrow-key camera
-        // rotation (disabled by default in Studio Settings -> studbench ->
+        // rotation (disabled by default in Studio Settings -> bloxstudio ->
         // Camera) also yields to Explorer tree navigation, GUI gizmo
         // pixel-nudging, popups, and Alt shortcuts.
         let client_window_focused = self.game.is_multi_window() && self.game.focused_play_client().is_some();
@@ -2823,9 +2823,9 @@ impl Editor {
             && !ctrl;
         let playing = self.game.is_playing();
         let arrow_setting_on = if playing {
-            studbench_core::studbench_settings::arrow_key_camera_rotate_playtest()
+            bloxstudio_core::bloxstudio_settings::arrow_key_camera_rotate_playtest()
         } else {
-            studbench_core::studbench_settings::arrow_key_camera_rotate()
+            bloxstudio_core::bloxstudio_settings::arrow_key_camera_rotate()
         };
         let arrow_rotate_ok = keyboard_ok
             && arrow_setting_on
@@ -2840,7 +2840,7 @@ impl Editor {
                 - self.game.phys.down(Key::ArrowLeft) as i8;
             let pitch_dir = self.game.phys.down(Key::ArrowDown) as i8
                 - self.game.phys.down(Key::ArrowUp) as i8;
-            if studbench_core::studbench_settings::arrow_key_camera_snap() {
+            if bloxstudio_core::bloxstudio_settings::arrow_key_camera_snap() {
                 let (tap_yaw, tap_pitch) = ctx.input(|i| {
                     let mut right = false;
                     let mut left = false;
@@ -2865,13 +2865,13 @@ impl Editor {
                     }
                     (right as i8 - left as i8, down as i8 - up as i8)
                 });
-                let hold_repeat = studbench_core::studbench_settings::arrow_key_camera_snap_hold();
+                let hold_repeat = bloxstudio_core::bloxstudio_settings::arrow_key_camera_snap_hold();
                 let (step_yaw, step_pitch, wait_secs) =
                     self.arrow_cam_snap
                         .step(yaw_dir, pitch_dir, tap_yaw, tap_pitch, dt, hold_repeat);
                 if step_yaw != 0 || step_pitch != 0 {
                     let step_deg =
-                        studbench_core::studbench_settings::arrow_key_camera_snap_degrees();
+                        bloxstudio_core::bloxstudio_settings::arrow_key_camera_snap_degrees();
                     let prefs = crate::studio_settings::camera_prefs();
                     self.game.cam.snap_rotate(step_yaw, step_pitch, step_deg, &prefs);
                     cam_rotating = true;
@@ -2884,7 +2884,7 @@ impl Editor {
                 if yaw_dir != 0 || pitch_dir != 0 {
                     // 90 deg/s at default sensitivity (0.3x when Shift is held).
                     let deg_per_sec = if shift { 27.0 } else { 90.0 };
-                    let px = (deg_per_sec / studbench_core::mech::LOOK_DEG_PER_PX) * dt;
+                    let px = (deg_per_sec / bloxstudio_core::mech::LOOK_DEG_PER_PX) * dt;
                     let prefs = crate::studio_settings::camera_prefs();
                     self.game.cam.rotate(yaw_dir as f32 * px, pitch_dir as f32 * px, &prefs);
                     cam_rotating = true;
@@ -2924,7 +2924,7 @@ impl Editor {
             if mag > 1e-4 {
                 moving = true;
                 ramp_mag = mag;
-                self.game.cam.mode = studbench_render::camera::CameraMode::Fly;
+                self.game.cam.mode = bloxstudio_render::camera::CameraMode::Fly;
                 self.game.cam.fly(
                     move_vec,
                     dt,
@@ -2951,9 +2951,9 @@ impl Editor {
         }
 
         // ---------------------------------------------------------- render
-        let vf_snaps = studbench_engine::gui::vf_snap_pending();
+        let vf_snaps = bloxstudio_engine::gui::vf_snap_pending();
         {
-            let _s = studbench_core::bench::scope("vp_scene_sync");
+            let _s = bloxstudio_core::bench::scope("vp_scene_sync");
             self.game.scene.sync(&mut self.game.doc);
             // The parts of the ViewportFrames the GUI drew last frame
             // (plus Toolbox detail previews, plugin widgets, and pending
@@ -3061,8 +3061,8 @@ impl Editor {
         // highlights over every part under the thumb.)
         let in_play = driving && !tool_in_play;
         let touch_ui = cfg!(any(target_os = "android", target_os = "ios"))
-            || studbench_core::studbench_settings::mobile_ui()
-            || studbench_core::studbench_settings::touch_device();
+            || bloxstudio_core::bloxstudio_settings::mobile_ui()
+            || bloxstudio_core::bloxstudio_settings::touch_device();
         let roblox_dragger_idle = !self.native_tool_loaded(crate::plugin_host::builtin_suite::DRAGGERS_ID)
             && self.tool == Tool::None
             && self.weld_place.is_none();
@@ -3088,7 +3088,7 @@ impl Editor {
                                 .doc
                                 .class_of(r)
                                 .as_deref()
-                                .is_some_and(|c| studbench_core::doc::is_a(c, "BasePart"))
+                                .is_some_and(|c| bloxstudio_core::doc::is_a(c, "BasePart"))
                         })
                     } else {
                         self.hover_pick(&ctx, rect, p, alt)
@@ -3100,15 +3100,15 @@ impl Editor {
 
         self.game.sync_view_draws(&ctx);
         let anim_showcase =
-            studbench_core::studbench_settings::mobile_ui() && self.mobile_anim_showcase_active();
+            bloxstudio_core::bloxstudio_settings::mobile_ui() && self.mobile_anim_showcase_active();
         self.sync_bee_preview(immersive || anim_showcase);
         let mut lines: Vec<LineVertex> = Vec::new();
-        // (STUDBENCH_NO_GRID hides it for lighting comparisons with Studio;
+        // (BLOXSTUDIO_NO_GRID hides it for lighting comparisons with Studio;
         // Studio's Play view has none, tools/fidelity demo shots.)
         if self.show_grid
             && !driving
-            && self.game.doc.kind == studbench_core::doc::DocKind::Place
-            && std::env::var_os("STUDBENCH_NO_GRID").is_none()
+            && self.game.doc.kind == bloxstudio_core::doc::DocKind::Place
+            && std::env::var_os("BLOXSTUDIO_NO_GRID").is_none()
             && !self.clean_view
             && !immersive
         {
@@ -3168,8 +3168,8 @@ impl Editor {
             self.plugin_ui.collect_vf_requests(&self.game.doc, &mut extra);
             for &(_, vf) in &vf_snaps {
                 let laid = self.game.gui.vf_size_of(vf).or_else(|| self.plugin_ui.vf_size_of(vf));
-                let size = studbench_engine::gui::vf_snapshot_size(&self.game.doc, vf, laid);
-                if let Some(req) = studbench_engine::gui::vf_request_for(&self.game.doc, vf, size) {
+                let size = bloxstudio_engine::gui::vf_snapshot_size(&self.game.doc, vf, laid);
+                if let Some(req) = bloxstudio_engine::gui::vf_request_for(&self.game.doc, vf, size) {
                     extra.insert(vf, req);
                 }
             }
@@ -3186,17 +3186,17 @@ impl Editor {
                             s.client_windows.iter().any(|w| w.doc.dom.get_by_ref(vf).is_some())
                         });
                         if !in_client_win {
-                            studbench_engine::gui::vf_snap_complete(snap_id, String::new());
+                            bloxstudio_engine::gui::vf_snap_complete(snap_id, String::new());
                         }
                     } else if let Some(png) = r.readback_vf_png(rs, vf) {
-                        let uri = format!("rbxtemp://studbench/vf_snap_{snap_id}.png");
-                        studbench_core::assets::register_generated(&uri, png);
-                        studbench_engine::gui::vf_snap_complete(snap_id, uri);
+                        let uri = format!("rbxtemp://bloxstudio/vf_snap_{snap_id}.png");
+                        bloxstudio_core::assets::register_generated(&uri, png);
+                        bloxstudio_engine::gui::vf_snap_complete(snap_id, uri);
                     }
                 }
             } else {
                 for &(snap_id, _) in &vf_snaps {
-                    studbench_engine::gui::vf_snap_complete(snap_id, String::new());
+                    bloxstudio_engine::gui::vf_snap_complete(snap_id, String::new());
                 }
             }
         }
@@ -3264,7 +3264,7 @@ impl Editor {
                     .doc
                     .class_of(p0)
                     .as_deref()
-                    .is_some_and(|c| studbench_core::doc::is_a(c, "BasePart"));
+                    .is_some_and(|c| bloxstudio_core::doc::is_a(c, "BasePart"));
             if !valid {
                 self.weld_place = Some(None);
             }
@@ -3274,7 +3274,7 @@ impl Editor {
             self.props.ref_pick = None;
         }
         if inspecting_pixel && ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
-            studbench_core::profiler::pixel_inspect::set_armed(false);
+            bloxstudio_core::profiler::pixel_inspect::set_armed(false);
             ctx.request_repaint();
         }
         if self.part_comments.cursor_mode
@@ -3293,7 +3293,7 @@ impl Editor {
             self.weld_place = None;
             ctx.request_repaint();
         }
-        let inspecting_pixel = studbench_core::profiler::pixel_inspect::armed();
+        let inspecting_pixel = bloxstudio_core::profiler::pixel_inspect::armed();
         let picking_ref = self.props.ref_pick.is_some();
         let comment_pick = self.part_comments.cursor_mode;
         let weld_pick = self.weld_place.is_some();
@@ -3313,11 +3313,11 @@ impl Editor {
 
         #[cfg(test)]
         let mobile_on = gizmo_tests::test_mobile_ui_override()
-            .unwrap_or_else(studbench_core::studbench_settings::mobile_ui);
+            .unwrap_or_else(bloxstudio_core::bloxstudio_settings::mobile_ui);
         #[cfg(not(test))]
-        let mobile_on = studbench_core::studbench_settings::mobile_ui();
-        let touch_dev = studbench_core::studbench_settings::touch_device();
-        let desktop_fly_pad = !mobile_on && studbench_core::studbench_settings::desktop_fly_pad();
+        let mobile_on = bloxstudio_core::bloxstudio_settings::mobile_ui();
+        let touch_dev = bloxstudio_core::bloxstudio_settings::touch_device();
+        let desktop_fly_pad = !mobile_on && bloxstudio_core::bloxstudio_settings::desktop_fly_pad();
         let has_raw_touch = ctx.input(|i| {
             i.any_touches() || i.events.iter().any(|ev| matches!(ev, egui::Event::Touch { .. }))
         });
@@ -3785,7 +3785,7 @@ impl Editor {
             let allow_long_press = if mobile_on {
                 self.mobile_ui.layout.long_press_menu && !self.mobile_ui.hud_hidden
             } else {
-                studbench_core::studbench_settings::touch_device() || !raw_touch_events.is_empty()
+                bloxstudio_core::bloxstudio_settings::touch_device() || !raw_touch_events.is_empty()
             };
             if allow_long_press && !box_select_active && !plugin_owns_viewport && !exclusive_user_plugin {
                 let (primary_down, primary_pressed, cur_pos, multi_touch) = ctx.input(|i| (
@@ -3872,7 +3872,7 @@ impl Editor {
                                 && self.handle_at(rect, &handles, pos).is_none()
                             {
                                 self.mobile_ui.long_press = Some((
-                                    studbench_core::time::Instant::now(),
+                                    bloxstudio_core::time::Instant::now(),
                                     pos,
                                     LongPressPhase::Pending,
                                 ));
@@ -4073,7 +4073,7 @@ impl Editor {
                     && (self.mobile_ui.look_touch.is_some()
                         || !self.mobile_ui.viewport_touches.is_empty())
                 {
-                    studbench_core::android_telemetry::push(
+                    bloxstudio_core::android_telemetry::push(
                         "input",
                         &format!(
                             "touch_reset kind=viewport focus_lost=true look={} vp_touches={}",
@@ -4141,7 +4141,7 @@ impl Editor {
                         self.game.cam.pan(mt.translation_delta.x, mt.translation_delta.y, &prefs);
                     }
                     if (mt.zoom_delta - 1.0).abs() > 1e-3 {
-                        if self.game.cam.mode == studbench_render::camera::CameraMode::Orbit {
+                        if self.game.cam.mode == bloxstudio_render::camera::CameraMode::Orbit {
                             self.game.cam.orbit_zoom(mt.zoom_delta);
                         } else {
                             let notches = (mt.zoom_delta - 1.0) * 14.0;
@@ -4166,7 +4166,7 @@ impl Editor {
                         }
                         if (mt.zoom_delta - 1.0).abs() > 1e-3 {
                             if split_cam
-                                || self.game.cam.mode == studbench_render::camera::CameraMode::Orbit
+                                || self.game.cam.mode == bloxstudio_render::camera::CameraMode::Orbit
                             {
                                 self.game.cam.orbit_zoom(mt.zoom_delta);
                             } else {
@@ -4268,10 +4268,10 @@ impl Editor {
                 if rect.width() > 0.0 && rect.height() > 0.0 {
                     let u = ((p.x - rect.min.x) / rect.width()).clamp(0.0, 1.0);
                     let v = ((p.y - rect.min.y) / rect.height()).clamp(0.0, 1.0);
-                    studbench_core::profiler::pixel_inspect::request_pick(
-                        studbench_core::profiler::pixel_inspect::PixelPickRequest {
+                    bloxstudio_core::profiler::pixel_inspect::request_pick(
+                        bloxstudio_core::profiler::pixel_inspect::PixelPickRequest {
                             uv: [u, v],
-                            include_shader_probe: studbench_core::profiler::pixel_inspect::include_shader_probe(),
+                            include_shader_probe: bloxstudio_core::profiler::pixel_inspect::include_shader_probe(),
                         },
                     );
                     ctx.request_repaint();
@@ -4327,7 +4327,7 @@ impl Editor {
                         .doc
                         .class_of(r)
                         .as_deref()
-                        .is_some_and(|c| studbench_core::doc::is_a(c, "BasePart"))
+                        .is_some_and(|c| bloxstudio_core::doc::is_a(c, "BasePart"))
                 });
                 if let Some(target) = hit {
                     match self.weld_place {
@@ -4337,7 +4337,7 @@ impl Editor {
                             ctx.request_repaint();
                         }
                         Some(Some(p0)) if target != p0 => {
-                            if let Some(w) = studbench_core::constraint::insert_between(
+                            if let Some(w) = bloxstudio_core::constraint::insert_between(
                                 &mut self.game.doc,
                                 "WeldConstraint",
                                 p0,
@@ -4409,7 +4409,7 @@ impl Editor {
                             && prev_hit == hit
                     });
                 if touch_look_mode {
-                    self.mobile_ui.last_tap = Some((studbench_core::time::Instant::now(), p, hit));
+                    self.mobile_ui.last_tap = Some((bloxstudio_core::time::Instant::now(), p, hit));
                 }
                 self.select_clicked(hit, add_mode);
                 if is_double_tap && !add_mode && !tool_in_play {
@@ -4460,7 +4460,7 @@ impl Editor {
 
         // ------------------------------------------------------- overlays
         self.game.scene.sync(&mut self.game.doc);
-        let _overlays = studbench_core::bench::scope("viewport_overlays");
+        let _overlays = bloxstudio_core::bench::scope("viewport_overlays");
         let gpu_px_per_pt = self.gpu_px_per_pt(rect, None);
         let mut gpu_sel: Option<(std::rc::Rc<Vec<Ref>>, [f32; 4], f32)> = None;
         let mut gpu_hover: Option<([f32; 4], f32)> = None;
@@ -4472,7 +4472,7 @@ impl Editor {
             gpu_sel = self.draw_selection_outline(&painter, rect, gpu_px_per_pt);
         }
         if let Some(pick) = self.props.ref_pick.as_ref() {
-            let msg = if cfg!(any(target_os = "android", target_os = "ios")) || studbench_core::studbench_settings::mobile_ui() {
+            let msg = if cfg!(any(target_os = "android", target_os = "ios")) || bloxstudio_core::bloxstudio_settings::mobile_ui() {
                 format!("Pick {} for {} — tap in Explorer or Viewport", pick.expected_class, pick.prop)
             } else {
                 format!(
@@ -4493,7 +4493,7 @@ impl Editor {
         let mut gpu_weld_p0: Option<([Ref; 1], [f32; 4], f32)> = None;
         if let Some(weld_state) = self.weld_place {
             let mobile_hint = cfg!(any(target_os = "android", target_os = "ios"))
-                || studbench_core::studbench_settings::mobile_ui();
+                || bloxstudio_core::bloxstudio_settings::mobile_ui();
             let msg = match weld_state {
                 None => {
                     if mobile_hint {
@@ -4537,11 +4537,11 @@ impl Editor {
                 } else {
                     self.draw_outline_union(&painter, rect, &[p0], Stroke::new(p0_px, p0_col), false);
                 }
-                if let Some(xf0) = studbench_core::doc::xform_of(&self.game.doc, p0) {
+                if let Some(xf0) = bloxstudio_core::doc::xform_of(&self.game.doc, p0) {
                     if let Some(a) = self.game.cam.project(rect, xf0.pos) {
                         let hovered_p1 = self.hover.filter(|&h| h != p0);
                         let b = hovered_p1
-                            .and_then(|h| studbench_core::doc::xform_of(&self.game.doc, h))
+                            .and_then(|h| bloxstudio_core::doc::xform_of(&self.game.doc, h))
                             .and_then(|xf1| self.game.cam.project(rect, xf1.pos))
                             .or(pointer);
                         if let Some(b) = b {
@@ -4674,7 +4674,7 @@ impl Editor {
         // Studio's Client Play view shows the game alone: no tool readout, axis
         // compass or border; Server view and Run mode keep editing overlays.
         if !driving && !self.clean_view {
-            let _s = studbench_core::bench::scope("vp_view_selector");
+            let _s = bloxstudio_core::bench::scope("vp_view_selector");
             self.draw_viewport_hud(ui, rect);
             let author_name = self
                 .game
@@ -4859,7 +4859,7 @@ impl Editor {
         rect: Rect,
         px_per_pt: Option<f32>,
     ) -> Option<(std::rc::Rc<Vec<Ref>>, [f32; 4], f32)> {
-        let _s = studbench_core::bench::scope("vp_selection_outline");
+        let _s = bloxstudio_core::bench::scope("vp_selection_outline");
         let Some(px_per_pt) = px_per_pt else {
             self.draw_selection(painter, rect);
             return None;
@@ -4881,10 +4881,10 @@ impl Editor {
         client: Option<u64>,
         outlines: [Option<(&[Ref], [f32; 4], f32)>; 3],
     ) {
-        let list: Vec<studbench_render::highlight::HighlightDrawRef<'_>> = outlines
+        let list: Vec<bloxstudio_render::highlight::HighlightDrawRef<'_>> = outlines
             .into_iter()
             .flatten()
-            .map(|(items, outline, outline_px)| studbench_render::highlight::HighlightDrawRef {
+            .map(|(items, outline, outline_px)| bloxstudio_render::highlight::HighlightDrawRef {
                 items,
                 fill: [0.0; 4],
                 outline,
@@ -4918,7 +4918,7 @@ impl Editor {
         px_per_pt: Option<f32>,
     ) -> Option<([f32; 4], f32)> {
         let mut gpu_hover = None;
-        let _s = studbench_core::bench::scope("vp_hover_outline");
+        let _s = bloxstudio_core::bench::scope("vp_hover_outline");
         self.sync_hover_refs(h);
         let stroke_color = if self.tool == Tool::Lock {
             if self.is_lock_target_locked(h) {
@@ -5041,7 +5041,7 @@ impl Editor {
             let fwd = self.game.cam.forward();
             let d0 = p0.dot(fwd);
             let d1 = p1.dot(fwd);
-            let near = studbench_core::mech::NEAR + 0.05;
+            let near = bloxstudio_core::mech::NEAR + 0.05;
             if d0 > near || d1 > near {
                 if d0 < near {
                     let t = (near - d0) / (d1 - d0);
@@ -5250,7 +5250,7 @@ impl Editor {
         let badge = Rect::from_center_size(center, Vec2::splat(22.0));
         painter.rect_filled(badge, 5.0, Color32::from_rgba_unmultiplied(22, 25, 32, 225));
         painter.rect_stroke(badge, 5.0, Stroke::new(1.25, border), egui::StrokeKind::Inside);
-        studbench_engine::ti::paint(&painter, Rect::from_center_size(center, Vec2::splat(15.0)), icon_name, accent);
+        bloxstudio_engine::ti::paint(&painter, Rect::from_center_size(center, Vec2::splat(15.0)), icon_name, accent);
     }
 
     pub(crate) fn draw_box(
@@ -5414,7 +5414,7 @@ impl Editor {
             let quick = self.outline_quick_key(rect, vp);
             let mut cache = self.outline_cache.borrow_mut();
             if let Some(i) = cache.entries.iter().position(|e| e.2 == Some(quick) && e.0.refs == refs) {
-                let _s = studbench_core::bench::scope("ol_quick_replay");
+                let _s = bloxstudio_core::bench::scope("ol_quick_replay");
                 let e = cache.entries.remove(i);
                 painter.extend(e.1.iter().map(|edge| egui::Shape::line_segment(*edge, stroke)));
                 cache.entries.push(e);
@@ -5444,7 +5444,7 @@ impl Editor {
                 }
             }
         }
-        let _key_scope = studbench_core::bench::scope("ol_key");
+        let _key_scope = bloxstudio_core::bench::scope("ol_key");
         // What the outline is made from (OutlineKey): the view, the parts and
         // their drawn transforms, sizes, shapes and loaded meshes, and the
         // document's change journal (Bone, Motor6D and property edits). A
@@ -5456,7 +5456,7 @@ impl Editor {
         // parts share a mesh, and one not parsed yet is read from disk again
         // on every lookup; equal ids at two addresses are just looked up twice)
         #[allow(clippy::type_complexity)]
-        let mut meshes: rustc_hash::FxHashMap<(usize, usize), (Option<std::sync::Arc<Vec<[Vec3; 3]>>>, Option<std::sync::Arc<studbench_render::skin::Base>>)> =
+        let mut meshes: rustc_hash::FxHashMap<(usize, usize), (Option<std::sync::Arc<Vec<[Vec3; 3]>>>, Option<std::sync::Arc<bloxstudio_render::skin::Base>>)> =
             rustc_hash::FxHashMap::default();
         for r in refs {
             let Some(sp) = self.game.scene.get(*r) else {
@@ -5468,7 +5468,7 @@ impl Editor {
             let (asset, skin) = match &sp.mesh_asset {
                 Some(a) => meshes
                     .entry((a.id.as_ptr() as usize, a.id.len()))
-                    .or_insert_with(|| (studbench_core::assets::mesh_triangles(&a.id), studbench_render::skin::cached_base(&a.id)))
+                    .or_insert_with(|| (bloxstudio_core::assets::mesh_triangles(&a.id), bloxstudio_render::skin::cached_base(&a.id)))
                     .clone(),
                 None => (None, None),
             };
@@ -5497,10 +5497,10 @@ impl Editor {
         let mut cache = self.outline_cache.borrow_mut();
         let cache = &mut *cache;
         if reuse {
-            let _hit_scope = studbench_core::bench::scope("ol_hit_lookup");
+            let _hit_scope = bloxstudio_core::bench::scope("ol_hit_lookup");
             if let Some(i) = cache.entries.iter().position(|e| e.0 == key) {
                 drop(_hit_scope);
-                let _s = studbench_core::bench::scope("ol_hit_replay");
+                let _s = bloxstudio_core::bench::scope("ol_hit_replay");
                 let mut e = cache.entries.remove(i);
                 painter.extend(e.1.iter().map(|edge| egui::Shape::line_segment(*edge, stroke)));
                 e.2 = quick;
@@ -5508,7 +5508,7 @@ impl Editor {
                 return;
             }
         }
-        let _mask_scope = studbench_core::bench::scope("ol_mask");
+        let _mask_scope = bloxstudio_core::bench::scope("ol_mask");
         // What gets rasterized: each part's triangles, skipping parts wholly
         // outside the view (every triangle would be rejected on its own).
         let mut jobs: Vec<OutlineJob> = Vec::with_capacity(sources.len());
@@ -5516,11 +5516,11 @@ impl Editor {
             // A skinned mesh: its deformed triangles (Studio's selection
             // box and Highlight trace the drawn shape). Only a mesh with a
             // parsed skinning base can have them (posed_triangles).
-            let posed = sp.mesh_asset.as_ref().filter(|_| *skinned).and_then(|a| studbench_render::skin::posed_triangles(&self.game.doc, *r, &a.id));
+            let posed = sp.mesh_asset.as_ref().filter(|_| *skinned).and_then(|a| bloxstudio_render::skin::posed_triangles(&self.game.doc, *r, &a.id));
             let (bounds, tris) = match posed {
                 Some(v) => (triangle_bounds(&v), std::sync::Arc::new(IndexedTris::unshared(&v))),
                 None => {
-                    let t = asset.as_deref().map(Vec::as_slice).unwrap_or_else(|| studbench_render::render::outline_triangles(d.mesh));
+                    let t = asset.as_deref().map(Vec::as_slice).unwrap_or_else(|| bloxstudio_render::render::outline_triangles(d.mesh));
                     let e = cache.bounds
                         .entry((t.as_ptr() as usize, t.len()))
                         .or_insert_with(|| (triangle_bounds(t), std::sync::Arc::new(IndexedTris::new(t)), asset.clone()));
@@ -5603,7 +5603,7 @@ impl Editor {
     /// `SurfaceLight`) for selected lights when `Studio["Show Light Guides"]` is
     /// enabled and Roblox's `LightGuides.rbxm` built-in plugin is not running.
     pub(crate) fn append_light_guide_lines(&self, lines: &mut Vec<LineVertex>) {
-        use studbench_core::doc::{self, enum_u32, f32_of, vec3_of, xform_of};
+        use bloxstudio_core::doc::{self, enum_u32, f32_of, vec3_of, xform_of};
 
         if !crate::studio_settings::flag("Studio", "Show Light Guides", true)
             || self.roblox_builtin_running("LightGuides")
@@ -5660,7 +5660,7 @@ impl Editor {
                     .unwrap_or(Vec3::ONE);
                 (xf.pos, xf.rot, sz)
             } else if doc::is_a(hcls.as_str(), "Attachment") {
-                let Some(xf) = studbench_core::attachment::world(doc, host, true) else { continue };
+                let Some(xf) = bloxstudio_core::attachment::world(doc, host, true) else { continue };
                 (xf.pos, xf.rot, Vec3::ZERO)
             } else {
                 continue;
@@ -5798,7 +5798,7 @@ impl Editor {
     /// Appends wireframe BlastRadius spheres for selected `Explosion` instances
     /// in Studio.
     pub(crate) fn append_explosion_guide_lines(&self, lines: &mut Vec<LineVertex>) {
-        use studbench_core::doc::{f32_of, vec3_of};
+        use bloxstudio_core::doc::{f32_of, vec3_of};
         let doc = &self.game.doc;
         let push_circle = |lines: &mut Vec<LineVertex>, center: Vec3, u: Vec3, v: Vec3, r: f32, segs: usize, color: [f32; 4]| {
             if r <= 1e-4 {
@@ -5896,7 +5896,7 @@ impl Editor {
     /// Keeps `self.visible_attachments` up to date with `self.game.doc`,
     /// preserving the cache across camera-only journal marks.
     fn sync_visible_attachments(&mut self) {
-        use studbench_core::doc;
+        use bloxstudio_core::doc;
         let doc = &self.game.doc;
         let tree_key = (doc.id, doc.place_tree_revision);
         let prop_key = (doc.id, doc.journal_end());
@@ -5966,10 +5966,10 @@ impl Editor {
     /// `self.game.extra_adorn`, and updates `self.adorn_picks` for single-click
     /// 3D viewport picking and `RefPick`.
     pub(crate) fn collect_attachment_gizmos(&mut self) {
-        use studbench_core::doc::{self, enum_u32, f32_of, vec3_of, xform_of};
-        use studbench_render::adorn::{self, ConstraintVizParams};
+        use bloxstudio_core::doc::{self, enum_u32, f32_of, vec3_of, xform_of};
+        use bloxstudio_render::adorn::{self, ConstraintVizParams};
 
-        let _p = studbench_core::bench::scope("vp_attachment_gizmos");
+        let _p = bloxstudio_core::bench::scope("vp_attachment_gizmos");
         self.adorn_picks.clear();
         let on_top = self.draw_constraints_on_top;
         let show_details = self.show_constraint_details;
@@ -5992,7 +5992,7 @@ impl Editor {
                 if doc.class_of(r).as_deref() != Some("Attachment") || !drawn_atts.insert(r) {
                     continue;
                 }
-                if let Some(xf) = studbench_core::attachment::world(doc, r, true) {
+                if let Some(xf) = bloxstudio_core::attachment::world(doc, r, true) {
                     for mut d in adorn::attachment_gizmo_draws(xf) {
                         d.always_on_top = on_top;
                         draws.push(d);
@@ -6014,7 +6014,7 @@ impl Editor {
                 if !drawn_atts.insert(r) {
                     continue;
                 }
-                if let Some(xf) = studbench_core::attachment::world(doc, r, true) {
+                if let Some(xf) = bloxstudio_core::attachment::world(doc, r, true) {
                     if show_details {
                         for mut d in adorn::attachment_gizmo_draws(xf) {
                             d.always_on_top = on_top;
@@ -6061,7 +6061,7 @@ impl Editor {
                 if !visible {
                     continue;
                 }
-                let Some(xf) = studbench_core::attachment::world(doc, r, true) else {
+                let Some(xf) = bloxstudio_core::attachment::world(doc, r, true) else {
                     continue;
                 };
                 let child_positions: Vec<Vec3> = doc
@@ -6072,7 +6072,7 @@ impl Editor {
                             .iter()
                             .copied()
                             .filter(|&c| doc.class_of(c).as_deref() == Some("Bone"))
-                            .filter_map(|c| studbench_core::attachment::world(doc, c, true).map(|cx| cx.pos))
+                            .filter_map(|c| bloxstudio_core::attachment::world(doc, c, true).map(|cx| cx.pos))
                             .collect()
                     })
                     .unwrap_or_default();
@@ -6099,7 +6099,7 @@ impl Editor {
                 if !show_welds && !selected_set.contains(&r) {
                     continue;
                 }
-                let Some((p0, p1)) = studbench_core::body::joint_parts(doc, r) else {
+                let Some((p0, p1)) = bloxstudio_core::body::joint_parts(doc, r) else {
                     continue;
                 };
                 let (pos0, pos1) = if doc.class_of(r).as_deref() == Some("RigidConstraint") {
@@ -6107,8 +6107,8 @@ impl Editor {
                         Some(Variant::Ref(x)) if x.is_some() => Some(x),
                         _ => None,
                     };
-                    let a0 = refp("Attachment0").and_then(|a| studbench_core::attachment::world(doc, a, true));
-                    let a1 = refp("Attachment1").and_then(|a| studbench_core::attachment::world(doc, a, true));
+                    let a0 = refp("Attachment0").and_then(|a| bloxstudio_core::attachment::world(doc, a, true));
+                    let a1 = refp("Attachment1").and_then(|a| bloxstudio_core::attachment::world(doc, a, true));
                     match (a0, a1) {
                         (Some(x0), Some(x1)) => (x0.pos, x1.pos),
                         _ => match (xform_of(doc, p0), xform_of(doc, p1)) {
@@ -6122,7 +6122,7 @@ impl Editor {
                         _ => continue,
                     }
                 };
-                let enabled = studbench_core::body::joint_enabled(doc, r);
+                let enabled = bloxstudio_core::body::joint_enabled(doc, r);
                 let is_rigid = doc.class_of(r).as_deref() == Some("RigidConstraint");
                 draws.extend(adorn::weld_gizmo_draws(pos0, pos1, enabled, is_rigid, on_top));
                 picks.push(AdornPick::Segment {
@@ -6148,7 +6148,7 @@ impl Editor {
                 };
                 let class = class_u.as_str();
                 let (a0, a1) = if class == "NoCollisionConstraint" {
-                    let Some((p0, p1)) = studbench_core::body::joint_parts(doc, r) else {
+                    let Some((p0, p1)) = bloxstudio_core::body::joint_parts(doc, r) else {
                         continue;
                     };
                     let (Some(x0), Some(x1)) = (xform_of(doc, p0), xform_of(doc, p1)) else {
@@ -6163,11 +6163,11 @@ impl Editor {
                     let Some(att0) = refp("Attachment0") else {
                         continue;
                     };
-                    let Some(x0) = studbench_core::attachment::world(doc, att0, true) else {
+                    let Some(x0) = bloxstudio_core::attachment::world(doc, att0, true) else {
                         continue;
                     };
                     let x1 = refp("Attachment1")
-                        .and_then(|att1| studbench_core::attachment::world(doc, att1, true));
+                        .and_then(|att1| bloxstudio_core::attachment::world(doc, att1, true));
                     (x0, x1)
                 };
 
@@ -6188,7 +6188,7 @@ impl Editor {
                     _ => d,
                 };
                 let enu = |k: &str, d: u32| enum_u32(doc.prop(r, k)).unwrap_or(d);
-                let enabled = studbench_core::body::joint_enabled(doc, r);
+                let enabled = bloxstudio_core::body::joint_enabled(doc, r);
 
                 let length = if class == "RopeConstraint" && flag("WinchEnabled", false) {
                     num("WinchTarget", num("Length", 5.0))
@@ -6313,7 +6313,7 @@ impl Editor {
     /// reuses the scratch buffer so dragging 1 px without crossing a target
     /// never reallocates or invalidates downstream selection caches.
     fn marquee_pick_live(&mut self, rect: Rect, area: Rect) {
-        let _p = studbench_core::bench::scope("marquee_pick");
+        let _p = bloxstudio_core::bench::scope("marquee_pick");
         let vp_rel = self.game.cam.view_proj_rel(rect);
         let cam_pos_d = self.game.cam.pos_d();
         let view_proj_key = self.game.cam.view_proj(rect);
@@ -6352,7 +6352,7 @@ impl Editor {
     /// camera and the box's corners (the same as projecting inside the box,
     /// in front of the camera). Added to the base selection (Shift / Ctrl).
     fn marquee_pick(&mut self, rect: Rect, area: Rect) -> Vec<Ref> {
-        let _p = studbench_core::bench::scope("marquee_pick");
+        let _p = bloxstudio_core::bench::scope("marquee_pick");
         let vp_rel = self.game.cam.view_proj_rel(rect);
         let cam_pos_d = self.game.cam.pos_d();
         let view_proj_key = self.game.cam.view_proj(rect);
@@ -6460,14 +6460,14 @@ impl Editor {
     }
 
     fn collect_marquee_centres(&mut self) -> Vec<(Ref, Vec3)> {
-        let _p = studbench_core::bench::scope("marquee_centres");
+        let _p = bloxstudio_core::bench::scope("marquee_centres");
         self.sync_visible_attachments();
         let doc = &self.game.doc;
         let dom = &doc.dom;
         let stop = doc.default_parent();
         let root = dom.root_ref();
-        let k_locked = studbench_core::doc::key("Locked");
-        let k_visible = studbench_core::doc::key("Visible");
+        let k_locked = bloxstudio_core::doc::key("Locked");
+        let k_visible = bloxstudio_core::doc::key("Visible");
 
         // Memoize parent -> outermost Model below Workspace so parts sharing a
         // Model or Folder never re-walk their ancestor chain.
@@ -6534,7 +6534,7 @@ impl Editor {
             &self.visible_attachments.visible_attachments
         };
         for &r in att_list {
-            if let Some(xf) = studbench_core::attachment::world(doc, r, true) {
+            if let Some(xf) = bloxstudio_core::attachment::world(doc, r, true) {
                 targets.push((r, xf.pos));
             }
         }
@@ -6547,7 +6547,7 @@ impl Editor {
                     continue;
                 }
             }
-            if let Some(xf) = studbench_core::attachment::world(doc, r, true) {
+            if let Some(xf) = bloxstudio_core::attachment::world(doc, r, true) {
                 targets.push((r, xf.pos));
             }
         }
@@ -6555,7 +6555,7 @@ impl Editor {
     }
 
     pub(crate) fn view_selector_rect(&self, ctx: &egui::Context, rect: Rect) -> Rect {
-        if studbench_core::studbench_settings::mobile_ui() {
+        if bloxstudio_core::bloxstudio_settings::mobile_ui() {
             if self.device_sim.shown && self.game.device.is_some() {
                 let sz = (rect.width().min(rect.height()) * 0.22).clamp(44.0, 68.0);
                 return Rect::from_min_size(egui::pos2(rect.right() - sz - 8.0, rect.top() + 8.0), Vec2::splat(sz));
@@ -6583,7 +6583,7 @@ impl Editor {
             if let Some(w) = self.mobile_ui.layout.widget("view_cube") {
                 let pl = w.placement(portrait);
                 let base_sz = match w.kind {
-                    studbench_core::mobile_layout::WidgetKind::ViewCube { size } => size,
+                    bloxstudio_core::mobile_layout::WidgetKind::ViewCube { size } => size,
                     _ => 84.0,
                 };
                 let sz = (base_sz * pl.scale * if portrait { 0.90 } else { 1.0 }).clamp(52.0, 128.0);
@@ -6614,7 +6614,7 @@ impl Editor {
         {
             return;
         }
-        if studbench_core::studbench_settings::mobile_ui() {
+        if bloxstudio_core::bloxstudio_settings::mobile_ui() {
             if self.mobile_chrome_hidden()
                 || (!self.mobile_ui.customize_mode && self.mobile_ui.hud_hide_eased() >= 0.995)
             {
@@ -6635,15 +6635,15 @@ impl Editor {
         // it sits: kept until either changes (SelectorCache).
         let rot = glam::Mat3::from_mat4(view);
         let view_key = selector_key(rot, center, cube_scale);
-        let now = studbench_core::time::Instant::now();
+        let now = bloxstudio_core::time::Instant::now();
         let pointer = ui
             .input(|i| i.pointer.hover_pos().or_else(|| i.pointer.interact_pos()))
             .filter(|p| !self.plugin_ui.core_gui_at(*p));
         let selector_bytes = |id: &str| -> Option<Vec<u8>> {
-            if let Some(b) = studbench_core::assets::read_local_bytes(id, None) {
+            if let Some(b) = bloxstudio_core::assets::read_local_bytes(id, None) {
                 return Some(b.as_ref().clone());
             }
-            let root = studbench_core::assets::content_dir().canonicalize().ok()?;
+            let root = bloxstudio_core::assets::content_dir().canonicalize().ok()?;
             let p = root.parent()?.join("StudioContent").join(id.strip_prefix("rbxasset://")?);
             std::fs::read(p).ok()
         };
@@ -6659,13 +6659,13 @@ impl Editor {
         }
         // Render the shipped rounded mesh once. Backface culling prevents
         // translucent rear surfaces and overlapping guessed face fills.
-        static SELECTOR: std::sync::OnceLock<studbench_core::mesh::MeshData> = std::sync::OnceLock::new();
+        static SELECTOR: std::sync::OnceLock<bloxstudio_core::mesh::MeshData> = std::sync::OnceLock::new();
         // An existing content download can gain the selector while this
         // editor is running. Only cache a mesh after a successful read.
         if SELECTOR.get().is_none() {
             if let Some(geometry) = self.selector_cache.try_load(0, now, || {
                 let bytes = selector_bytes("rbxasset://models/ViewSelector/Basic.mesh")?;
-                studbench_core::mesh::parse(&bytes).ok()
+                bloxstudio_core::mesh::parse(&bytes).ok()
             })
             {
                 let _ = SELECTOR.set(geometry);
@@ -6777,8 +6777,8 @@ impl Editor {
                 (Vec2::new(0.0,40.0), -self.game.cam.up())] {
                 let c=center+offset;
                 let d=offset.normalized(); let t=Vec2::new(-d.y,d.x);
-                let hit_sz = if studbench_core::studbench_settings::mobile_ui()
-                    || studbench_core::studbench_settings::touch_device()
+                let hit_sz = if bloxstudio_core::bloxstudio_settings::mobile_ui()
+                    || bloxstudio_core::bloxstudio_settings::touch_device()
                 {
                     24.0
                 } else {
@@ -7174,7 +7174,7 @@ struct SelectorPrep {
     faces: [Vec<SelectorFaceTri>; 6],
 }
 
-fn selector_prep(geometry: &'static studbench_core::mesh::MeshData) -> &'static SelectorPrep {
+fn selector_prep(geometry: &'static bloxstudio_core::mesh::MeshData) -> &'static SelectorPrep {
     static PREP: std::sync::OnceLock<SelectorPrep> = std::sync::OnceLock::new();
     PREP.get_or_init(|| {
         let mut body = Vec::new();
@@ -7204,7 +7204,7 @@ fn selector_prep(geometry: &'static studbench_core::mesh::MeshData) -> &'static 
 /// texture).
 #[derive(Default)]
 pub struct SelectorCache {
-    retry_at: [Option<studbench_core::time::Instant>; 1 + SELECTOR_FACES.len() * 2],
+    retry_at: [Option<bloxstudio_core::time::Instant>; 1 + SELECTOR_FACES.len() * 2],
     body: Option<([u32; 12], std::sync::Arc<egui::Mesh>)>,
     #[allow(clippy::type_complexity)]
     faces: Vec<(((&'static str, egui::TextureId), [u32; 12]), std::sync::Arc<egui::Mesh>)>,
@@ -7218,7 +7218,7 @@ fn selector_key(rotation: glam::Mat3, center: egui::Pos2, scale: f32) -> [u32; 1
 }
 
 impl SelectorCache {
-    fn try_load<T>(&mut self, slot: usize, now: studbench_core::time::Instant, load: impl FnOnce() -> Option<T>) -> Option<T> {
+    fn try_load<T>(&mut self, slot: usize, now: bloxstudio_core::time::Instant, load: impl FnOnce() -> Option<T>) -> Option<T> {
         let retry = &mut self.retry_at[slot];
         if retry.is_some_and(|deadline| now < deadline) {
             return None;
@@ -7242,7 +7242,7 @@ mod selector_tests {
     #[test]
     fn missing_files_retry_independently_and_recover() {
         let mut cache = SelectorCache::default();
-        let now = studbench_core::time::Instant::now();
+        let now = bloxstudio_core::time::Instant::now();
         for slot in [0, SELECTOR_FACES.len() * 2] {
             assert_eq!(cache.try_load(slot, now, || None::<u8>), None);
             for ms in 1..1000 {
@@ -7266,7 +7266,7 @@ struct PartSig {
     pos: [u32; 3],
     rot: [[u32; 3]; 3],
     size: [u32; 3],
-    mesh: studbench_render::render::MeshKind,
+    mesh: bloxstudio_render::render::MeshKind,
     /// The loaded mesh / skinning base (their allocation: a new download is a new one).
     asset: usize,
     skin: usize,
@@ -7304,7 +7304,7 @@ impl Editor {
             scene: (self.game.scene.doc_id, self.game.scene.parts.len()),
             // (no renderer: no draws to differ)
             items: self.game.renderer.as_ref().map_or(u64::MAX, |r| r.items_generation()),
-            meshes: studbench_core::assets::mesh_generation(),
+            meshes: bloxstudio_core::assets::mesh_generation(),
         }
     }
 }
@@ -7366,7 +7366,7 @@ fn outline_thread_count(triangles: usize) -> usize {
 fn visible_outline_edges(
     rect: Rect, vp_rel: Mat4, eye_d: glam::DVec3, prepared: &mut PreparedOutline, main: &mut MaskScratch, extra: &mut Vec<MaskScratch>,
 ) -> Vec<[Pos2; 2]> {
-    let scope = studbench_core::bench::scope("ol_prepared_cull");
+    let scope = bloxstudio_core::bench::scope("ol_prepared_cull");
     let eye = eye_d.as_vec3();
     let eye_key = eye.to_array().map(f32::to_bits);
     if prepared.sorted_from != Some(eye_key) {
@@ -7425,7 +7425,7 @@ impl IndexedTris {
 /// deltas, summed after: the union (coverage > 0), and so the edges and
 /// their order, are the same as on one thread.
 fn union_edges(rect: Rect, vp_rel: Mat4, eye_d: glam::DVec3, jobs: &[impl std::borrow::Borrow<OutlineJob> + Sync], main: &mut MaskScratch, extra: &mut Vec<MaskScratch>, threads: usize) -> Vec<[Pos2; 2]> {
-    let _mask_scope = studbench_core::bench::scope("ol_raster");
+    let _mask_scope = bloxstudio_core::bench::scope("ol_raster");
     // One job: its triangles, unless every row it could touch is covered
     // already (its triangles would each skip those rows: SilhouetteMask::triangle).
     let draw = |mask: &mut SilhouetteMask<'_>, clip: &mut Vec<glam::Vec4>, (tris, xf, size): &OutlineJob| {
@@ -7486,7 +7486,7 @@ fn union_edges(rect: Rect, vp_rel: Mat4, eye_d: glam::DVec3, jobs: &[impl std::b
             let boxes: Vec<_> = handles.into_iter().map(|h| h.join().unwrap_or((usize::MAX, 0, usize::MAX, 0))).collect();
             (m, boxes)
         });
-        let _merge = studbench_core::bench::scope("ol_merge");
+        let _merge = bloxstudio_core::bench::scope("ol_merge");
         let stride = mask.width + 1;
         for (scratch, &(x0, x1, y0, y1)) in extra.iter_mut().zip(&boxes) {
             if x0 > x1 || y0 >= y1 {
@@ -7508,7 +7508,7 @@ fn union_edges(rect: Rect, vp_rel: Mat4, eye_d: glam::DVec3, jobs: &[impl std::b
         mask
     };
     drop(_mask_scope);
-    let _edges_scope = studbench_core::bench::scope("ol_edges");
+    let _edges_scope = bloxstudio_core::bench::scope("ol_edges");
     mask.edges()
 }
 
@@ -7551,11 +7551,11 @@ const OUTLINE_PARALLEL_TRIANGLES: usize = 20_000;
 /// At most this many (a low-end laptop has four cores; the main thread is one).
 const OUTLINE_THREADS: usize = 4;
 
-/// OUTLINE_THREADS, or STUDBENCH_OUTLINE_THREADS (1..=16, for measuring).
+/// OUTLINE_THREADS, or BLOXSTUDIO_OUTLINE_THREADS (1..=16, for measuring).
 fn outline_threads() -> usize {
     static N: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
     *N.get_or_init(|| {
-        std::env::var("STUDBENCH_OUTLINE_THREADS").ok().and_then(|v| v.parse().ok()).map_or(OUTLINE_THREADS, |n: usize| n.clamp(1, 16))
+        std::env::var("BLOXSTUDIO_OUTLINE_THREADS").ok().and_then(|v| v.parse().ok()).map_or(OUTLINE_THREADS, |n: usize| n.clamp(1, 16))
     })
 }
 
@@ -8006,7 +8006,7 @@ mod outline_tests {
     fn skipped_parts_draw_nothing() {
         let mut seed = 5u64;
         let (mut scratch, mut extra) = (MaskScratch::default(), Vec::new());
-        let cube = studbench_render::render::outline_triangles(studbench_render::render::MeshKind::Block);
+        let cube = bloxstudio_render::render::outline_triangles(bloxstudio_render::render::MeshKind::Block);
         let rect = Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(952.0, 569.0));
         let (mut skipped, mut drawn) = (0, 0);
         for _ in 0..4000 {
@@ -8057,7 +8057,7 @@ mod outline_tests {
         let rect = Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(952.0, 569.0));
         let vp = Mat4::perspective_rh(1.2, rect.width() / rect.height(), 0.1, 1000.0)
             * Mat4::look_at_rh(Vec3::new(0.0, 5.0, 60.0), Vec3::new(0.0, -10.0, 0.0), Vec3::Y);
-        let cube = studbench_render::render::outline_triangles(studbench_render::render::MeshKind::Block);
+        let cube = bloxstudio_render::render::outline_triangles(bloxstudio_render::render::MeshKind::Block);
         let ground = IndexedTris::new(cube);
         let mut scratch = MaskScratch::default();
         let mut mask = SilhouetteMask::new(rect, &mut scratch);
@@ -8082,7 +8082,7 @@ mod outline_tests {
         let mut seed = 11u64;
         let (mut one, mut one_extra) = (MaskScratch::default(), Vec::new());
         let (mut many, mut many_extra) = (MaskScratch::default(), Vec::new());
-        let cube = studbench_render::render::outline_triangles(studbench_render::render::MeshKind::Block);
+        let cube = bloxstudio_render::render::outline_triangles(bloxstudio_render::render::MeshKind::Block);
         let mut with_edges = 0;
         for case in 0..40 {
             let rect = match case % 3 {
@@ -8290,16 +8290,16 @@ pub(crate) mod gizmo_tests {
         assert!((u_multi[0].2.y - 2.70).abs() < 1e-4, "got {:?}", u_multi[0].2);
     }
 
-    fn scale_test_editor(size: Vec3, pos: Vec3) -> (crate::app::StudbenchApp, Ref, Rect) {
+    fn scale_test_editor(size: Vec3, pos: Vec3) -> (crate::app::BloxStudioApp, Ref, Rect) {
         let ctx = egui::Context::default();
         let mut harness = crate::app::Harness::test_empty();
         harness.no_plugins = true;
         harness.no_addons = true;
-        let mut app = crate::app::StudbenchApp::new_in(&ctx, None, None, None, harness, false);
+        let mut app = crate::app::BloxStudioApp::new_in(&ctx, None, None, None, harness, false);
         let ed = &mut app.ed;
-        ed.game.doc = studbench_core::doc::Document::new_place();
-        ed.game.scene = studbench_render::scene::Scene::default();
-        ed.game.cam = studbench_render::camera::Camera::default();
+        ed.game.doc = bloxstudio_core::doc::Document::new_place();
+        ed.game.scene = bloxstudio_render::scene::Scene::default();
+        ed.game.cam = bloxstudio_render::camera::Camera::default();
         ed.game.cam.pos = Vec3::new(0.0, 4.0, 20.0);
         ed.game.cam.yaw = 0.0;
         ed.game.cam.pitch = 0.0;
@@ -8310,7 +8310,7 @@ pub(crate) mod gizmo_tests {
         let ws = ed.game.doc.workspace().unwrap();
         let r = ed.game.doc.insert(
             ws,
-            studbench_core::doc::new_part("ScalePart", 1, pos, size, [160, 160, 160]),
+            bloxstudio_core::doc::new_part("ScalePart", 1, pos, size, [160, 160, 160]),
         );
         ed.select(vec![r]);
         ed.game.scene.sync(&mut ed.game.doc);
@@ -8327,7 +8327,7 @@ pub(crate) mod gizmo_tests {
         let Variant::CFrame(cf) = inst.properties.get(&ustr("CFrame")).unwrap() else {
             panic!("missing CFrame");
         };
-        (studbench_core::math::v3(*s), Xform::from_cframe(cf).pos)
+        (bloxstudio_core::math::v3(*s), Xform::from_cframe(cf).pos)
     }
 
     #[test]
@@ -8412,7 +8412,7 @@ pub(crate) mod gizmo_tests {
         let ws = ed.game.doc.workspace().unwrap();
         ed.game.doc.insert(
             ws,
-            studbench_core::doc::new_part("Wall", 1, Vec3::new(5.0, 4.0, 0.0), Vec3::new(2.0, 10.0, 10.0), [120, 120, 120]),
+            bloxstudio_core::doc::new_part("Wall", 1, Vec3::new(5.0, 4.0, 0.0), Vec3::new(2.0, 10.0, 10.0), [120, 120, 120]),
         );
         ed.game.scene.sync(&mut ed.game.doc);
         ed.collisions = true;
@@ -8435,12 +8435,12 @@ pub(crate) mod gizmo_tests {
     #[test]
     fn custom_transform_gizmos_follow_settings() {
         // Isolate global settings from other viewport tests running in parallel.
-        const CHILD: &str = "STUDBENCH_TEST_CUSTOM_GIZMOS";
+        const CHILD: &str = "BLOXSTUDIO_TEST_CUSTOM_GIZMOS";
         if std::env::var_os(CHILD).is_none() {
             let status = std::process::Command::new(std::env::current_exe().unwrap())
                 .arg("custom_transform_gizmos_follow_settings")
                 .env(CHILD, "1")
-                .env_remove("STUDBENCH_STUDIO_SETTINGS")
+                .env_remove("BLOXSTUDIO_STUDIO_SETTINGS")
                 .status().unwrap();
             assert!(status.success());
             return;
@@ -8706,7 +8706,7 @@ pub(crate) mod gizmo_tests {
 
     #[test]
     fn edit_viewport_collects_workspace_and_core_gui_adornments_once() {
-        use studbench_render::adorn::AdornShape;
+        use bloxstudio_render::adorn::AdornShape;
 
         let (mut app, part, rect) = scale_test_editor(Vec3::splat(2.0), Vec3::new(0.0, 2.0, 0.0));
         let ed = &mut app.ed;
@@ -8744,7 +8744,7 @@ pub(crate) mod gizmo_tests {
         );
 
         // Populate `plugin_ui.core` just like `plugin_ui_after_tick` does in interactive Edit mode.
-        ed.plugin_ui.core.sync_plugin(&ed.game.doc, &studbench_core::doc::Marks::All);
+        ed.plugin_ui.core.sync_plugin(&ed.game.doc, &bloxstudio_core::doc::Marks::All);
         ed.game.extra_adorn.clear();
 
         let ctx = egui::Context::default();
@@ -8792,8 +8792,8 @@ pub(crate) mod gizmo_tests {
         use rbx_dom_weak::types::{ContentId, Vector3};
         let (mut app, _, _) = scale_test_editor(Vec3::ONE, Vec3::splat(100.0));
         let game = &mut app.ed.game;
-        let id = "rbxtemp://studbench/test/mesh-pick-initial-size";
-        studbench_core::assets::register_generated(id,
+        let id = "rbxtemp://bloxstudio/test/mesh-pick-initial-size";
+        bloxstudio_core::assets::register_generated(id,
             b"version 1.01\n1\n[0,1,0][0,0,1][0,0,0][2,1,0][0,0,1][1,0,0][0,3,1][0,0,1][0,1,0]".to_vec());
         let r = game.doc.insert(
             game.doc.workspace().unwrap(),
@@ -8804,7 +8804,7 @@ pub(crate) mod gizmo_tests {
         );
         game.scene.sync(&mut game.doc);
         let sp = game.scene.get(r).unwrap();
-        let ray = |x| studbench_core::math::Ray {
+        let ray = |x| bloxstudio_core::math::Ray {
             origin: sp.xf.pos + Vec3::new(x, -0.5, 5.0), dir: -Vec3::Z,
         };
         // The mesh spans [-1,1] along X, the nominal part spans [-2,2].
@@ -8813,7 +8813,7 @@ pub(crate) mod gizmo_tests {
         assert!(ray_scene_part(&game.doc, &ray(-1.5), sp).is_none());
         assert!(ray_scene_part(&game.doc, &ray(-0.5), sp).is_some());
         assert!(ray_scene_part_for_pick(&game.doc, &ray(-1.5), sp, Some(&ctx)).is_none());
-        studbench_core::assets::unregister_generated(id);
+        bloxstudio_core::assets::unregister_generated(id);
     }
 
     #[test]
@@ -8869,11 +8869,11 @@ pub(crate) mod gizmo_tests {
         let model = ed.game.doc.insert(ws, rbx_dom_weak::InstanceBuilder::new("Model").with_name("House"));
         let p1 = ed.game.doc.insert(
             model,
-            studbench_core::doc::new_part("Wall1", 1, pos, Vec3::new(4.0, 4.0, 4.0), [180, 180, 180]),
+            bloxstudio_core::doc::new_part("Wall1", 1, pos, Vec3::new(4.0, 4.0, 4.0), [180, 180, 180]),
         );
         let p2 = ed.game.doc.insert(
             model,
-            studbench_core::doc::new_part("Wall2", 1, Vec3::new(6.0, 2.0, 0.0), Vec3::new(4.0, 4.0, 4.0), [180, 180, 180]),
+            bloxstudio_core::doc::new_part("Wall2", 1, Vec3::new(6.0, 2.0, 0.0), Vec3::new(4.0, 4.0, 4.0), [180, 180, 180]),
         );
         ed.game.scene.sync(&mut ed.game.doc);
         let pt = ed.game.cam.project(rect, pos).unwrap();
@@ -8968,7 +8968,7 @@ pub(crate) mod gizmo_tests {
 
         // 3) Clamping when pushing both blue handles inward past MIN_PART_SIZE.
         let out = gizmo_updates_pair(&d, h_neg_z, -10.0, -10.0, false, false);
-        assert!((out[0].2.z - studbench_core::mech::MIN_PART_SIZE).abs() < 1e-4);
+        assert!((out[0].2.z - bloxstudio_core::mech::MIN_PART_SIZE).abs() < 1e-4);
 
         let out = gizmo_updates_pair(&d, h_neg_z, 1500.0, 1500.0, false, false);
         assert_eq!(out[0].2.z, 2048.0);
@@ -9004,8 +9004,8 @@ pub(crate) mod gizmo_tests {
 
         // Pinching way down respects MIN_PART_SIZE without inverting.
         let tiny = pinch_scale_updates(&parts, Vec3::ZERO, 0.0001);
-        assert!(tiny[0].2.min_element() >= studbench_core::mech::MIN_PART_SIZE - 1e-5);
-        assert!(tiny[1].2.min_element() >= studbench_core::mech::MIN_PART_SIZE - 1e-5);
+        assert!(tiny[0].2.min_element() >= bloxstudio_core::mech::MIN_PART_SIZE - 1e-5);
+        assert!(tiny[1].2.min_element() >= bloxstudio_core::mech::MIN_PART_SIZE - 1e-5);
     }
 
     #[test]
@@ -9015,12 +9015,12 @@ pub(crate) mod gizmo_tests {
         let ws = ed.game.doc.workspace().unwrap();
         let inner = ed.game.doc.insert(
             ws,
-            studbench_core::doc::new_part("Inner", 1, Vec3::new(0.0, 0.0, -8.0), Vec3::splat(2.0), [200, 80, 80]),
+            bloxstudio_core::doc::new_part("Inner", 1, Vec3::new(0.0, 0.0, -8.0), Vec3::splat(2.0), [200, 80, 80]),
         );
         // A second enclosing part that the camera is also inside, to test nested shells.
         let _mid = ed.game.doc.insert(
             ws,
-            studbench_core::doc::new_part("Mid", 1, Vec3::ZERO, Vec3::splat(24.0), [80, 200, 80]),
+            bloxstudio_core::doc::new_part("Mid", 1, Vec3::ZERO, Vec3::splat(24.0), [80, 200, 80]),
         );
         ed.game.scene.sync(&mut ed.game.doc);
 
@@ -9127,13 +9127,13 @@ pub(crate) mod gizmo_tests {
         // the readout amount to -(4.0 - MIN_PART_SIZE) = -3.999.
         ed.update_drag_with_modifiers(rect, p_past_min, false, false, false);
         let clamped_amount = ed.drag.as_ref().unwrap().amount;
-        let expected_min = -(orig_size.x - studbench_core::mech::MIN_PART_SIZE);
+        let expected_min = -(orig_size.x - bloxstudio_core::mech::MIN_PART_SIZE);
         assert!(
             (clamped_amount - expected_min).abs() < 1e-4,
             "expected {expected_min}, got {clamped_amount}"
         );
         let (s, _) = part_size_pos(ed, r);
-        assert!((s.x - studbench_core::mech::MIN_PART_SIZE).abs() < 1e-4);
+        assert!((s.x - bloxstudio_core::mech::MIN_PART_SIZE).abs() < 1e-4);
     }
 
     #[test]
@@ -9143,7 +9143,7 @@ pub(crate) mod gizmo_tests {
         let ws = ed.game.doc.workspace().unwrap();
         let _neighbor = ed.game.doc.insert(
             ws,
-            studbench_core::doc::new_part("Neighbor", 1, Vec3::new(3.0, 4.0, 0.0), Vec3::new(2.0, 2.0, 2.0), [120, 120, 120]),
+            bloxstudio_core::doc::new_part("Neighbor", 1, Vec3::new(3.0, 4.0, 0.0), Vec3::new(2.0, 2.0, 2.0), [120, 120, 120]),
         );
         ed.game.scene.sync(&mut ed.game.doc);
         ed.game.snap_move = true;
@@ -9211,7 +9211,7 @@ pub(crate) mod gizmo_tests {
         let ws = ed.game.doc.workspace().unwrap();
         let _base = ed.game.doc.insert(
             ws,
-            studbench_core::doc::new_part("Baseplate", 1, Vec3::new(0.0, -8.0, 0.0), Vec3::new(512.0, 16.0, 512.0), [99, 95, 98]),
+            bloxstudio_core::doc::new_part("Baseplate", 1, Vec3::new(0.0, -8.0, 0.0), Vec3::new(512.0, 16.0, 512.0), [99, 95, 98]),
         );
         ed.game.scene.sync(&mut ed.game.doc);
         ed.game.cam.pos = Vec3::new(0.0, 4.0, 16.0);
@@ -9251,7 +9251,7 @@ pub(crate) mod gizmo_tests {
         let ws = ed.game.doc.workspace().unwrap();
         let _wall = ed.game.doc.insert(
             ws,
-            studbench_core::doc::new_part("Wall", 1, Vec3::new(10.0, 4.0, 0.0), Vec3::new(2.0, 6.0, 6.0), [140, 140, 140]),
+            bloxstudio_core::doc::new_part("Wall", 1, Vec3::new(10.0, 4.0, 0.0), Vec3::new(2.0, 6.0, 6.0), [140, 140, 140]),
         );
         ed.game.scene.sync(&mut ed.game.doc);
         ed.game.cam.pos = Vec3::new(5.0, 4.0, 24.0);
@@ -9345,11 +9345,11 @@ pub(crate) mod gizmo_tests {
         let ws = ed.game.doc.workspace().unwrap();
         let old_partner = ed.game.doc.insert(
             ws,
-            studbench_core::doc::new_part("OldPartner", 1, Vec3::new(-2.0, 4.0, 0.0), Vec3::splat(2.0), [120, 120, 120]),
+            bloxstudio_core::doc::new_part("OldPartner", 1, Vec3::new(-2.0, 4.0, 0.0), Vec3::splat(2.0), [120, 120, 120]),
         );
         let new_partner = ed.game.doc.insert(
             ws,
-            studbench_core::doc::new_part("NewPartner", 1, Vec3::new(4.0, 4.0, 0.0), Vec3::splat(2.0), [120, 120, 120]),
+            bloxstudio_core::doc::new_part("NewPartner", 1, Vec3::new(4.0, 4.0, 0.0), Vec3::splat(2.0), [120, 120, 120]),
         );
         // Existing outsider Weld between `r` and `old_partner`.
         let old_weld = ed.game.doc.dom.insert(
@@ -9409,7 +9409,7 @@ pub(crate) mod gizmo_tests {
         let ws = ed.game.doc.workspace().unwrap();
         let crate_r = ed.game.doc.insert(
             ws,
-            studbench_core::doc::new_part("Crate", 1, Vec3::new(3.0, 4.0, 0.0), Vec3::splat(2.0), [180, 140, 90]),
+            bloxstudio_core::doc::new_part("Crate", 1, Vec3::new(3.0, 4.0, 0.0), Vec3::splat(2.0), [180, 140, 90]),
         );
         ed.game.doc.set_prop_live(crate_r, ustr("Anchored"), Variant::Bool(false));
         ed.game.scene.sync(&mut ed.game.doc);
@@ -9444,13 +9444,13 @@ pub(crate) mod gizmo_tests {
         let ws = ed.game.doc.workspace().unwrap();
         let old: Vec<Ref> = ed.game.doc.dom.get_by_ref(ws).unwrap().children().to_vec();
         for c in old {
-            if ed.game.doc.class_of(c).is_some_and(|k| studbench_core::doc::is_a(k.as_str(), "BasePart") && k.as_str() != "Terrain") {
+            if ed.game.doc.class_of(c).is_some_and(|k| bloxstudio_core::doc::is_a(k.as_str(), "BasePart") && k.as_str() != "Terrain") {
                 ed.game.doc.dom.destroy(c);
             }
         }
         // Camera looking down -Z from (0, 2, 20) toward (0, 2, 0).
         let rect = Rect::from_min_size(Pos2::ZERO, Vec2::new(800.0, 600.0));
-        ed.game.cam = studbench_render::camera::Camera::default();
+        ed.game.cam = bloxstudio_render::camera::Camera::default();
         ed.game.cam.pos = Vec3::new(0.0, 2.0, 20.0);
         ed.game.cam.set_rotation(Mat3::IDENTITY);
         ed.game.cam.fov_deg = 70.0;
@@ -9458,7 +9458,7 @@ pub(crate) mod gizmo_tests {
         // Backing wall behind all shapes at z = -6 so empty-bbox clicks fall through to it.
         let back = ed.game.doc.insert(
             ws,
-            studbench_core::doc::new_part("BackWall", 1, Vec3::new(0.0, 2.0, -6.0), Vec3::new(40.0, 20.0, 1.0), [120, 120, 120]),
+            bloxstudio_core::doc::new_part("BackWall", 1, Vec3::new(0.0, 2.0, -6.0), Vec3::new(40.0, 20.0, 1.0), [120, 120, 120]),
         );
 
         // CornerWedgePart at (0, 2, 0), size (4, 4, 4): apex is at (+2, +4, -2),
@@ -9495,14 +9495,14 @@ pub(crate) mod gizmo_tests {
         // Ball at (6, 2, 0), size (4, 4, 4): corner (7.8, 3.8, 0) is outside radius 2 sphere.
         let ball = ed.game.doc.insert(
             ws,
-            studbench_core::doc::new_part("Ball", 0, Vec3::new(6.0, 2.0, 0.0), Vec3::splat(4.0), [200, 100, 100]),
+            bloxstudio_core::doc::new_part("Ball", 0, Vec3::new(6.0, 2.0, 0.0), Vec3::splat(4.0), [200, 100, 100]),
         );
 
         // Cylinder at (12, 2, 0), size (4, 4, 4) rotated 90° around Y so axis is along Z;
         // corner (13.8, 3.8, 0) is outside radius 2 cylinder.
         let cyl = ed.game.doc.insert(
             ws,
-            studbench_core::doc::new_part("Cylinder", 2, Vec3::new(12.0, 2.0, 0.0), Vec3::splat(4.0), [100, 200, 100]),
+            bloxstudio_core::doc::new_part("Cylinder", 2, Vec3::new(12.0, 2.0, 0.0), Vec3::splat(4.0), [100, 200, 100]),
         );
         ed.game.doc.set_prop_live(
             cyl,
@@ -9973,12 +9973,12 @@ pub(crate) mod gizmo_tests {
         assert!(ed.mobile_ui.layout.long_press_menu, "on by default");
         // Something behind it: a carried part rests on what the pointer is over.
         let ws = ed.game.doc.workspace().unwrap();
-        let wall = studbench_core::doc::new_part("Wall", 1, Vec3::new(0.0, 4.0, -30.0), Vec3::new(400.0, 400.0, 1.0), [99, 95, 98]);
+        let wall = bloxstudio_core::doc::new_part("Wall", 1, Vec3::new(0.0, 4.0, -30.0), Vec3::new(400.0, 400.0, 1.0), [99, 95, 98]);
         ed.game.doc.insert(ws, wall);
         ed.game.scene.sync(&mut ed.game.doc);
         let start = ed.game.cam.project(rect, part_pos).expect("part on screen");
         let ctx = egui::Context::default();
-        studbench_engine::ti::install(&ctx);
+        bloxstudio_engine::ti::install(&ctx);
         let mut run_frame = |ed: &mut Editor, time: f64, events: Vec<egui::Event>| {
             let raw = egui::RawInput {
                 screen_rect: Some(rect),
@@ -10018,7 +10018,7 @@ pub(crate) mod gizmo_tests {
         if hold > 0.0 {
             let sync_long_press_clock = |ed: &mut Editor| {
                 if let Some((started_at, _, _)) = &mut ed.mobile_ui.long_press {
-                    let now = studbench_core::time::Instant::now();
+                    let now = bloxstudio_core::time::Instant::now();
                     if hold >= 0.38 {
                         *started_at = now
                             .checked_sub(std::time::Duration::from_secs_f64(hold))
@@ -10087,7 +10087,7 @@ pub(crate) mod gizmo_tests {
     /// same id as Android gives it, swipes over the menu.
     #[test]
     fn desktop_ui_touch_menu_forgets_a_lifted_finger_and_yields_to_one_that_moves_on() {
-        let _mode = studbench_core::studbench_settings::override_ui_mode_for_thread(Some(false), Some(true));
+        let _mode = bloxstudio_core::bloxstudio_settings::override_ui_mode_for_thread(Some(false), Some(true));
         for lift in [false, true] {
             let part_pos = Vec3::new(0.0, 4.0, 0.0);
             let (mut app, r, rect) = scale_test_editor(Vec3::new(4.0, 4.0, 4.0), part_pos);
@@ -10095,12 +10095,12 @@ pub(crate) mod gizmo_tests {
             ed.tool = Tool::Select;
             // Something behind it: a carried part rests on what the pointer is over.
             let ws = ed.game.doc.workspace().unwrap();
-            let wall = studbench_core::doc::new_part("Wall", 1, Vec3::new(0.0, 4.0, -30.0), Vec3::new(400.0, 400.0, 1.0), [99, 95, 98]);
+            let wall = bloxstudio_core::doc::new_part("Wall", 1, Vec3::new(0.0, 4.0, -30.0), Vec3::new(400.0, 400.0, 1.0), [99, 95, 98]);
             ed.game.doc.insert(ws, wall);
             ed.game.scene.sync(&mut ed.game.doc);
             let start = ed.game.cam.project(rect, part_pos).expect("part on screen");
             let ctx = egui::Context::default();
-            studbench_engine::ti::install(&ctx);
+            bloxstudio_engine::ti::install(&ctx);
             let mut time = 0.0;
             let mut frame = |ed: &mut Editor, touch: Option<(egui::TouchPhase, Pos2)>| {
                 time += 0.02;
@@ -10357,7 +10357,7 @@ pub(crate) mod gizmo_tests {
         ed.start.visible = false;
         let rect = Rect::from_min_size(Pos2::ZERO, egui::vec2(746.0, 343.0));
         let ctx = egui::Context::default();
-        studbench_engine::ti::install(&ctx);
+        bloxstudio_engine::ti::install(&ctx);
         ctx.set_zoom_factor(0.76);
         let mut time = 0.0_f64;
         let mut run_frame = |ed: &mut Editor, events: Vec<egui::Event>| {
@@ -10509,7 +10509,7 @@ pub(crate) mod gizmo_tests {
 
         let rect = Rect::from_min_size(Pos2::ZERO, egui::vec2(746.0, 343.0));
         let ctx = egui::Context::default();
-        studbench_engine::ti::install(&ctx);
+        bloxstudio_engine::ti::install(&ctx);
         let mut time = 0.0_f64;
         let mut run_frame = |ed: &mut Editor, events: Vec<egui::Event>| {
             time += 0.016;
@@ -10637,7 +10637,7 @@ pub(crate) mod gizmo_tests {
 
         let rect = Rect::from_min_size(Pos2::ZERO, egui::vec2(844.0, 390.0));
         let ctx = egui::Context::default();
-        studbench_engine::ti::install(&ctx);
+        bloxstudio_engine::ti::install(&ctx);
         let mut time = 0.0_f64;
         let mut run_frame = |ed: &mut Editor| {
             time += 0.016;
@@ -10673,7 +10673,7 @@ pub(crate) mod gizmo_tests {
         );
 
         // Switch to Server view -> full mobile editor HUD + fly pad + eye toggle appear.
-        ed.show_play_side(studbench_engine::runtime::Side::Server);
+        ed.show_play_side(bloxstudio_engine::runtime::Side::Server);
         assert!(!ed.mobile_client_playing());
         assert!(ed.mobile_server_editor());
 
@@ -10700,11 +10700,11 @@ pub(crate) mod gizmo_tests {
             "Server view must render the bottom-right HUD eye toggle"
         );
         // Edit-only actions remain disabled while playing; live server tools stay enabled.
-        assert!(!ed.is_mobile_action_enabled(studbench_core::mobile_layout::MobileAction::CustomizeUi));
-        assert!(!ed.is_mobile_action_enabled(studbench_core::mobile_layout::MobileAction::DrawerAnim));
-        assert!(ed.is_mobile_action_enabled(studbench_core::mobile_layout::MobileAction::ToolMove));
-        assert!(ed.is_mobile_action_enabled(studbench_core::mobile_layout::MobileAction::DrawerExplorer));
-        assert!(ed.is_mobile_action_enabled(studbench_core::mobile_layout::MobileAction::DrawerTerrain));
+        assert!(!ed.is_mobile_action_enabled(bloxstudio_core::mobile_layout::MobileAction::CustomizeUi));
+        assert!(!ed.is_mobile_action_enabled(bloxstudio_core::mobile_layout::MobileAction::DrawerAnim));
+        assert!(ed.is_mobile_action_enabled(bloxstudio_core::mobile_layout::MobileAction::ToolMove));
+        assert!(ed.is_mobile_action_enabled(bloxstudio_core::mobile_layout::MobileAction::DrawerExplorer));
+        assert!(ed.is_mobile_action_enabled(bloxstudio_core::mobile_layout::MobileAction::DrawerTerrain));
 
         // Hiding HUD via eye button in Server view keeps the Stop/Switch pill reachable.
         ed.mobile_ui.hud_hidden = true;
@@ -10726,16 +10726,16 @@ pub(crate) mod gizmo_tests {
     #[test]
     fn marquee_screen_grid_matches_bruteforce_across_models_attachments_and_camera_moves() {
         use rbx_dom_weak::InstanceBuilder;
-        use studbench_core::math::rv3;
+        use bloxstudio_core::math::rv3;
 
         let ctx = egui::Context::default();
         let mut harness = crate::app::Harness::test_empty();
         harness.no_plugins = true;
         harness.no_addons = true;
-        let mut app = crate::app::StudbenchApp::new_in(&ctx, None, None, None, harness, false);
+        let mut app = crate::app::BloxStudioApp::new_in(&ctx, None, None, None, harness, false);
         let ed = &mut app.ed;
-        ed.game.doc = studbench_core::doc::Document::new_place();
-        ed.game.scene = studbench_render::scene::Scene::default();
+        ed.game.doc = bloxstudio_core::doc::Document::new_place();
+        ed.game.scene = bloxstudio_render::scene::Scene::default();
         let ws = ed.game.doc.workspace().unwrap();
         // Create loose parts (including locked + behind camera), a multi-part Model,
         // and visible / hidden Attachments.
@@ -10845,7 +10845,7 @@ pub(crate) mod gizmo_tests {
         if let Some(cam_ref) = ed.game.doc.dom.descendants_of(ws).find(|i| i.class == "Camera").map(|i| i.referent()) {
             ed.game.doc.set_prop_live(
                 cam_ref,
-                studbench_core::doc::key("CFrame"),
+                bloxstudio_core::doc::key("CFrame"),
                 Variant::CFrame(rbx_dom_weak::types::CFrame::new(
                     rv3(Vec3::new(2.0, 28.0, 48.0)),
                     rbx_dom_weak::types::Matrix3::identity(),
@@ -10920,7 +10920,7 @@ pub(crate) mod gizmo_tests {
 
         let rect = Rect::from_min_size(Pos2::ZERO, egui::vec2(746.0, 343.0));
         let ctx = egui::Context::default();
-        studbench_engine::ti::install(&ctx);
+        bloxstudio_engine::ti::install(&ctx);
         let mut time = 0.0_f64;
         let mut run_frame = |ed: &mut Editor, events: Vec<egui::Event>| {
             time += 0.016;
@@ -11385,8 +11385,8 @@ pub(crate) mod gizmo_tests {
     fn mobile_touch_look_works_during_exclusive_user_plugin_and_select_deactivates_it() {
         let _lock = PLUGIN_SHARE_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         {
-            let _ch = studbench_engine::gui::share_channel(1);
-            studbench_engine::gui::share().mouse_edges.clear();
+            let _ch = bloxstudio_engine::gui::share_channel(1);
+            bloxstudio_engine::gui::share().mouse_edges.clear();
         }
         struct MobileUiGuard(Option<bool>);
         impl Drop for MobileUiGuard {
@@ -11483,8 +11483,8 @@ pub(crate) mod gizmo_tests {
     fn mobile_touch_arc_handles_drag_and_stale_handle_press_recovery() {
         let _lock = PLUGIN_SHARE_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         {
-            let _ch = studbench_engine::gui::share_channel(1);
-            studbench_engine::gui::share().mouse_edges.clear();
+            let _ch = bloxstudio_engine::gui::share_channel(1);
+            bloxstudio_engine::gui::share().mouse_edges.clear();
         }
         struct MobileUiGuard(Option<bool>);
         impl Drop for MobileUiGuard {
@@ -11674,7 +11674,7 @@ pub(crate) mod gizmo_tests {
             .plugins
             .take_log()
             .into_iter()
-            .filter(|(lvl, _)| *lvl == studbench_core::log::Level::Error)
+            .filter(|(lvl, _)| *lvl == bloxstudio_core::log::Level::Error)
             .collect();
         assert!(errs.is_empty(), "unexpected plugin errors: {errs:?}");
     }
@@ -11683,7 +11683,7 @@ pub(crate) mod gizmo_tests {
     fn arrow_keys_rotate_viewport_camera_when_enabled_and_yield_to_explorer_and_gui_selection() {
         let rect = Rect::from_min_size(Pos2::ZERO, Vec2::new(800.0, 600.0));
         let ctx = egui::Context::default();
-        let mut app = crate::app::StudbenchApp::new_in(
+        let mut app = crate::app::BloxStudioApp::new_in(
             &ctx, None, None, None, crate::app::Harness::test_empty(), false,
         );
         let ed = &mut app.ed;
@@ -11693,7 +11693,7 @@ pub(crate) mod gizmo_tests {
         ed.game.cam.pos = Vec3::new(0.0, 10.0, 20.0);
         ed.game.cam.yaw = 0.0;
         ed.game.cam.pitch = 0.0;
-        ed.game.cam.mode = studbench_render::camera::CameraMode::Fly;
+        ed.game.cam.mode = bloxstudio_render::camera::CameraMode::Fly;
         ed.explorer.focused = false;
 
         let mut time = 0.0_f64;
@@ -11725,24 +11725,24 @@ pub(crate) mod gizmo_tests {
         };
 
         let _guard = ARROW_CAM_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-        let prev_setting = studbench_core::studbench_settings::arrow_key_camera_rotate();
-        let prev_snap = studbench_core::studbench_settings::arrow_key_camera_snap();
-        let prev_invert = studbench_core::studbench_settings::camera_invert_y();
-        studbench_core::studbench_settings::set(
+        let prev_setting = bloxstudio_core::bloxstudio_settings::arrow_key_camera_rotate();
+        let prev_snap = bloxstudio_core::bloxstudio_settings::arrow_key_camera_snap();
+        let prev_invert = bloxstudio_core::bloxstudio_settings::camera_invert_y();
+        bloxstudio_core::bloxstudio_settings::set(
             "camera_invert_y",
             Some(serde_json::Value::Bool(false)),
         );
-        studbench_core::studbench_settings::set_bool("arrow_key_camera_snap", false);
+        bloxstudio_core::bloxstudio_settings::set_bool("arrow_key_camera_snap", false);
 
         // Warm up frame.
         run_frame(ed, vec![]);
 
         // 0) Default off: arrow keys neither move nor rotate the camera.
         assert!(
-            !studbench_core::studbench_settings::bool_default("arrow_key_camera_rotate"),
+            !bloxstudio_core::bloxstudio_settings::bool_default("arrow_key_camera_rotate"),
             "arrow_key_camera_rotate must default off"
         );
-        studbench_core::studbench_settings::set(
+        bloxstudio_core::bloxstudio_settings::set(
             "arrow_key_camera_rotate",
             Some(serde_json::Value::Bool(false)),
         );
@@ -11756,7 +11756,7 @@ pub(crate) mod gizmo_tests {
         run_frame(ed, vec![key_ev(egui::Key::ArrowRight, false, egui::Modifiers::NONE)]);
 
         // Enable the toggle.
-        studbench_core::studbench_settings::set(
+        bloxstudio_core::bloxstudio_settings::set(
             "arrow_key_camera_rotate",
             Some(serde_json::Value::Bool(true)),
         );
@@ -11843,12 +11843,12 @@ pub(crate) mod gizmo_tests {
             ],
         );
 
-        studbench_core::studbench_settings::set(
+        bloxstudio_core::bloxstudio_settings::set(
             "arrow_key_camera_rotate",
             Some(serde_json::Value::Bool(prev_setting)),
         );
-        studbench_core::studbench_settings::set_bool("arrow_key_camera_snap", prev_snap);
-        studbench_core::studbench_settings::set(
+        bloxstudio_core::bloxstudio_settings::set_bool("arrow_key_camera_snap", prev_snap);
+        bloxstudio_core::bloxstudio_settings::set(
             "camera_invert_y",
             Some(serde_json::Value::Bool(prev_invert)),
         );
@@ -11861,7 +11861,7 @@ pub(crate) mod gizmo_tests {
         let _guard = ARROW_CAM_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let rect = Rect::from_min_size(Pos2::ZERO, Vec2::new(1280.0, 720.0));
         let ctx = egui::Context::default();
-        let mut app = crate::app::StudbenchApp::new_in(
+        let mut app = crate::app::BloxStudioApp::new_in(
             &ctx, None, None, None, crate::app::Harness::test_empty(), false,
         );
         let ed = &mut app.ed;
@@ -11871,7 +11871,7 @@ pub(crate) mod gizmo_tests {
         ed.game.cam.pos = Vec3::new(0.0, 10.0, 20.0);
         ed.game.cam.yaw = 0.0;
         ed.game.cam.pitch = 0.0;
-        ed.game.cam.mode = studbench_render::camera::CameraMode::Fly;
+        ed.game.cam.mode = bloxstudio_render::camera::CameraMode::Fly;
         ed.explorer.focused = false;
         ed.game.fixed_dt = Some(0.05);
 
@@ -11903,19 +11903,19 @@ pub(crate) mod gizmo_tests {
             modifiers: egui::Modifiers::NONE,
         };
 
-        let prev_edit = studbench_core::studbench_settings::arrow_key_camera_rotate();
-        let prev_play = studbench_core::studbench_settings::arrow_key_camera_rotate_playtest();
-        let prev_snap = studbench_core::studbench_settings::arrow_key_camera_snap();
-        let prev_deg = studbench_core::studbench_settings::arrow_key_camera_snap_degrees();
-        let prev_hold = studbench_core::studbench_settings::arrow_key_camera_snap_hold();
-        let prev_inv = studbench_core::studbench_settings::camera_invert_y();
+        let prev_edit = bloxstudio_core::bloxstudio_settings::arrow_key_camera_rotate();
+        let prev_play = bloxstudio_core::bloxstudio_settings::arrow_key_camera_rotate_playtest();
+        let prev_snap = bloxstudio_core::bloxstudio_settings::arrow_key_camera_snap();
+        let prev_deg = bloxstudio_core::bloxstudio_settings::arrow_key_camera_snap_degrees();
+        let prev_hold = bloxstudio_core::bloxstudio_settings::arrow_key_camera_snap_hold();
+        let prev_inv = bloxstudio_core::bloxstudio_settings::camera_invert_y();
 
-        studbench_core::studbench_settings::set_bool("camera_invert_y", false);
-        studbench_core::studbench_settings::set_bool("arrow_key_camera_rotate", true);
-        studbench_core::studbench_settings::set_bool("arrow_key_camera_rotate_playtest", false);
-        studbench_core::studbench_settings::set_bool("arrow_key_camera_snap", true);
-        studbench_core::studbench_settings::set_float("arrow_key_camera_snap_degrees", 45.0, 15.0, 1.0, 180.0);
-        studbench_core::studbench_settings::set_bool("arrow_key_camera_snap_hold", true);
+        bloxstudio_core::bloxstudio_settings::set_bool("camera_invert_y", false);
+        bloxstudio_core::bloxstudio_settings::set_bool("arrow_key_camera_rotate", true);
+        bloxstudio_core::bloxstudio_settings::set_bool("arrow_key_camera_rotate_playtest", false);
+        bloxstudio_core::bloxstudio_settings::set_bool("arrow_key_camera_snap", true);
+        bloxstudio_core::bloxstudio_settings::set_float("arrow_key_camera_snap_degrees", 45.0, 15.0, 1.0, 180.0);
+        bloxstudio_core::bloxstudio_settings::set_bool("arrow_key_camera_snap_hold", true);
 
         // Warm up frame with zeroed yaw/pitch.
         run_frame(ed, vec![]);
@@ -11982,7 +11982,7 @@ pub(crate) mod gizmo_tests {
         run_frame(ed, vec![key_ev(egui::Key::ArrowRight, false, false)]);
 
         // 4) Holding with hold-repeat OFF snaps once on press (+135° -> +90°) and NEVER repeats.
-        studbench_core::studbench_settings::set_bool("arrow_key_camera_snap_hold", false);
+        bloxstudio_core::bloxstudio_settings::set_bool("arrow_key_camera_snap_hold", false);
         run_frame(ed, vec![key_ev(egui::Key::ArrowRight, true, false)]);
         assert!((ed.game.cam.yaw.to_degrees() - 90.0).abs() < 1e-2);
         for _ in 0..20 {
@@ -11996,7 +11996,7 @@ pub(crate) mod gizmo_tests {
         run_frame(ed, vec![key_ev(egui::Key::ArrowRight, false, false)]);
 
         // 5) Separate Playtest toggle: Edit toggle ON + Playtest toggle OFF must NOT rotate in Run mode.
-        ed.start_play(studbench_engine::runtime::RunMode::Run);
+        ed.start_play(bloxstudio_engine::runtime::RunMode::Run);
         assert!(ed.game.is_playing(), "Run mode should be active");
         ed.game.cam.yaw = 0.0;
         run_frame(ed, vec![key_ev(egui::Key::ArrowRight, true, false)]);
@@ -12008,8 +12008,8 @@ pub(crate) mod gizmo_tests {
         run_frame(ed, vec![key_ev(egui::Key::ArrowRight, false, false)]);
 
         // Enabling Playtest toggle (even with Edit toggle OFF) rotates camera in Run mode.
-        studbench_core::studbench_settings::set_bool("arrow_key_camera_rotate", false);
-        studbench_core::studbench_settings::set_bool("arrow_key_camera_rotate_playtest", true);
+        bloxstudio_core::bloxstudio_settings::set_bool("arrow_key_camera_rotate", false);
+        bloxstudio_core::bloxstudio_settings::set_bool("arrow_key_camera_rotate_playtest", true);
         run_frame(ed, vec![key_ev(egui::Key::ArrowRight, true, false)]);
         assert!(
             (ed.game.cam.yaw.to_degrees() + 45.0).abs() < 1e-2,
@@ -12019,19 +12019,19 @@ pub(crate) mod gizmo_tests {
         run_frame(ed, vec![key_ev(egui::Key::ArrowRight, false, false)]);
         ed.stop_play();
 
-        studbench_core::studbench_settings::set_bool("arrow_key_camera_rotate", prev_edit);
-        studbench_core::studbench_settings::set_bool("arrow_key_camera_rotate_playtest", prev_play);
-        studbench_core::studbench_settings::set_bool("arrow_key_camera_snap", prev_snap);
-        studbench_core::studbench_settings::set_float("arrow_key_camera_snap_degrees", prev_deg, 15.0, 1.0, 180.0);
-        studbench_core::studbench_settings::set_bool("arrow_key_camera_snap_hold", prev_hold);
-        studbench_core::studbench_settings::set_bool("camera_invert_y", prev_inv);
+        bloxstudio_core::bloxstudio_settings::set_bool("arrow_key_camera_rotate", prev_edit);
+        bloxstudio_core::bloxstudio_settings::set_bool("arrow_key_camera_rotate_playtest", prev_play);
+        bloxstudio_core::bloxstudio_settings::set_bool("arrow_key_camera_snap", prev_snap);
+        bloxstudio_core::bloxstudio_settings::set_float("arrow_key_camera_snap_degrees", prev_deg, 15.0, 1.0, 180.0);
+        bloxstudio_core::bloxstudio_settings::set_bool("arrow_key_camera_snap_hold", prev_hold);
+        bloxstudio_core::bloxstudio_settings::set_bool("camera_invert_y", prev_inv);
     }
 
     #[test]
     fn device_simulator_applies_to_play_client_and_not_multi_window_server() {
         let rect = Rect::from_min_size(Pos2::ZERO, Vec2::new(1280.0, 720.0));
         let ctx = egui::Context::default();
-        let mut app = crate::app::StudbenchApp::new_in(
+        let mut app = crate::app::BloxStudioApp::new_in(
             &ctx, None, None, None, crate::app::Harness::test_empty(), false,
         );
         let ed = &mut app.ed;
@@ -12069,7 +12069,7 @@ pub(crate) mod gizmo_tests {
             let s = ed.game.play.as_mut().expect("play session");
             s.multi_window = true;
             s.client_count = 1;
-            s.client_windows = vec![studbench_player::play::ClientWindowState::new(1, "Client".into())];
+            s.client_windows = vec![bloxstudio_player::play::ClientWindowState::new(1, "Client".into())];
             s.focused_client = Some(0);
         }
         assert!(ed.game.is_multi_window());

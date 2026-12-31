@@ -71,9 +71,9 @@ channel to control intensity.
 Additional colors in `[chrome]` are `window_border`, `control_border`,
 `hover_border`, `open_border`, `open_fill`, `card_rim` and `card_divider`.
 The system title bar option applies on Linux and Windows. Under Hyprland,
-Studbench keeps its integrated window controls even when a theme requests
+BloxStudio keeps its integrated window controls even when a theme requests
 a native frame. This leaves the saved preference intact for KDE. The existing
-`STUDBENCH_NATIVE_TITLEBAR` environment override still forces native controls.
+`BLOXSTUDIO_NATIVE_TITLEBAR` environment override still forces native controls.
 Your desktop provides any actual translucent outer frame.
 
 ## Icon pack file
@@ -107,6 +107,6 @@ revision and cache. A Studio class atlas remains a separate runtime resource.
 
 Zip the contents with `addon.toml` at the root using stored or Deflate entries.
 Keep the same ID to upgrade a package. For an isolated preview set both
-`STUDBENCH_ADDONS_DIR` and `STUDBENCH_SETTINGS_FILE` and use `--with-addons`.
+`BLOXSTUDIO_ADDONS_DIR` and `BLOXSTUDIO_SETTINGS_FILE` and use `--with-addons`.
 Check a second theme ID, a menu, the start page, and `--no-addons`. Use a
 compositor screenshot to check native decorations.

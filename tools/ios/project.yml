@@ -1,12 +1,12 @@
-name: Studbench
+name: BloxStudio
 options:
-  bundleIdPrefix: io.github.studbench
+  bundleIdPrefix: io.github.bloxstudio
   deploymentTarget:
     iOS: "15.0"
   createIntermediateGroups: true
 
 targets:
-  Studbench:
+  BloxStudio:
     type: application
     platform: iOS
     deploymentTarget: "15.0"
@@ -24,8 +24,8 @@ targets:
       base:
         INFOPLIST_FILE: Info.plist
         GENERATE_INFOPLIST_FILE: NO
-        PRODUCT_NAME: Studbench
-        PRODUCT_BUNDLE_IDENTIFIER: io.github.studbench.app
+        PRODUCT_NAME: BloxStudio
+        PRODUCT_BUNDLE_IDENTIFIER: com.thebothyt.studbench
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1,2"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -38,7 +38,7 @@ targets:
           - "$(PROJECT_DIR)/lib"
         OTHER_LDFLAGS:
           - "$(inherited)"
-          - "-lstudbench_ios"
+          - "-lbloxstudio_ios"
           - "-lc++"
           - "-lz"
     dependencies:

@@ -1,0 +1,12 @@
+schema = 1
+id = "bloxstudio.rose-pine"
+name = "Rosé Pine"
+version = "1.0.0"
+author = "BloxStudio"
+description = "Muted dark UI and Luau syntax theme built on the Rosé Pine palette."
+min_bloxstudio = "0.8.0"
+platforms = ["desktop", "web"]
+
+[contributes]
+ui_themes = ["themes/rose-pine-ui.toml"]
+script_themes = ["themes/rose-pine-script.toml"]

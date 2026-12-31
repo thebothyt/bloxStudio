@@ -1,5 +1,5 @@
 use super::*;
-use crate::app::{Harness, StudbenchApp};
+use crate::app::{Harness, BloxStudioApp};
 use rbx_dom_weak::InstanceBuilder;
 
 /// Serializes tests that drive `DevicePlay`, which installs/clears the
@@ -8,7 +8,7 @@ static DEVICE_FETCH_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 fn until(mut f: impl FnMut() -> bool) {
     let start = Instant::now();
-    let limit = if std::env::var_os("STUDBENCH_TEST_DEVICE_PLACE").is_some() {
+    let limit = if std::env::var_os("BLOXSTUDIO_TEST_DEVICE_PLACE").is_some() {
         180
     } else {
         15
@@ -29,7 +29,7 @@ fn phone_test_is_last_in_test_menu() {
 fn approval_and_replays_use_latest_edit() {
     let _lock = DEVICE_FETCH_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let ctx = egui::Context::default();
-    let editor = || StudbenchApp::new_in(&ctx, None, None, None, Harness::test_empty(), false);
+    let editor = || BloxStudioApp::new_in(&ctx, None, None, None, Harness::test_empty(), false);
     let mut host = editor();
     let mut guest = editor();
     let h = &mut *host.ed;
@@ -214,11 +214,11 @@ fn large_assets_manifest_chunks_within_control_frame_limit() {
 #[test]
 fn verifies_media_and_reuses_only_matching_content() {
     use rbx_types::Content;
-    use studbench_core::{assets, doc::Document};
+    use bloxstudio_core::{assets, doc::Document};
     let mut doc = Document::new_place();
     let bytes = b"test device mesh".to_vec();
     let uri = format!(
-        "rbxtemp://studbench/import/{}/device.mesh",
+        "rbxtemp://bloxstudio/import/{}/device.mesh",
         blake3::hash(&bytes)
     );
     assets::register_generated(&uri, bytes.clone());
@@ -240,14 +240,14 @@ fn verifies_media_and_reuses_only_matching_content() {
     assert!(guest.next().is_empty());
     guest.begin(vec![]).unwrap();
     assert!(guest.cache.is_empty());
-    studbench_core::assets::unregister_generated(&uri);
+    bloxstudio_core::assets::unregister_generated(&uri);
 }
 
 #[test]
 fn peer_hello_sets_identity_and_place_title_syncs() {
     let _lock = DEVICE_FETCH_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let ctx = egui::Context::default();
-    let editor = || StudbenchApp::new_in(&ctx, None, None, None, Harness::test_empty(), false);
+    let editor = || BloxStudioApp::new_in(&ctx, None, None, None, Harness::test_empty(), false);
     let mut host = editor();
     let mut guest = editor();
     let h = &mut *host.ed;
@@ -256,7 +256,7 @@ fn peer_hello_sets_identity_and_place_title_syncs() {
     g.show_start_page();
     let listener = Listener::bind(([127, 0, 0, 1], 0).into()).unwrap();
     let pc = Computer {
-        name: "Studbench - TestHost (12345)".into(),
+        name: "BloxStudio - TestHost (12345)".into(),
         addr: listener.addr(),
         addrs: vec![Ipv4Addr::LOCALHOST],
         lobby: listener.invite(),
@@ -307,7 +307,7 @@ fn peer_hello_sets_identity_and_place_title_syncs() {
 fn cancel_during_sync_preserves_pairing() {
     let _lock = DEVICE_FETCH_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let ctx = egui::Context::default();
-    let editor = || StudbenchApp::new_in(&ctx, None, None, None, Harness::test_empty(), false);
+    let editor = || BloxStudioApp::new_in(&ctx, None, None, None, Harness::test_empty(), false);
     let mut host = editor();
     let mut guest = editor();
     let h = &mut *host.ed;
@@ -466,7 +466,7 @@ fn paired_tolerates_late_sync_messages_and_strips_bidi() {
 #[test]
 fn local_content_streams_on_demand_and_enforces_confinement() {
     let _lock = DEVICE_FETCH_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    use studbench_core::assets::{self, Fetch};
+    use bloxstudio_core::assets::{self, Fetch};
 
     let root = tempfile::tempdir().unwrap();
     let place_dir = root.path().join("place");
@@ -486,7 +486,7 @@ fn local_content_streams_on_demand_and_enforces_confinement() {
     std::fs::write(&place_path, b"").unwrap();
 
     let ctx = egui::Context::default();
-    let editor = || StudbenchApp::new_in(&ctx, None, None, None, Harness::test_empty(), false);
+    let editor = || BloxStudioApp::new_in(&ctx, None, None, None, Harness::test_empty(), false);
     let mut host = editor();
     let mut guest = editor();
     let h = &mut *host.ed;
@@ -593,7 +593,7 @@ fn local_content_streams_on_demand_and_enforces_confinement() {
 
 #[test]
 fn local_stream_priority_orders_audio_and_textures_ahead_of_meshes() {
-    use studbench_core::assets::{self, Fetch};
+    use bloxstudio_core::assets::{self, Fetch};
 
     let tmp = tempfile::tempdir().unwrap();
     let cache = media::LocalStreamCache::new_in(tmp.path().to_path_buf(), 16 * 1024 * 1024, None)
@@ -663,7 +663,7 @@ fn local_stream_priority_orders_audio_and_textures_ahead_of_meshes() {
 
 #[test]
 fn persistent_cache_reuses_unchanged_and_retransfers_edited_files() {
-    use studbench_core::assets::{self, Fetch};
+    use bloxstudio_core::assets::{self, Fetch};
 
     let host_root = tempfile::tempdir().unwrap();
     let place_dir = host_root.path().canonicalize().unwrap();
@@ -791,7 +791,7 @@ fn persistent_cache_lru_evicts_oldest_blobs() {
 #[test]
 #[ignore = "requires Linux user/network namespaces, iproute2 and nft"]
 fn editor_dials_device_behind_firewall() {
-    let Ok(role) = std::env::var("STUDBENCH_TEST_LAN_ROLE") else {
+    let Ok(role) = std::env::var("BLOXSTUDIO_TEST_LAN_ROLE") else {
         let status = std::process::Command::new("unshare")
             .args([
                 "-Urn",
@@ -801,7 +801,7 @@ fn editor_dials_device_behind_firewall() {
                 "test",
             ])
             .arg(std::env::current_exe().unwrap())
-            .env("STUDBENCH_NO_AUDIO", "1")
+            .env("BLOXSTUDIO_NO_AUDIO", "1")
             .env("PULSE_SERVER", "unix:/dev/null")
             .status()
             .unwrap();
@@ -809,7 +809,7 @@ fn editor_dials_device_behind_firewall() {
         return;
     };
     let ctx = egui::Context::default();
-    let mut app = StudbenchApp::new_in(&ctx, None, None, None, Harness::test_empty(), false);
+    let mut app = BloxStudioApp::new_in(&ctx, None, None, None, Harness::test_empty(), false);
     let ed = &mut *app.ed;
     let wait = |ed: &mut Editor, check: fn(&Editor) -> bool| {
         until(|| {
@@ -825,8 +825,8 @@ fn editor_dials_device_behind_firewall() {
     };
     if role == "host" {
         ed.start.visible = false;
-        if let Some(place) = std::env::var_os("STUDBENCH_TEST_DEVICE_PLACE") {
-            ed.game.doc = studbench_core::doc::Document::open(std::path::Path::new(&place)).unwrap();
+        if let Some(place) = std::env::var_os("BLOXSTUDIO_TEST_DEVICE_PLACE") {
+            ed.game.doc = bloxstudio_core::doc::Document::open(std::path::Path::new(&place)).unwrap();
         }
         assert!(ed.action_state("test_phone").0);
         ed.ui_action(&ctx, "test_phone");

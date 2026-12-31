@@ -8,7 +8,7 @@ pub(crate) use ui::DeviceCard;
 
 use crate::app::Editor;
 use discovery::{Computer, DeviceKind, Discovery};
-use studbench_player::{
+use bloxstudio_player::{
     device_play::{is_clean_peer_close, Link, Listener, Session},
     game::{Game, GameHost},
 };
@@ -182,8 +182,8 @@ impl Drop for DevicePlay {
         }
         if self.guest_content_active {
             self.guest_content_active = false;
-            studbench_core::assets::set_device_content(None);
-            studbench_core::assets::set_device_local_fetch(None);
+            bloxstudio_core::assets::set_device_content(None);
+            bloxstudio_core::assets::set_device_local_fetch(None);
         }
     }
 }
@@ -786,16 +786,16 @@ impl DevicePlay {
     fn begin_guest(&mut self, game: &mut Game, session: Session) -> Result<(), String> {
         let content = self.downloads.content()?;
         game.reset_place_caches();
-        studbench_core::assets::set_device_content(Some(content));
+        bloxstudio_core::assets::set_device_content(Some(content));
         if self.host_local_content {
             if self.local_stream.is_none() {
                 self.local_stream = Some(media::LocalStreamCache::new()?);
             }
             if let Some(stream) = &self.local_stream {
-                studbench_core::assets::set_device_local_fetch(Some(stream.activate()));
+                bloxstudio_core::assets::set_device_local_fetch(Some(stream.activate()));
             }
         } else {
-            studbench_core::assets::set_device_local_fetch(None);
+            bloxstudio_core::assets::set_device_local_fetch(None);
         }
         self.guest_content_active = true;
         self.join_started_at = Some(Instant::now());
@@ -833,8 +833,8 @@ impl DevicePlay {
         }
         if self.guest_content_active {
             self.guest_content_active = false;
-            studbench_core::assets::set_device_content(None);
-            studbench_core::assets::set_device_local_fetch(None);
+            bloxstudio_core::assets::set_device_content(None);
+            bloxstudio_core::assets::set_device_local_fetch(None);
         }
         self.started = false;
         self.open = false;
@@ -899,7 +899,7 @@ impl DevicePlay {
                         Some(Ok(None)) => {}
                         Some(Err(_)) => {
                             // Keep listening if an outbound join dial fails (e.g. spoofed
-                            // or stale `_studbench-join._udp` announcement).
+                            // or stale `_bloxstudio-join._udp` announcement).
                             if let Phase::Advertising(_, ref mut slot) = self.phase {
                                 *slot = None;
                             }

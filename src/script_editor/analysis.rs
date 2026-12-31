@@ -12,8 +12,8 @@ use std::ops::Range;
 
 use rbx_dom_weak::types::Ref;
 use rbx_dom_weak::WeakDom;
-use studbench_core::api::{self, Api};
-use studbench_engine::runtime::{self, DiagSeverity, ScriptDiag};
+use bloxstudio_core::api::{self, Api};
+use bloxstudio_engine::runtime::{self, DiagSeverity, ScriptDiag};
 
 use super::{tokenize, Tok};
 
@@ -733,8 +733,8 @@ pub fn analyze_script(
 
 #[cfg(not(target_arch = "wasm32"))]
 impl AnalysisResult {
-    pub(super) fn merge_luau(&mut self, src: &str, items: Vec<studbench_luau_analysis::Item>) {
-        use studbench_luau_analysis::Kind;
+    pub(super) fn merge_luau(&mut self, src: &str, items: Vec<bloxstudio_luau_analysis::Item>) {
+        use bloxstudio_luau_analysis::Kind;
         let lines: Vec<_> = std::iter::once(0).chain(src.match_indices('\n').map(|(i, _)| i + 1)).collect();
         let offset = |(line, col): (usize, usize)| lines.get(line)?.checked_add(col);
         let mut hovers: HashMap<_, _> = self.hovers.iter().enumerate().map(|(i, (r, _))| (r.clone(), i)).collect();
@@ -2919,8 +2919,8 @@ end
                 let _ = mlua::Lua::set_fflag("LuauExportValueSyntax", self.0);
             }
         }
-        studbench_engine::runtime::luau_flags();
-        let prev = studbench_core::beta::enabled(&studbench_core::beta::LUAU_EXPORT_CYCLIC);
+        bloxstudio_engine::runtime::luau_flags();
+        let prev = bloxstudio_core::beta::enabled(&bloxstudio_core::beta::LUAU_EXPORT_CYCLIC);
         let _ = mlua::Lua::set_fflag("LuauExportValueSyntax", true);
         let _guard = FlagGuard(prev);
 

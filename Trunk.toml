@@ -5,7 +5,7 @@ public_url = "/"
 filehash = true
 
 [watch]
-watch = ["web", "src", "crates/studbench-web", "crates/studbench-core", "crates/studbench-fonts", "crates/studbench-render", "crates/studbench-engine", "crates/studbench-player", "crates/studbench-physics", "crates/studbench-profiler-ui", "vendor/egui-wgpu"]
+watch = ["web", "src", "crates/bloxstudio-web", "crates/bloxstudio-core", "crates/bloxstudio-fonts", "crates/bloxstudio-render", "crates/bloxstudio-engine", "crates/bloxstudio-player", "crates/bloxstudio-physics", "crates/bloxstudio-profiler-ui", "vendor/egui-wgpu"]
 ignore = ["dist", "target", "web/studio-boot.pack.gz", "web/studio-extra.pack.gz", "web/rbx-assets"]
 
 [serve]
