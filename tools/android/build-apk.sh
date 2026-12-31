@@ -192,6 +192,8 @@ mkdir -p \
     "$STAGE/res/mipmap-xxhdpi" \
     "$STAGE/res/mipmap-xxxhdpi"
 mkdir -p "$STAGE/res/xml"
+# Adaptive and themed launcher icon (the PNGs above stay as a fallback).
+cp -R "$ROOT/tools/android/res/." "$STAGE/res/"
 cp "$ROOT/tools/android/data_extraction_rules.xml" "$STAGE/res/xml/"
 cp "$ROOT/assets/icons/studbench-48.png"  "$STAGE/res/mipmap-mdpi/ic_launcher.png"
 cp "$ROOT/assets/icons/studbench-64.png"  "$STAGE/res/mipmap-hdpi/ic_launcher.png"

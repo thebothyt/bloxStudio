@@ -4,34 +4,17 @@ use egui::{Painter, Rect, Sense, Vec2};
 
 /// The same embedded artwork is used in the chrome and native window icon.
 const LOGO_PNG: &[u8] = include_bytes!("../assets/icons/studbench-256.png");
-/// Compact 64x64 December logo variant (~8 KB) used for the corner logo and window icon.
-const CHRISTMAS_LOGO_PNG: &[u8] = include_bytes!("../assets/icons/studbench-christmas-64.png");
 
-/// Recolor the regular app icon for the menu. Preserve its silhouette and
-/// use the original shading as opacity so the eyes and tile edges stay visible.
+/// The menu badge shows the same full-color logo as everywhere else.
 pub fn paint_menu_logo(p: &Painter, badge: Rect) {
-    let r = Rect::from_center_size(badge.center(), Vec2::splat(20.0));
-    let tint = if studbench_engine::theme::is_dark() {
-        egui::Color32::WHITE
-    } else {
-        studbench_engine::theme::text()
-    };
-    paint_logo_texture(p, r, "studbench-menu-logo", tint, || {
-        let mut icon = image::load_from_memory(LOGO_PNG).expect("embedded Studbench icon").to_rgba8();
-        for pixel in icon.pixels_mut() {
-            let [r, g, b, a] = pixel.0;
-            let value = r.max(g).max(b);
-            pixel.0 = [255, 255, 255, ((a as u16 * value as u16) / 255) as u8];
-        }
-        image::imageops::resize(&icon, 64, 64, image::imageops::FilterType::Lanczos3).into_raw()
-    });
+    paint_logo(p, Rect::from_center_size(badge.center(), Vec2::splat(20.0)));
 }
 
 pub fn paint_logo(p: &Painter, r: Rect) {
-    paint_logo_texture(p, r, "studbench-app-icon", egui::Color32::WHITE, || logo_rgba(64));
+    paint_logo_texture(p, r, "studbench-app-icon", || logo_rgba(64));
 }
 
-fn paint_logo_texture(p: &Painter, r: Rect, name: &'static str, tint: egui::Color32, rgba: impl FnOnce() -> Vec<u8>) {
+fn paint_logo_texture(p: &Painter, r: Rect, name: &'static str, rgba: impl FnOnce() -> Vec<u8>) {
     let id = egui::Id::new(name);
     let texture = p
         .ctx()
@@ -50,7 +33,7 @@ fn paint_logo_texture(p: &Painter, r: Rect, name: &'static str, tint: egui::Colo
         texture.id(),
         r,
         Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)),
-        tint,
+        egui::Color32::WHITE,
     );
 }
 
@@ -71,8 +54,7 @@ pub fn logo(ui: &mut egui::Ui, size: f32) {
 
 /// RGBA pixels of the logo for the window icon.
 pub fn logo_rgba(size: u32) -> Vec<u8> {
-    let bytes = if crate::christmas::is_active() { CHRISTMAS_LOGO_PNG } else { LOGO_PNG };
-    let image = image::load_from_memory(bytes)
+    let image = image::load_from_memory(LOGO_PNG)
         .expect("embedded Studbench icon must be a valid PNG")
         .to_rgba8();
     if image.width() == size && image.height() == size {
