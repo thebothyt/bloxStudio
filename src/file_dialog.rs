@@ -21,6 +21,8 @@ pub enum Purpose {
     OpenPlace,
     OpenFolder,
     SaveAs,
+    /// Writes a copy and leaves the open document as it is.
+    DownloadCopy,
     #[cfg(not(target_arch = "wasm32"))]
     SaveScript { document: u64, script: Ref },
     InsertModel,

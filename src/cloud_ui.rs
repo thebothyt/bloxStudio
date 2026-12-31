@@ -856,7 +856,7 @@ fn disconnect_reason(error: &str) -> String {
         Some(0x101) => "handshake hash rejected by Roblox (DisconnectBadhash — a newer Studio protocol build may be required)",
         Some(0x102) => "unsupported version",
         Some(0x103) => "protocol mismatch",
-        Some(0x104) => "the server could not read an edit bloxstudio sent (Error while receiving data)",
+        Some(0x104) => "the server could not read an edit BloxStudio sent (Error while receiving data)",
         Some(0x105) => "Error while streaming data",
         Some(0x106) => "Error while sending data",
         Some(0x109) => "Error processing ticket",
@@ -3706,7 +3706,7 @@ impl Editor {
         for (id, first, second) in live.model.take_conflicts() {
             let (a, b) = (crate::live_sync::path(&self.game.doc, first), crate::live_sync::path(&self.game.doc, second));
             log::warn!("Team Create (place={}): referent {id:#x} is used by both {a} and {b}", live.place);
-            self.error(format!("Team Create: the server holds two instances under one referent ({a} and {b}); bloxstudio will not edit or delete either. Change them in Roblox Studio"));
+            self.error(format!("Team Create: the server holds two instances under one referent ({a} and {b}); BloxStudio will not edit or delete either. Change them in Roblox Studio"));
         }
     }
 
@@ -6326,7 +6326,7 @@ impl Editor {
             ui.horizontal(|ui| {
                 ui.spinner();
                 ui.label(if hold == QuitHold::Waiting {
-                    format!("bloxstudio quits when {name} is on Roblox.")
+                    format!("BloxStudio quits when {name} is on Roblox.")
                 } else {
                     format!("{name} is being sent to Roblox. Quitting now can cut it off.")
                 });

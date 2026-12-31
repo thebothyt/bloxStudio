@@ -194,7 +194,7 @@ impl Editor {
                     (edit, None)
                 }
             }
-            "save" | "save_as" => (edit, None),
+            "save" | "save_as" | "download_copy" => (edit, None),
             "save_roblox" | "save_roblox_as" | "publish" | "publish_as" => {
                 (edit && self.game.doc.kind == bloxstudio_core::doc::DocKind::Place, None)
             }
@@ -668,6 +668,7 @@ impl Editor {
             #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
             "save" => self.save(),
             "save_as" => self.save_as(),
+            "download_copy" => self.download_copy(),
             "save_roblox" | "save_roblox_as" | "publish" | "publish_as" => {
                 use bloxstudio_account::VersionType;
                 let vt = match a {

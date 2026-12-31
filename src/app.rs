@@ -1040,7 +1040,7 @@ impl BloxStudioApp {
         });
         ed.init_native_plugin_suite();
         ed.info(format!(
-            "bloxstudio {} ready. Reflection database has {} classes.",
+            "BloxStudio {} ready. Reflection database has {} classes.",
             env!("CARGO_PKG_VERSION"),
             doc::db().classes.len()
         ));
@@ -2320,6 +2320,12 @@ impl Editor {
                 }
             }
             Purpose::OpenFolder => self.open_folder(path, true),
+            Purpose::DownloadCopy => {
+                #[cfg(not(target_arch = "wasm32"))]
+                self.write_copy(path);
+                #[cfg(target_arch = "wasm32")]
+                let _ = path;
+            }
             Purpose::SaveAs => {
                 let mut target = path;
                 if Document::kind_for(&target).is_none() {
@@ -2630,6 +2636,51 @@ impl Editor {
             use crate::file_dialog::{Kind, Purpose};
             let d = rfd::AsyncFileDialog::new().add_filter(name, exts).set_file_name(&default);
             self.dialogs.start(Purpose::SaveAs, d, Kind::SaveFile);
+        }
+    }
+
+    /// File > Download a Copy: an .rbxl (or .rbxm) wherever the person picks.
+    /// The open document keeps its file, cloud place and unsaved mark.
+    pub fn download_copy(&mut self) {
+        if self.refuse_during_play("download a copy") {
+            return;
+        }
+        #[cfg(target_arch = "wasm32")]
+        self.save_as();
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let (kind, ext) = match self.game.doc.kind {
+                DocKind::Place => ("Roblox place", "rbxl"),
+                DocKind::Model => ("Roblox model", "rbxm"),
+            };
+            let title = self.game.doc.title.trim();
+            let stem = title.rsplit_once('.').map_or(title, |(stem, _)| stem);
+            let stem = if stem.is_empty() || stem == "Untitled" { "place" } else { stem };
+            let name = format!("{stem} copy.{ext}").replace(['/', '\\'], "_");
+            use crate::file_dialog::{Kind, Purpose};
+            let d = rfd::AsyncFileDialog::new().add_filter(kind, &[ext]).set_file_name(&name);
+            self.dialogs.start(Purpose::DownloadCopy, d, Kind::SaveFile);
+        }
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn write_copy(&mut self, mut path: PathBuf) {
+        if Document::kind_for(&path).is_none() {
+            let ext = if self.game.doc.kind == DocKind::Place { "rbxl" } else { "rbxm" };
+            let mut os = path.into_os_string();
+            os.push(".");
+            os.push(ext);
+            path = PathBuf::from(os);
+        }
+        let xml = Document::kind_for(&path).is_some_and(|(_, xml)| xml);
+        self.game.sync_camera_to_doc();
+        // On phones `path` is a staging file that the system then copies out.
+        let written = self
+            .with_restored_anim_pose(|ed| ed.game.doc.encode_all(xml))
+            .and_then(|bytes| crate::mesh_export::write_atomic(&path, &bytes));
+        match written {
+            Ok(()) => self.system(format!("Downloading a copy to '{}'", path.display())),
+            Err(e) => self.error(format!("Download a Copy failed: {e}")),
         }
     }
 
@@ -5429,7 +5480,7 @@ impl BloxStudioApp {
     fn panel_windows(&mut self, ctx: &egui::Context, windows: &[(String, String)], dock_rect: egui::Rect) {
         // Single-viewport platforms (Web / iOS / Android) cannot open native OS
         // windows — `show_viewport_immediate` falls back to an embedded egui
-        // Window with a duplicate outer title bar ("Panel — bloxstudio") around
+        // Window with a duplicate outer title bar ("Panel — BloxStudio") around
         // the DockArea's own tab bar. Migrate any persisted/restored `popped`
         // windows into native floating DockArea surfaces and clear `Home::Window`
         // entries so saved layouts never resurrect duplicate title bars.

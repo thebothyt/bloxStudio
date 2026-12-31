@@ -776,7 +776,7 @@ impl Editor {
                             crate::icons::logo(ui, 26.0);
                             ui.add_space(6.0);
                             ui.label(
-                                RichText::new("bloxstudio")
+                                RichText::new("BloxStudio")
                                     .size(17.5)
                                     .strong()
                                     .color(theme::text()),
@@ -787,7 +787,7 @@ impl Editor {
                     crate::icons::logo(ui, if compact { 24.0 } else { 26.0 });
                     ui.add_space(6.0);
                     ui.label(
-                        RichText::new("bloxstudio")
+                        RichText::new("BloxStudio")
                             .size(if compact { 16.0 } else { 17.5 })
                             .strong()
                             .color(theme::text()),

@@ -1,0 +1,175 @@
+name: Build and release
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_PROFILE_DEV_DEBUG: 0
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  android:
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: ./.github/actions/rust
+        with:
+          targets: aarch64-linux-android
+          # The cache ci.yml's android-release job saves on main ("universal" has none).
+          shared-key: android-release
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Android NDK 27 & SDK 35
+        run: |
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-35" \
+            "build-tools;35.0.0" \
+            "ndk;27.2.12479018"
+
+      - name: Build Android APK
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_B64" ]; then
+            printf '%s' "$ANDROID_KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
+            export ANDROID_KEYSTORE="$RUNNER_TEMP/release.keystore"
+          fi
+          trap 'rm -f "$RUNNER_TEMP/release.keystore"' EXIT
+          chmod +x tools/android/build-apk.sh
+          tools/android/build-apk.sh --arm64
+      - name: Package
+        run: mkdir -p out && cp target/android/bloxstudio-*-arm64-v8a.apk out/BloxStudio-android-arm64.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: out/*
+          if-no-files-found: error
+
+  ios:
+    timeout-minutes: 90
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/rust
+        with:
+          targets: aarch64-apple-ios
+          shared-key: ios-release
+      - run: brew install xcodegen
+      - name: Build unsigned IPA
+        env:
+          IOS_BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          sh tools/ios/bundle.sh
+          mkdir -p out && cp target/ios/bloxstudio-*-ios.ipa out/BloxStudio-ios-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios
+          path: out/*
+          if-no-files-found: error
+
+  windows:
+    timeout-minutes: 90
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/rust
+        with:
+          shared-key: windows-release
+      - run: cargo build --release --locked --bin bloxstudio
+      - name: Package
+        shell: bash
+        run: |
+          mkdir -p pkg/BloxStudio out
+          cp -R api-dump.json plugins LICENSE NOTICE.md CREDITS.md pkg/BloxStudio/
+          cp target/release/bloxstudio.exe pkg/BloxStudio/BloxStudio.exe
+          cd pkg && 7z a ../out/BloxStudio-windows-x64.zip BloxStudio
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: out/*
+          if-no-files-found: error
+
+  linux:
+    timeout-minutes: 90
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/rust
+        with:
+          shared-key: linux-release
+      - run: sudo apt-get update && sudo apt-get install -y pkg-config libasound2-dev libudev-dev
+      - run: cargo build --release --locked --bin bloxstudio
+      - name: Package
+        shell: bash
+        run: |
+          mkdir -p pkg/BloxStudio out
+          cp -R api-dump.json plugins LICENSE NOTICE.md CREDITS.md pkg/BloxStudio/
+          cp target/release/bloxstudio pkg/BloxStudio/
+          tar -czf out/BloxStudio-linux-x64.tar.gz -C pkg BloxStudio
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: out/*
+          if-no-files-found: error
+
+  macos:
+    timeout-minutes: 90
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/rust
+        with:
+          shared-key: macos-release
+      - run: cargo build --release --locked --bin bloxstudio
+      - name: Package
+        shell: bash
+        run: |
+          mkdir -p pkg/BloxStudio out
+          cp -R api-dump.json plugins LICENSE NOTICE.md CREDITS.md pkg/BloxStudio/
+          cp target/release/bloxstudio pkg/BloxStudio/
+          tar -czf out/BloxStudio-macos-arm64.tar.gz -C pkg BloxStudio
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: out/*
+          if-no-files-found: error
+
+  release:
+    needs: [android, ios, windows, linux, macos]
+    # Publish whatever built, as long as the Android app did.
+    if: ${{ !cancelled() && needs.android.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v0.11.5-${{ github.run_number }}
+        run: |
+          cd out && sha256sum * > SHA256SUMS.txt
+          gh release create "$TAG" * --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "BloxStudio $TAG" \
+            --notes "Download the file for your device. The iOS file is unsigned and needs a sideloading tool. Checksums are in SHA256SUMS.txt."

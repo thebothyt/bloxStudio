@@ -467,6 +467,7 @@ pub const FILE: &[M] = &[
     S,
     I("Save to File", "", "save"),
     I("Save to File As", "Ctrl+Shift+S", "save_as"),
+    I("Download a Copy", "", "download_copy"),
     I("Save to Roblox", "", "save_roblox"),
     I("Save to Roblox As", "", "save_roblox_as"),
     S,

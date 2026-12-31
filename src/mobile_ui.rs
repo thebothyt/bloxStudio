@@ -13176,6 +13176,12 @@ impl Editor {
                                                     close = true;
                                                 }
                                             });
+                                            ui.horizontal(|ui| {
+                                                if menu_tile(ui, inner_w, th, "file-export", "Download a Copy") {
+                                                    action = Some("download_copy");
+                                                    close = true;
+                                                }
+                                            });
                                         });
                                         ui.add_enabled_ui(can_cloud, |ui| {
                                             ui.horizontal(|ui| {

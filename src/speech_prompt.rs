@@ -36,7 +36,7 @@ fn show_with(ctx: &egui::Context, mic_is_asking: bool) {
         ui.label(format!(
             "\"{name}\" uses speech-to-text. If you allow it, sound from this place, possibly including your voice, is sent to Roblox under your account and turned into text the place can read."
         ));
-        ui.label(RichText::new("You can change this in Studio Settings > bloxstudio > Roblox speech services.").weak());
+        ui.label(RichText::new("You can change this in Studio Settings > BloxStudio > Roblox speech services.").weak());
         ui.add_space(8.0);
         ui.horizontal(|ui| {
             ui.add_enabled_ui(ready, |ui| {

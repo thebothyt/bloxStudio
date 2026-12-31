@@ -6,19 +6,25 @@ and save it. It also builds on desktop computers.
 
 BloxStudio is not made or endorsed by Roblox.
 
-## Install on Android
+## Download
 
-You need Android 9 or newer. The ready-made build is for 64-bit ARM devices,
-which covers most recent phones.
+Get the newest version from the
+[releases page](https://github.com/TheBothYT/BloxStudio/releases/latest).
 
-1. Sign in to GitHub and open the **Actions** tab of this repository.
-2. Open the newest **Android APK** run that has a green check.
-3. Under **Artifacts**, download the file and unzip it.
-4. Open the APK. Android may ask you to allow installs from unknown sources.
+| Your device | File | How to install |
+|---|---|---|
+| Android 9 or newer, 64-bit | `BloxStudio-android-arm64.apk` | Open it and allow installs from unknown sources if asked |
+| iPhone or iPad, iOS 15 or newer | `BloxStudio-ios-unsigned.ipa` | Sign and install it with a sideloading tool such as AltStore or Sideloadly |
+| Windows, 64-bit | `BloxStudio-windows-x64.zip` | Unzip, then run `BloxStudio.exe` |
+| Linux, 64-bit | `BloxStudio-linux-x64.tar.gz` | Extract, then run `bloxstudio` |
+| Mac with Apple silicon | `BloxStudio-macos-arm64.tar.gz` | Extract, then run `bloxstudio`. macOS may ask you to allow it in Privacy & Security |
 
-Each build is signed with a new temporary key, so a newer build will not install
-over an older one. Save your place to a file outside the app, uninstall, then
-install the new build. Uninstalling erases the app's data.
+The Android app is the one that has been tried on a real device. The others are
+newer and may have problems.
+
+On Android, a newer build may not install over an older one. If so, use **File >
+Download a Copy** to save your places, uninstall, then install the new build.
+Uninstalling erases the app's data.
 
 On first launch the app downloads about 60 MB of Studio's built-in content from
 Roblox's servers, so use Wi-Fi if your data is limited.
@@ -29,7 +35,7 @@ Roblox's servers, so use Wi-Fi if your data is limited.
 2. Tap **Part** to add a block.
 3. Pick **Move** and drag the arrows.
 4. Press **Play** to walk around in your place, then **Stop** to return.
-5. Use **Save to File** to keep your work.
+5. Use **File > Download a Copy** to keep a `.rbxl` copy outside the app.
 
 Changes made while testing are not part of your saved edit.
 
@@ -95,8 +101,7 @@ what you expected and what happened. A screenshot or screen recording helps.
 3. In the project folder, run `cargo build --release`.
 4. Run `./target/release/bloxstudio --demo` to open the sample scene.
 
-You need a graphics card that supports Vulkan or OpenGL (Metal on a Mac). Only
-the Android build is checked automatically.
+You need a graphics card that supports Vulkan or OpenGL (Metal on a Mac).
 
 ## License
 

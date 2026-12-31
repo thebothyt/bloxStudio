@@ -1277,7 +1277,7 @@ fn import_window(ctx: &egui::Context, m: &mut PluginManager) {
         .collapsible(false)
         .default_width(win_w)
         .show(ctx, |ui| {
-        ui.label("Copies the local and installed plugins (and their settings) of a Roblox Studio install into bloxstudio. Studio's files are only read.");
+        ui.label("Copies the local and installed plugins (and their settings) of a Roblox Studio install into BloxStudio. Studio's files are only read.");
         ui.separator();
         let found = super::import::detect();
         if found.is_empty() {
