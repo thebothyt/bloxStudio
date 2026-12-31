@@ -1,0 +1,14 @@
+[build]
+target = "web/index.html"
+dist = "dist"
+public_url = "/"
+filehash = true
+
+[watch]
+watch = ["web", "src", "crates/studbench-web", "crates/studbench-core", "crates/studbench-fonts", "crates/studbench-render", "crates/studbench-engine", "crates/studbench-player", "crates/studbench-physics", "crates/studbench-profiler-ui", "vendor/egui-wgpu"]
+ignore = ["dist", "target", "web/studio-boot.pack.gz", "web/studio-extra.pack.gz", "web/rbx-assets"]
+
+[serve]
+addresses = ["127.0.0.1"]
+port = 8088
+open = false

@@ -1,0 +1,238 @@
+//! Shared library (`cdylib`) entry point for the Android `.apk` bundle (`tools/android/`).
+//!
+//! `android-activity`'s `native-activity` backend exports `ANativeActivity_onCreate`,
+//! spawns the Rust thread, and calls `android_main(app)`. We initialize the JNI
+//! bridge (`studbench_core::android_ffi`), diagnostic logging (teed to both
+//! `logcat` and external `Logs/`), and early-release telemetry before handing
+//! `app` to `studbench::run_android`.
+
+#![cfg(target_os = "android")]
+
+use std::path::PathBuf;
+
+use android_activity::AndroidApp;
+
+#[global_allocator]
+static ALLOC: studbench_core::profiler::alloc::CountingAlloc =
+    studbench_core::profiler::alloc::CountingAlloc;
+
+#[no_mangle]
+pub fn android_main(app: AndroidApp) {
+    studbench_core::profiler::alloc::CountingAlloc::mark_installed();
+    studbench_core::profiler::set_build(option_env!("STUDBENCH_GIT_SHA").unwrap_or(""));
+
+    let files_dir = app
+        .internal_data_path()
+        .unwrap_or_else(|| PathBuf::from("/data/local/tmp/studbench"));
+    let cache_dir = files_dir
+        .parent()
+        .map(|p| p.join("cache"))
+        .unwrap_or_else(|| files_dir.join("cache"));
+    let resource_dir = files_dir.join("resources");
+
+    let _ = std::fs::create_dir_all(&files_dir);
+    let _ = std::fs::create_dir_all(&cache_dir);
+
+    // Ensure `HOME` / XDG fallbacks point to app-private writable storage.
+    // SAFETY: called once on the single startup thread before worker threads spawn.
+    unsafe {
+        std::env::set_var("HOME", &files_dir);
+        std::env::set_var("TMPDIR", &cache_dir);
+    }
+
+    // SAFETY: `vm_as_ptr` and `activity_as_ptr` are valid for the lifetime of `AndroidApp`.
+    unsafe {
+        studbench_core::android_ffi::init(
+            app.vm_as_ptr(),
+            app.activity_as_ptr(),
+            files_dir,
+            cache_dir,
+            resource_dir,
+        );
+    }
+
+    // On Android 11 the x86 ARM translator aborts in vkGetPhysicalDeviceProperties2
+    // on VkPhysicalDeviceSubgroupSizeControlProperties (1000225000), before
+    // wgpu can return an error. Select GLES in the guest before any GPU probe.
+    #[cfg(target_arch = "arm")]
+    if std::env::var_os("WGPU_BACKEND").is_none()
+        && studbench_core::android_ffi::primary_abi().starts_with("x86")
+    {
+        // SAFETY: still on the startup thread, before spawning workers as above.
+        unsafe { std::env::set_var("WGPU_BACKEND", "gl") };
+    }
+
+    // Initialize diagnostics first so `DiagnosticLogger` owns the global logger
+    // and tees every record to Android `logcat`, `Android/data/.../files/Logs/`,
+    // and early-release auto-telemetry.
+    studbench_core::diagnostics::init();
+    studbench_core::android_telemetry::init(
+        env!("CARGO_PKG_VERSION"),
+        option_env!("STUDBENCH_GIT_SHA").or(option_env!("STUDBENCH_GIT")),
+    );
+    studbench_core::thermal::init();
+
+    log::info!(
+        target: "studbench::android",
+        "Starting Studbench Android (sid={}, test_loop={})",
+        studbench_core::android_telemetry::session_id(),
+        studbench_core::android_ffi::is_test_loop(),
+    );
+
+    match studbench::run_android(app) {
+        Ok(()) => {
+            log::info!(target: "studbench::android", "Studbench Android exited cleanly");
+            studbench_core::android_telemetry::flush_now();
+        }
+        Err(error) => {
+            log::error!(target: "studbench::android", "Studbench Android startup or event loop failed: {error}");
+            studbench_core::android_telemetry::flush_now();
+            let mut body = format!("Studbench could not start:\n\n{error}");
+            if let Some(log_path) = studbench_core::diagnostics::path() {
+                body.push_str(&format!("\n\nDiagnostic log:\n{}", log_path.display()));
+            }
+            studbench_core::android_ffi::alert("Studbench failed to start", &body);
+        }
+    }
+}
+
+#[no_mangle]
+#[allow(clippy::too_many_arguments)]
+pub extern "C" fn Java_io_github_studbench_app_StudbenchActivity_nativeMouseCapture(
+    _env: *mut std::ffi::c_void,
+    _class: *mut std::ffi::c_void,
+    action: i32,
+    dx: f32,
+    dy: f32,
+    button_state: i32,
+    action_button: i32,
+    scroll_x: f32,
+    scroll_y: f32,
+    abs_x: f32,
+    abs_y: f32,
+    is_captured: u8,
+) {
+    studbench::virtual_mouse::on_mouse_capture(
+        action,
+        dx,
+        dy,
+        button_state,
+        action_button,
+        scroll_x,
+        scroll_y,
+        abs_x,
+        abs_y,
+        is_captured != 0,
+    );
+}
+
+#[no_mangle]
+pub extern "C" fn Java_io_github_studbench_app_StudbenchActivity_nativeHardwareMouseDetected(
+    _env: *mut std::ffi::c_void,
+    _class: *mut std::ffi::c_void,
+    active: u8,
+) {
+    studbench::virtual_mouse::on_hardware_mouse_detected(active != 0);
+}
+
+#[no_mangle]
+pub extern "C" fn Java_io_github_studbench_app_StudbenchActivity_nativePointerCaptureChanged(
+    _env: *mut std::ffi::c_void,
+    _class: *mut std::ffi::c_void,
+    has_capture: u8,
+) {
+    studbench::virtual_mouse::on_pointer_capture_changed(has_capture != 0);
+}
+
+#[no_mangle]
+pub extern "C" fn Java_io_github_studbench_app_StudbenchActivity_nativeWindowMetrics(
+    _env: *mut std::ffi::c_void,
+    _class: *mut std::ffi::c_void,
+    l: f32,
+    t: f32,
+    r: f32,
+    b: f32,
+    ime_h: f32,
+) {
+    studbench_core::android_ffi::on_window_metrics(l, t, r, b, ime_h);
+}
+
+#[no_mangle]
+pub extern "C" fn Java_io_github_studbench_app_StudbenchActivity_nativeInputBlurred(
+    _env: *mut std::ffi::c_void,
+    _class: *mut std::ffi::c_void,
+) {
+    studbench_core::android_ffi::on_input_blurred();
+}
+
+#[no_mangle]
+pub extern "C" fn Java_io_github_studbench_app_StudbenchActivity_nativeImeEventsDirty(
+    _env: *mut std::ffi::c_void,
+    _class: *mut std::ffi::c_void,
+) {
+    studbench_core::android_ffi::on_ime_events_dirty();
+}
+
+#[no_mangle]
+pub extern "C" fn Java_io_github_studbench_app_StudbenchActivity_nativePendingOpenDirty(
+    _env: *mut std::ffi::c_void,
+    _class: *mut std::ffi::c_void,
+) {
+    studbench_core::android_ffi::on_pending_open_dirty();
+}
+
+#[no_mangle]
+pub extern "C" fn Java_io_github_studbench_app_StudbenchActivity_nativeExportOutcome(
+    env: *mut std::ffi::c_void,
+    _class: *mut std::ffi::c_void,
+    id: *mut std::ffi::c_void,
+    code: i32,
+    detail: *mut std::ffi::c_void,
+) {
+    // SAFETY: the JVM passes this thread's `JNIEnv` and valid local references.
+    unsafe { studbench_core::android_ffi::on_export_outcome(env, id, code, detail) };
+}
+
+#[no_mangle]
+pub extern "C" fn Java_io_github_studbench_app_StudbenchActivity_nativeHardwareKeyboardChanged(
+    _env: *mut std::ffi::c_void,
+    _class: *mut std::ffi::c_void,
+    active: u8,
+) {
+    studbench_core::android_ffi::on_hardware_keyboard_changed(active != 0);
+}
+
+#[no_mangle]
+pub extern "C" fn Java_io_github_studbench_app_StudbenchActivity_nativeLowMemory(
+    _env: *mut std::ffi::c_void,
+    _class: *mut std::ffi::c_void,
+) {
+    studbench_core::android_ffi::set_low_memory(true);
+}
+
+#[no_mangle]
+pub extern "C" fn Java_io_github_studbench_app_StudbenchActivity_nativeHasClipboardText(
+    _env: *mut std::ffi::c_void,
+    _class: *mut std::ffi::c_void,
+    has_text: u8,
+) {
+    studbench_core::android_ffi::on_has_clipboard_text(has_text != 0);
+}
+
+#[no_mangle]
+pub extern "C" fn Java_io_github_studbench_app_StudbenchActivity_nativeThermalStatusChanged(
+    _env: *mut std::ffi::c_void,
+    _class: *mut std::ffi::c_void,
+    status: i32,
+) {
+    studbench_core::thermal::on_platform_status_changed(status);
+}
+
+#[no_mangle]
+pub extern "C" fn Java_io_github_studbench_app_StudbenchActivity_nativeDisplayRefreshHz(
+    _env: *mut std::ffi::c_void,
+    _class: *mut std::ffi::c_void,
+    hz: f32,
+) {
+    studbench_core::android_ffi::on_display_refresh_hz(hz);
+}

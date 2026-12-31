@@ -1,0 +1,25 @@
+name = "studbench-web-static"
+main = "worker.js"
+compatibility_date = "2025-10-01"
+workers_dev = false
+preview_urls = false
+
+[[r2_buckets]]
+binding = "STATIC_BUCKET"
+bucket_name = "studbench-web-static"
+
+[[routes]]
+pattern = "web.studbench.invalid/studbench-web-*"
+zone_name = "studbench.invalid"
+
+[[routes]]
+pattern = "web.studbench.invalid/studio-*"
+zone_name = "studbench.invalid"
+
+[[routes]]
+pattern = "web.studbench.invalid/DataModelPatch.rbxm"
+zone_name = "studbench.invalid"
+
+[[routes]]
+pattern = "web.studbench.invalid/rbx-assets/*"
+zone_name = "studbench.invalid"

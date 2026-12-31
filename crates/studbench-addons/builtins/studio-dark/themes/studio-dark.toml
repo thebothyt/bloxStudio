@@ -1,0 +1,41 @@
+id = "studbench.studio-dark"
+name = "Studio Dark"
+appearance = "dark"
+
+[colors]
+bg = "#2e2e2e"
+panel = "#2e2e2e"
+panel_alt = "#424242"
+panel_dark = "#252525"
+menu_bar = "#353535"
+active_tab = "#484848"
+divider = "#222222"
+text = "#e6e6e6"
+text_dim = "#aaaaaa"
+accent = "#0078d7"
+select = "#00a2ff"
+select_bg = "#0b5aaf"
+hover_bg = "#424242"
+hover_3d = "#b3e6ff"
+faint_bg = "#292929"
+info = "#8fb4ff"
+warn = "#f0c85a"
+error = "#f06056"
+success = "#4ec978"
+selection_text = "#ffffff"
+device_bar_bg = "#131215"
+device_pill_bg = "#282a2f"
+device_pill_open_bg = "#edeef1"
+device_frame_body = "#000000"
+device_frame_body_grey = "#0b0b0b"
+device_side_button = "#2a2a2a"
+device_bezel_feature = "#1e1e1e"
+device_chip_bg = "#2c2e34"
+
+[metrics]
+corner_radius_window = 3
+corner_radius_widget = 2
+item_spacing = [6.0, 4.0]
+button_padding = [6.0, 2.0]
+tab_bar_height = 24.0
+dock_separator_width = 2.0

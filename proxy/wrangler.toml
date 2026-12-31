@@ -1,0 +1,31 @@
+name = "studbench-rbx-proxy"
+main = "src/worker.js"
+compatibility_date = "2025-10-01"
+workers_dev = false
+preview_urls = false
+
+[vars]
+# Comma-separated browser origins allowed to call this proxy cross-origin.
+# Same-origin requests (e.g. web.studbench.invalid -> web.studbench.invalid/__rbx/*) are always allowed.
+ALLOWED_ORIGINS = "https://web.studbench.invalid,https://studbench.invalid"
+# Optional: set to a hostname (e.g. "web.studbench.invalid") to pass auth/authenticated requests
+# through to the static-IP origin instead of handling them at the Cloudflare edge.
+# Leave unset so authenticated requests stay in the user's nearest Cloudflare PoP.
+
+# Mounted directly on web.studbench.invalid (same-origin with Studbench Web, zero frontend URL changes):
+[[routes]]
+pattern = "web.studbench.invalid/__rbx/*"
+zone_name = "studbench.invalid"
+
+[[routes]]
+pattern = "web.studbench.invalid/__rbx_health"
+zone_name = "studbench.invalid"
+
+[[routes]]
+pattern = "web.studbench.invalid/__diag"
+zone_name = "studbench.invalid"
+
+# Or, if you ever want a dedicated subdomain instead of mounting on web.studbench.invalid:
+# [[routes]]
+# pattern = "proxy.studbench.invalid/*"
+# custom_domain = true
