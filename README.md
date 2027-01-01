@@ -15,12 +15,17 @@ Get the newest version from the
 |---|---|---|
 | Android 9 or newer, 64-bit | `BloxStudio-android-arm64.apk` | Open it and allow installs from unknown sources if asked |
 | iPhone or iPad, iOS 15 or newer | `BloxStudio-ios-unsigned.ipa` | Sign and install it with a sideloading tool such as AltStore or Sideloadly |
-| Windows, 64-bit | `BloxStudio-windows-x64.zip` | Unzip, then run `BloxStudio.exe` |
+| Windows, 64-bit | `BloxStudio-windows-x64-setup.exe` | Run the installer. It is unsigned, so choose **More info > Run anyway** if Windows warns you |
+| Windows without installing | `BloxStudio-windows-x64.zip` | Unzip, then run `BloxStudio.exe` |
 | Linux, 64-bit | `BloxStudio-linux-x64.tar.gz` | Extract, then run `bloxstudio` |
 | Mac with Apple silicon | `BloxStudio-macos-arm64.tar.gz` | Extract, then run `bloxstudio`. macOS may ask you to allow it in Privacy & Security |
 
 The Android app is the one that has been tried on a real device. The others are
 newer and may have problems.
+
+The app checks the releases page for a newer version and links you to it. **Send
+Report** uploads a diagnostic log only when you press it, to the website the build was
+made for; builds without one offer Copy Report and Save to File.
 
 On Android, a newer build may not install over an older one. If so, use **File >
 Download a Copy** to save your places, uninstall, then install the new build.

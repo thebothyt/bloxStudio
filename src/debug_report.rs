@@ -48,7 +48,11 @@ pub fn debug_report_url() -> String {
 pub fn resolve_debug_report_url(env_override: Option<&str>) -> String {
     match env_override.map(str::trim).filter(|s| !s.is_empty()) {
         Some(url) => url.to_string(),
-        None => DEFAULT_DEBUG_REPORT_URL.to_string(),
+        None => match option_env!("BLOXSTUDIO_SITE_URL").map(|s| s.trim().trim_end_matches('/')).filter(|s| !s.is_empty()) {
+            // The website this build was made for (a repository variable in CI).
+            Some(site) => format!("{site}/api/debug"),
+            None => DEFAULT_DEBUG_REPORT_URL.to_string(),
+        },
     }
 }
 
@@ -362,7 +366,10 @@ pub fn build_desktop_report(
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn post_report_batches(url: &str, report: &str) -> Result<(), String> {
+fn post_report_batches(url: &str, report_id: &str, report: &str) -> Result<(), String> {
+    if url == DEFAULT_DEBUG_REPORT_URL {
+        return Err("This build has no report server".into());
+    }
     let scrubbed = core_log::scrub_secrets(report);
     let batches = core_log::chunk_report_payload(&scrubbed, SEND_BATCH_MAX_BYTES, SEND_BATCH_MAX_LINES);
     if batches.is_empty() {
@@ -379,6 +386,7 @@ fn post_report_batches(url: &str, report: &str) -> Result<(), String> {
         let resp = agent
             .post(url)
             .header("Content-Type", "text/plain; charset=utf-8")
+            .header("X-Report-Id", report_id)
             .send(batch.as_bytes())
             .map_err(|e| format!("Network error: {e}"))?;
         let status = resp.status().as_u16();
@@ -867,12 +875,13 @@ impl DebugReportDialog {
                     let report_id = core_log::generate_report_id(&self.tag);
                     let payload = build_desktop_report(&report_id, &self.note, output, crash_opt);
                     let url = debug_report_url();
+                    let id = report_id.clone();
                     let (tx, rx) = std::sync::mpsc::channel();
                     let wake = ctx.clone();
                     let _ = std::thread::Builder::new()
                         .name("debug-report-send".into())
                         .spawn(move || {
-                            let res = post_report_batches(&url, &payload);
+                            let res = post_report_batches(&url, &id, &payload);
                             let _ = tx.send(res);
                             wake.request_repaint();
                         });

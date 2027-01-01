@@ -12,6 +12,9 @@ permissions:
 env:
   CARGO_PROFILE_DEV_DEBUG: 0
   CARGO_INCREMENTAL: 0
+  # Set BLOXSTUDIO_SITE_URL under Settings > Secrets and variables > Actions > Variables.
+  BLOXSTUDIO_SITE_URL: ${{ vars.BLOXSTUDIO_SITE_URL }}
+  BLOXSTUDIO_RELEASE_TAG: v1.0.${{ github.run_number }}
 
 jobs:
   android:
@@ -101,6 +104,13 @@ jobs:
           cp -R api-dump.json plugins LICENSE NOTICE.md CREDITS.md pkg/BloxStudio/
           cp target/release/bloxstudio.exe pkg/BloxStudio/BloxStudio.exe
           cd pkg && 7z a ../out/BloxStudio-windows-x64.zip BloxStudio
+      - name: Build installer
+        shell: pwsh
+        run: |
+          choco install innosetup --no-progress -y
+          $iscc = Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup*\ISCC.exe", "$env:ProgramFiles\Inno Setup*\ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          & $iscc.FullName tools\windows\installer.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
       - uses: actions/upload-artifact@v4
         with:
           name: windows
@@ -167,7 +177,7 @@ jobs:
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: v0.11.5-${{ github.run_number }}
+          TAG: ${{ env.BLOXSTUDIO_RELEASE_TAG }}
         run: |
           cd out && sha256sum * > SHA256SUMS.txt
           gh release create "$TAG" * --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \

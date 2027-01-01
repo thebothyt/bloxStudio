@@ -304,7 +304,7 @@ impl Updater {
                             }
                             Stage::Available(r) if r.asset.is_none() => {
                                 ui.add_space(4.0);
-                                ui.label(RichText::new("There's no download for this platform yet.").size(12.0).color(theme::text_dim()));
+                                ui.label(RichText::new("Get the new version from the download page.").size(12.0).color(theme::text_dim()));
                             }
                             Stage::Available(r) => {
                                 if let Some(notes) = r.notes.as_deref().filter(|s| !s.trim().is_empty()) {
@@ -326,8 +326,13 @@ impl Updater {
                                         if !source_build() && r.asset.is_some() && ui.add(primary("Update")).clicked() {
                                             self.install(r.clone());
                                         }
-                                        if !r.page.is_empty() && !cfg!(target_os = "android") && ui.add(secondary("What's new")).clicked() {
-                                            ctx.open_url(egui::OpenUrl::new_tab(&r.page));
+                                        let label = if r.asset.is_none() { "Download page" } else { "What's new" };
+                                        if !r.page.is_empty() && ui.add(secondary(label)).clicked() {
+                                            if cfg!(target_os = "android") {
+                                                crate::android_bridge::open_url(&r.page);
+                                            } else {
+                                                ctx.open_url(egui::OpenUrl::new_tab(&r.page));
+                                            }
                                         }
                                         if cfg!(target_os = "android") && ui.add(secondary("Later")).clicked() {
                                             close = true;
@@ -558,6 +563,7 @@ fn version_of(tag: &str) -> Option<Version> {
     Some(Version { core, pre })
 }
 
+#[allow(dead_code)]
 fn asset_suffix() -> Option<&'static str> {
     if cfg!(target_os = "macos") {
         Some("macos-universal.zip")
@@ -572,89 +578,29 @@ fn asset_suffix() -> Option<&'static str> {
     }
 }
 
-fn check() -> Result<Option<Release>, String> {
-    #[cfg(target_os = "android")]
-    {
-        return check_android();
-    }
-    #[cfg(not(target_os = "android"))]
-    {
-        // BloxStudio has no release feed yet: never offer upstream builds.
-        let url = std::env::var("BLOXSTUDIO_UPDATE_URL").map_err(|_| "BloxStudio has no update feed yet".to_string())?;
-        let feed: serde_json::Value = serde_json::from_slice(&get(&url)?).map_err(|e| format!("{url}: {e}"))?;
-        let tag = feed["tag_name"].as_str().ok_or("release without tag_name")?;
-        let (Some(latest), Some(ours)) = (version_of(tag), version_of(env!("CARGO_PKG_VERSION"))) else {
-            return Err(format!("can't compare versions {tag} and {}", env!("CARGO_PKG_VERSION")));
-        };
-        // A feed that does list a pre-release (BLOXSTUDIO_UPDATE_URL) offers it
-        // only to someone already on a pre-release.
-        let stable = ours.pre == (3, 0);
-        if latest <= ours || (stable && feed["prerelease"].as_bool() == Some(true)) {
-            return Ok(None);
-        }
-        let assets: Vec<(String, String)> = feed["assets"]
-            .as_array()
-            .map(|a| {
-                a.iter()
-                    .filter_map(|x| Some((x["name"].as_str()?.to_string(), x["browser_download_url"].as_str()?.to_string())))
-                    .collect()
-            })
-            .unwrap_or_default();
-        let asset = asset_suffix().and_then(|suf| assets.iter().find(|(n, _)| n.ends_with(suf)).cloned());
-        let sums = assets.iter().find(|(n, _)| n == "SHA256SUMS").map(|(_, u)| u.clone());
-        Ok(Some(Release {
-            version: tag.trim_start_matches('v').to_string(),
-            page: feed["html_url"].as_str().unwrap_or("https://github.invalid/bloxstudio/releases").to_string(),
-            version_code: 0,
-            notes: None,
-            asset,
-            sha256: None,
-            sums,
-        }))
-    }
-}
+/// The newest release of this project on GitHub. It only tells the user about
+/// it and links the download page; nothing is downloaded or installed.
+const RELEASE_FEED: &str = "https://api.github.com/repos/TheBothYT/BloxStudio/releases/latest";
 
-#[cfg(target_os = "android")]
-fn check_android() -> Result<Option<Release>, String> {
-    let url = std::env::var("BLOXSTUDIO_UPDATE_URL").map_err(|_| "BloxStudio has no update feed yet".to_string())?;
+fn check() -> Result<Option<Release>, String> {
+    // CI stamps each build with its release tag; local builds have none.
+    let Some(ours) = option_env!("BLOXSTUDIO_RELEASE_TAG").and_then(version_of) else {
+        return Ok(None);
+    };
+    let url = std::env::var("BLOXSTUDIO_UPDATE_URL").unwrap_or_else(|_| RELEASE_FEED.to_string());
     let feed: serde_json::Value = serde_json::from_slice(&get(&url)?).map_err(|e| format!("{url}: {e}"))?;
-    let remote_ver_str = feed["version"].as_str().ok_or("manifest missing version")?;
-    let remote_code = feed["version_code"].as_u64().unwrap_or(0);
-    let local_ver_str = env!("CARGO_PKG_VERSION");
-    let local_code = bloxstudio_core::android_ffi::app_version_code();
-    let (Some(latest), Some(ours)) = (version_of(remote_ver_str), version_of(local_ver_str)) else {
-        return Err(format!("can't compare versions {remote_ver_str} and {local_ver_str}"));
-    };
-    let newer = if latest != ours {
-        latest > ours
-    } else {
-        remote_code > local_code
-    };
-    if !newer {
+    let tag = feed["tag_name"].as_str().ok_or("release without tag_name")?;
+    let latest = version_of(tag).ok_or_else(|| format!("can't read version {tag}"))?;
+    if latest <= ours {
         return Ok(None);
     }
-    let abi = bloxstudio_core::android_ffi::primary_abi();
-    let apks = &feed["apks"];
-    let entry = apks
-        .get(&abi)
-        .or_else(|| apks.get("universal"))
-        .or_else(|| (abi == "arm64-v8a").then(|| apks.get("arm64-v8a")).flatten());
-    let (asset, sha256) = match entry {
-        Some(e) => {
-            let name = e["name"].as_str().unwrap_or("bloxstudio-update.apk").to_string();
-            let dl_url = e["url"].as_str().map(str::to_string);
-            let sum = e["sha256"].as_str().map(|s| s.trim().to_ascii_lowercase());
-            (dl_url.map(|u| (name, u)), sum)
-        }
-        None => (None, None),
-    };
     Ok(Some(Release {
-        version: remote_ver_str.trim_start_matches('v').to_string(),
-        page: feed["page"].as_str().unwrap_or("").to_string(),
-        version_code: remote_code,
-        notes: feed["notes"].as_str().map(str::to_string),
-        asset,
-        sha256,
+        version: tag.trim_start_matches('v').to_string(),
+        page: feed["html_url"].as_str().unwrap_or("https://github.com/TheBothYT/BloxStudio/releases").to_string(),
+        version_code: 0,
+        notes: None,
+        asset: None,
+        sha256: None,
         sums: None,
     }))
 }
