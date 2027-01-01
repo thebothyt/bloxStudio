@@ -12,8 +12,8 @@ permissions:
 env:
   CARGO_PROFILE_DEV_DEBUG: 0
   CARGO_INCREMENTAL: 0
-  # Set BLOXSTUDIO_SITE_URL under Settings > Secrets and variables > Actions > Variables.
-  BLOXSTUDIO_SITE_URL: ${{ vars.BLOXSTUDIO_SITE_URL }}
+  # The project website. A repository variable of the same name overrides it.
+  BLOXSTUDIO_SITE_URL: ${{ vars.BLOXSTUDIO_SITE_URL || 'https://bloxstudio-dev.vercel.app' }}
   BLOXSTUDIO_RELEASE_TAG: v1.0.${{ github.run_number }}
 
 jobs:
@@ -103,6 +103,10 @@ jobs:
   windows:
     timeout-minutes: 90
     runs-on: windows-latest
+    env:
+      # Build the Microsoft C runtime into the program, so PCs without the
+      # Visual C++ Redistributable can run it.
+      RUSTFLAGS: -C target-feature=+crt-static
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/rust
@@ -197,6 +201,7 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
         with:
           path: out
@@ -206,7 +211,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ env.BLOXSTUDIO_RELEASE_TAG }}
         run: |
+          # The notes are this version's section of CHANGELOG.md.
+          awk -v v="${TAG#v}" '$0 == "## " v {on=1; next} /^## / {on=0} on' CHANGELOG.md > notes.md
+          if ! grep -q . notes.md; then echo "Maintenance release." > notes.md; fi
           cd out && sha256sum * > SHA256SUMS.txt
           gh release create "$TAG" * --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "BloxStudio $TAG" \
-            --notes "Download the file for your device. The iOS file is unsigned and needs a sideloading tool. Checksums are in SHA256SUMS.txt."
+            --notes-file ../notes.md

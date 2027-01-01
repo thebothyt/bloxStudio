@@ -48,11 +48,21 @@ pub fn debug_report_url() -> String {
 pub fn resolve_debug_report_url(env_override: Option<&str>) -> String {
     match env_override.map(str::trim).filter(|s| !s.is_empty()) {
         Some(url) => url.to_string(),
-        None => match option_env!("BLOXSTUDIO_SITE_URL").map(|s| s.trim().trim_end_matches('/')).filter(|s| !s.is_empty()) {
-            // The website this build was made for (a repository variable in CI).
+        None => match site_url() {
+            // The website this build was made for (set in CI).
             Some(site) => format!("{site}/api/debug"),
             None => DEFAULT_DEBUG_REPORT_URL.to_string(),
         },
+    }
+}
+
+/// The project website this build was made for, if any.
+pub fn site_url() -> Option<String> {
+    let site = option_env!("BLOXSTUDIO_SITE_URL")?.trim().trim_end_matches('/');
+    match site {
+        "" => None,
+        s if s.starts_with("https://") || s.starts_with("http://") => Some(s.to_string()),
+        s => Some(format!("https://{s}")),
     }
 }
 

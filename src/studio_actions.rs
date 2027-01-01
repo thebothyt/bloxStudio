@@ -498,6 +498,7 @@ impl Editor {
             "reset_layout" => (true, None),
             "dock_all" => (!self.ui.popped.is_empty(), None),
             "documentation" | "tutorials" | "developer_forum" => (true, None),
+            "report_bug" => (crate::debug_report::site_url().is_some(), None),
             "manage_plugins" => (true, Some(self.plugin_store.ui.open)),
             a if a.starts_with("manage_plugins:") => (true, None),
             "plugins_folder" => (true, None),
@@ -1286,6 +1287,23 @@ impl Editor {
             "documentation" => ctx.open_url(egui::OpenUrl::new_tab("https://create.roblox.com/docs")),
             "tutorials" => ctx.open_url(egui::OpenUrl::new_tab("https://create.roblox.com/docs/tutorials")),
             "developer_forum" => ctx.open_url(egui::OpenUrl::new_tab("https://devforum.roblox.com")),
+            "report_bug" => {
+                if let Some(site) = crate::debug_report::site_url() {
+                    let platform = match std::env::consts::OS {
+                        "android" => "Android",
+                        "ios" => "iOS",
+                        "windows" => "Windows",
+                        "macos" => "macOS",
+                        _ => "Linux",
+                    };
+                    let url = format!("{site}/?platform={platform}&version={}#bug", env!("CARGO_PKG_VERSION"));
+                    if cfg!(any(target_os = "android", target_os = "ios")) {
+                        crate::android_bridge::open_url(&url);
+                    } else {
+                        ctx.open_url(egui::OpenUrl::new_tab(url));
+                    }
+                }
+            }
             "manage_plugins" => self.plugin_store.ui.open = !self.plugin_store.ui.open,
             // Harness: Manage Plugins on a page ("manage_plugins:find:WORDS",
             // "manage_plugins:perms:ID").

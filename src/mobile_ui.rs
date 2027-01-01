@@ -13883,6 +13883,11 @@ impl Editor {
                                                 crate::debug_report::set_debug_logging_enabled(dbg_on, None);
                                             }
                                             ui.add_space(3.0);
+                                            if menu_tile(ui, inner_w, 32.0, "terminal", "Report a Bug") {
+                                                action = Some("report_bug");
+                                                close = true;
+                                            }
+                                            ui.add_space(3.0);
                                             if menu_tile(ui, inner_w, 32.0, "terminal", "Send Debug Report…") {
                                                 action = Some("debug_report");
                                                 close = true;

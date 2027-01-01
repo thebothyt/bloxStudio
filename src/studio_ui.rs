@@ -690,6 +690,7 @@ pub const HELP: &[M] = &[
     S,
     I("Start Studio Tour", "", "studio_tour"),
     S,
+    I("Report a Bug", "", "report_bug"),
     I("Send Debug Report…", "", "debug_report"),
     I("Check for Updates", "", "check_updates"),
     I("Setup Wizard…", "", "setup_screen"),
