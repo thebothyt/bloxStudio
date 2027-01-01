@@ -1,4 +1,4 @@
-//! JNI bridge to the Android host activity (`com.thebothyt.studbench.BloxStudioActivity`).
+//! JNI bridge to the Android host activity (`com.thebothyt.bloxstudio.BloxStudioActivity`).
 //!
 //! Only compiled for `target_os = "android"`. Initialized once in
 //! `crates/bloxstudio-android/src/lib.rs` (`android_main`) with the JVM and
@@ -801,7 +801,7 @@ pub fn finish_activity() {
 }
 
 /// Returns the user-accessible external logs directory
-/// (`Android/data/com.thebothyt.studbench/files/Logs`).
+/// (`Android/data/com.thebothyt.bloxstudio/files/Logs`).
 pub fn logs_dir() -> Option<PathBuf> {
     static DIR: OnceLock<Option<PathBuf>> = OnceLock::new();
     DIR.get_or_init(|| call_string("getExternalLogsDir").map(PathBuf::from))

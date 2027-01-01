@@ -1,4 +1,4 @@
-package com.thebothyt.studbench;
+package com.thebothyt.bloxstudio;
 
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -25,7 +25,7 @@ public class KeepAliveService extends Service {
     private static final String TAG = "BloxStudioKeepAlive";
     private static final String CHANNEL_ID = "bloxstudio_session_keepalive";
     private static final int NOTIF_ID = 41010;
-    public static final String ACTION_STOP = "com.thebothyt.studbench.ACTION_STOP_KEEPALIVE";
+    public static final String ACTION_STOP = "com.thebothyt.bloxstudio.ACTION_STOP_KEEPALIVE";
 
     private static volatile boolean running = false;
 

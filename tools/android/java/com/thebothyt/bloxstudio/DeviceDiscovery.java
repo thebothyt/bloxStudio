@@ -1,4 +1,4 @@
-package com.thebothyt.studbench;
+package com.thebothyt.bloxstudio;
 
 import android.content.Context;
 import android.net.nsd.NsdManager;

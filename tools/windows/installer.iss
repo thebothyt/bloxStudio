@@ -1,8 +1,11 @@
 ; Windows installer for BloxStudio. Built by .github/workflows/release.yml.
+#ifndef AppVersion
+  #define AppVersion "1.0.0"
+#endif
 [Setup]
 AppId=BloxStudio.TheBothYT
 AppName=BloxStudio
-AppVersion=1.0
+AppVersion={#AppVersion}
 AppPublisher=TheBothYT
 DefaultDirName={autopf}\BloxStudio
 DefaultGroupName=BloxStudio

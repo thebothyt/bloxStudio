@@ -323,7 +323,7 @@ def main():
         info.update(
             CFBundleExecutable="BloxStudio",
             CFBundleName="BloxStudio",
-            CFBundleIdentifier=os.getenv("IOS_BUNDLE_ID", "com.thebothyt.studbench"),
+            CFBundleIdentifier=os.getenv("IOS_BUNDLE_ID", "com.thebothyt.bloxstudio"),
             CFBundleShortVersionString=re.split("[-+]", version)[0],
             CFBundleVersion=os.getenv("IOS_BUILD_NUMBER", "1"),
             UIDeviceFamily=[1, 2],

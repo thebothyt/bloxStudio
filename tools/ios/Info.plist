@@ -102,7 +102,7 @@
 			<string>Alternate</string>
 			<key>LSItemContentTypes</key>
 			<array>
-				<string>com.thebothyt.studbench.model</string>
+				<string>com.thebothyt.bloxstudio.model</string>
 			</array>
 		</dict>
 	</array>
@@ -128,7 +128,7 @@
 		</dict>
 		<dict>
 			<key>UTTypeIdentifier</key>
-			<string>com.thebothyt.studbench.model</string>
+			<string>com.thebothyt.bloxstudio.model</string>
 			<key>UTTypeDescription</key>
 			<string>Roblox Model</string>
 			<key>UTTypeConformsTo</key>

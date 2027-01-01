@@ -1,4 +1,4 @@
-package com.thebothyt.studbench;
+package com.thebothyt.bloxstudio;
 
 import android.app.Activity;
 import android.app.AlertDialog;

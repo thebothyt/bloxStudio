@@ -98,7 +98,7 @@ pub fn android_main(app: AndroidApp) {
 
 #[no_mangle]
 #[allow(clippy::too_many_arguments)]
-pub extern "C" fn Java_com_thebothyt_studbench_BloxStudioActivity_nativeMouseCapture(
+pub extern "C" fn Java_com_thebothyt_bloxstudio_BloxStudioActivity_nativeMouseCapture(
     _env: *mut std::ffi::c_void,
     _class: *mut std::ffi::c_void,
     action: i32,
@@ -127,7 +127,7 @@ pub extern "C" fn Java_com_thebothyt_studbench_BloxStudioActivity_nativeMouseCap
 }
 
 #[no_mangle]
-pub extern "C" fn Java_com_thebothyt_studbench_BloxStudioActivity_nativeHardwareMouseDetected(
+pub extern "C" fn Java_com_thebothyt_bloxstudio_BloxStudioActivity_nativeHardwareMouseDetected(
     _env: *mut std::ffi::c_void,
     _class: *mut std::ffi::c_void,
     active: u8,
@@ -136,7 +136,7 @@ pub extern "C" fn Java_com_thebothyt_studbench_BloxStudioActivity_nativeHardware
 }
 
 #[no_mangle]
-pub extern "C" fn Java_com_thebothyt_studbench_BloxStudioActivity_nativePointerCaptureChanged(
+pub extern "C" fn Java_com_thebothyt_bloxstudio_BloxStudioActivity_nativePointerCaptureChanged(
     _env: *mut std::ffi::c_void,
     _class: *mut std::ffi::c_void,
     has_capture: u8,
@@ -145,7 +145,7 @@ pub extern "C" fn Java_com_thebothyt_studbench_BloxStudioActivity_nativePointerC
 }
 
 #[no_mangle]
-pub extern "C" fn Java_com_thebothyt_studbench_BloxStudioActivity_nativeWindowMetrics(
+pub extern "C" fn Java_com_thebothyt_bloxstudio_BloxStudioActivity_nativeWindowMetrics(
     _env: *mut std::ffi::c_void,
     _class: *mut std::ffi::c_void,
     l: f32,
@@ -158,7 +158,7 @@ pub extern "C" fn Java_com_thebothyt_studbench_BloxStudioActivity_nativeWindowMe
 }
 
 #[no_mangle]
-pub extern "C" fn Java_com_thebothyt_studbench_BloxStudioActivity_nativeInputBlurred(
+pub extern "C" fn Java_com_thebothyt_bloxstudio_BloxStudioActivity_nativeInputBlurred(
     _env: *mut std::ffi::c_void,
     _class: *mut std::ffi::c_void,
 ) {
@@ -166,7 +166,7 @@ pub extern "C" fn Java_com_thebothyt_studbench_BloxStudioActivity_nativeInputBlu
 }
 
 #[no_mangle]
-pub extern "C" fn Java_com_thebothyt_studbench_BloxStudioActivity_nativeImeEventsDirty(
+pub extern "C" fn Java_com_thebothyt_bloxstudio_BloxStudioActivity_nativeImeEventsDirty(
     _env: *mut std::ffi::c_void,
     _class: *mut std::ffi::c_void,
 ) {
@@ -174,7 +174,7 @@ pub extern "C" fn Java_com_thebothyt_studbench_BloxStudioActivity_nativeImeEvent
 }
 
 #[no_mangle]
-pub extern "C" fn Java_com_thebothyt_studbench_BloxStudioActivity_nativePendingOpenDirty(
+pub extern "C" fn Java_com_thebothyt_bloxstudio_BloxStudioActivity_nativePendingOpenDirty(
     _env: *mut std::ffi::c_void,
     _class: *mut std::ffi::c_void,
 ) {
@@ -182,7 +182,7 @@ pub extern "C" fn Java_com_thebothyt_studbench_BloxStudioActivity_nativePendingO
 }
 
 #[no_mangle]
-pub extern "C" fn Java_com_thebothyt_studbench_BloxStudioActivity_nativeExportOutcome(
+pub extern "C" fn Java_com_thebothyt_bloxstudio_BloxStudioActivity_nativeExportOutcome(
     env: *mut std::ffi::c_void,
     _class: *mut std::ffi::c_void,
     id: *mut std::ffi::c_void,
@@ -194,7 +194,7 @@ pub extern "C" fn Java_com_thebothyt_studbench_BloxStudioActivity_nativeExportOu
 }
 
 #[no_mangle]
-pub extern "C" fn Java_com_thebothyt_studbench_BloxStudioActivity_nativeHardwareKeyboardChanged(
+pub extern "C" fn Java_com_thebothyt_bloxstudio_BloxStudioActivity_nativeHardwareKeyboardChanged(
     _env: *mut std::ffi::c_void,
     _class: *mut std::ffi::c_void,
     active: u8,
@@ -203,7 +203,7 @@ pub extern "C" fn Java_com_thebothyt_studbench_BloxStudioActivity_nativeHardware
 }
 
 #[no_mangle]
-pub extern "C" fn Java_com_thebothyt_studbench_BloxStudioActivity_nativeLowMemory(
+pub extern "C" fn Java_com_thebothyt_bloxstudio_BloxStudioActivity_nativeLowMemory(
     _env: *mut std::ffi::c_void,
     _class: *mut std::ffi::c_void,
 ) {
@@ -211,7 +211,7 @@ pub extern "C" fn Java_com_thebothyt_studbench_BloxStudioActivity_nativeLowMemor
 }
 
 #[no_mangle]
-pub extern "C" fn Java_com_thebothyt_studbench_BloxStudioActivity_nativeHasClipboardText(
+pub extern "C" fn Java_com_thebothyt_bloxstudio_BloxStudioActivity_nativeHasClipboardText(
     _env: *mut std::ffi::c_void,
     _class: *mut std::ffi::c_void,
     has_text: u8,
@@ -220,7 +220,7 @@ pub extern "C" fn Java_com_thebothyt_studbench_BloxStudioActivity_nativeHasClipb
 }
 
 #[no_mangle]
-pub extern "C" fn Java_com_thebothyt_studbench_BloxStudioActivity_nativeThermalStatusChanged(
+pub extern "C" fn Java_com_thebothyt_bloxstudio_BloxStudioActivity_nativeThermalStatusChanged(
     _env: *mut std::ffi::c_void,
     _class: *mut std::ffi::c_void,
     status: i32,
@@ -229,7 +229,7 @@ pub extern "C" fn Java_com_thebothyt_studbench_BloxStudioActivity_nativeThermalS
 }
 
 #[no_mangle]
-pub extern "C" fn Java_com_thebothyt_studbench_BloxStudioActivity_nativeDisplayRefreshHz(
+pub extern "C" fn Java_com_thebothyt_bloxstudio_BloxStudioActivity_nativeDisplayRefreshHz(
     _env: *mut std::ffi::c_void,
     _class: *mut std::ffi::c_void,
     hz: f32,

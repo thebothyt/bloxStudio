@@ -21,7 +21,7 @@ done
 VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
 CORE_VERSION="${VERSION%%[-+]*}"
 BUILD_NUM="${IOS_BUILD_NUMBER:-1}"
-BUNDLE_ID="${IOS_BUNDLE_ID:-com.thebothyt.studbench}"
+BUNDLE_ID="${IOS_BUNDLE_ID:-com.thebothyt.bloxstudio}"
 
 export IPHONEOS_DEPLOYMENT_TARGET=15.0
 

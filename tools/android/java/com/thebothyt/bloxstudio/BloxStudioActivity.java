@@ -1,4 +1,4 @@
-package com.thebothyt.studbench;
+package com.thebothyt.bloxstudio;
 
 import android.app.ActivityManager;
 import android.app.AlertDialog;
@@ -96,7 +96,7 @@ public class BloxStudioActivity extends NativeActivity {
     private static final int EXPORT_WRITTEN = 0;
     private static final int EXPORT_FAILED = 2;
     private static final int EXPORT_NOTHING_STAGED = 3;
-    private static final String ACTION_INSTALL_STATUS = "com.thebothyt.studbench.ACTION_INSTALL_STATUS";
+    private static final String ACTION_INSTALL_STATUS = "com.thebothyt.bloxstudio.ACTION_INSTALL_STATUS";
 
     private final AtomicBoolean lowMemoryFlag = new AtomicBoolean(false);
     private final AtomicBoolean inputBlurred = new AtomicBoolean(false);

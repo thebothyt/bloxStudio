@@ -24,7 +24,7 @@ needed. The Linux package uses the system launch screen. The macOS build
 uses the storyboard in this directory.
 
 Set `IOS_BUILD_NUMBER` or `IOS_BUNDLE_ID` to override the defaults of `1` and
-`com.thebothyt.studbench`. For example, run
+`com.thebothyt.bloxstudio`. For example, run
 
 ```bash
 IOS_BUILD_NUMBER=2 ./tools/ios/bundle-linux.sh

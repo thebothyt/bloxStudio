@@ -1,4 +1,4 @@
-package com.thebothyt.studbench;
+package com.thebothyt.bloxstudio;
 
 import android.content.Context;
 import android.database.Cursor;
@@ -29,7 +29,7 @@ import java.util.Locale;
  * Studio content) remains private and is never exposed through this provider.
  */
 public class BloxStudioDocumentsProvider extends DocumentsProvider {
-    public static final String AUTHORITY = "com.thebothyt.studbench.documents";
+    public static final String AUTHORITY = "com.thebothyt.bloxstudio.documents";
     public static final String ROOT_ID = "bloxstudio";
     public static final String ROOT_DOCUMENT_ID = "root";
 

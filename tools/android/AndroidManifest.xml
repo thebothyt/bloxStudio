@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.thebothyt.studbench"
+    package="com.thebothyt.bloxstudio"
     android:versionCode="@VERSION_CODE@"
     android:versionName="@VERSION_NAME@">
 
@@ -37,7 +37,7 @@
         android:dataExtractionRules="@xml/data_extraction_rules">
 
         <activity
-            android:name="com.thebothyt.studbench.BloxStudioActivity"
+            android:name="com.thebothyt.bloxstudio.BloxStudioActivity"
             android:label="BloxStudio"
             android:exported="true"
             android:launchMode="singleTask"
@@ -79,8 +79,8 @@
         </activity>
 
         <provider
-            android:name="com.thebothyt.studbench.BloxStudioDocumentsProvider"
-            android:authorities="com.thebothyt.studbench.documents"
+            android:name="com.thebothyt.bloxstudio.BloxStudioDocumentsProvider"
+            android:authorities="com.thebothyt.bloxstudio.documents"
             android:exported="true"
             android:grantUriPermissions="true"
             android:permission="android.permission.MANAGE_DOCUMENTS">
@@ -90,7 +90,7 @@
         </provider>
 
         <service
-            android:name="com.thebothyt.studbench.KeepAliveService"
+            android:name="com.thebothyt.bloxstudio.KeepAliveService"
             android:exported="false"
             android:stopWithTask="true"
             android:foregroundServiceType="specialUse">

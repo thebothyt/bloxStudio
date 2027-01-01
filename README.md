@@ -27,7 +27,9 @@ The app checks the releases page for a newer version and links you to it. **Send
 Report** uploads a diagnostic log only when you press it, to the website the build was
 made for; builds without one offer Copy Report and Save to File.
 
-On Android, a newer build may not install over an older one. If so, use **File >
+Android only updates an app in place when both builds are signed with the same
+key. If you build your own, set the `ANDROID_KEYSTORE_*` secrets; without them,
+use **File >
 Download a Copy** to save your places, uninstall, then install the new build.
 Uninstalling erases the app's data.
 

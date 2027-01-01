@@ -213,7 +213,7 @@ javac \
     --release 11 \
     -classpath "$ANDROID_JAR" \
     -d "$STAGE/classes" \
-    "$ROOT"/tools/android/java/com/thebothyt/studbench/*.java
+    "$ROOT"/tools/android/java/com/thebothyt/bloxstudio/*.java
 
 "$BUILD_TOOLS/d8" \
     --min-api "$API_LEVEL" \
